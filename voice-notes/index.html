@@ -1,0 +1,842 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14161a" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f4f1ea" media="(prefers-color-scheme: light)">
+<meta name="apple-mobile-web-app-title" content="Race Notes">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Race Notes</title>
+<style>
+:root{
+  --bg:#f4f1ea; --card:#fffdf8; --ink:#1b1d21; --mute:#6b6f76; --line:#e2ddd2;
+  --acc:#d2462b; --acc-ink:#fff; --soft:#f0e7da; --ok:#2f7d4f; --chip:#ebe5d9;
+  --before:#2f6db3; --after:#b3552f; --training:#6b5bb3; --tour:#2f8a83;
+  --shadow:0 1px 2px rgba(0,0,0,.06),0 4px 14px rgba(0,0,0,.05);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#14161a; --card:#1d2026; --ink:#eceae4; --mute:#9aa0a8; --line:#2c3038;
+    --acc:#ff6a4a; --acc-ink:#1a0c08; --soft:#262a31; --ok:#5fc48a; --chip:#2a2e36;
+    --before:#6fa6ea; --after:#f09a70; --training:#a598ff; --tour:#5cc9bf;
+    --shadow:none;
+  }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;
+  padding:env(safe-area-inset-top) 0 calc(78px + env(safe-area-inset-bottom));min-height:100vh}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.wrap{max-width:640px;margin:0 auto;padding:0 16px}
+header{display:flex;align-items:baseline;justify-content:space-between;padding:18px 0 8px}
+h1{font-size:28px;letter-spacing:-.02em;margin:0;font-weight:800}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--mute);margin:22px 0 8px;font-weight:700}
+.sub{color:var(--mute);font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:var(--shadow);margin-bottom:10px}
+.row{display:flex;gap:8px;align-items:center}
+.grow{flex:1;min-width:0}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--chip);border-radius:999px;padding:7px 13px;font-size:14px;font-weight:600}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn{border:0;border-radius:12px;padding:12px 16px;font-weight:700;background:var(--soft);color:var(--ink)}
+.btn.primary{background:var(--acc);color:var(--acc-ink)}
+.btn.ghost{background:transparent;border:1px solid var(--line)}
+.btn.small{padding:7px 11px;font-size:14px;border-radius:10px}
+.btn:disabled{opacity:.45}
+select,input[type=text],input[type=date],input[type=search],textarea{
+  width:100%;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 12px;outline:none}
+select{appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--mute) 50%),linear-gradient(135deg,var(--mute) 50%,transparent 50%);
+  background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px;background-repeat:no-repeat;padding-right:32px}
+textarea{min-height:130px;resize:vertical}
+input:focus,textarea:focus,select:focus{border-color:var(--acc)}
+label.f{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px;font-weight:600}
+
+/* recorder */
+.rec-zone{display:flex;flex-direction:column;align-items:center;padding:18px 0 6px}
+.mic{width:132px;height:132px;border-radius:50%;border:0;background:var(--acc);color:var(--acc-ink);
+  display:grid;place-items:center;box-shadow:0 10px 30px rgba(210,70,43,.35);position:relative;transition:transform .15s}
+.mic:active{transform:scale(.96)}
+.mic svg{width:48px;height:48px}
+.mic.on{background:var(--ink);color:var(--bg);box-shadow:none}
+.mic.on::after{content:"";position:absolute;inset:-10px;border-radius:50%;border:3px solid var(--acc);animation:pulse 1.4s infinite}
+@keyframes pulse{0%{opacity:1;transform:scale(.95)}100%{opacity:0;transform:scale(1.25)}}
+.timer{font-variant-numeric:tabular-nums;font-size:22px;font-weight:700;margin-top:14px}
+.hint{color:var(--mute);font-size:13px;text-align:center;margin-top:4px;max-width:340px}
+.live{min-height:60px;white-space:pre-wrap}
+.live .interim{color:var(--mute)}
+.level{height:6px;border-radius:3px;background:var(--line);width:180px;margin-top:10px;overflow:hidden}
+.level i{display:block;height:100%;width:0;background:var(--acc);transition:width .08s}
+
+/* list */
+.note{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:12px 14px;margin-bottom:8px;box-shadow:var(--shadow)}
+.note .meta{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--mute);margin-bottom:4px;flex-wrap:wrap}
+.note .txt{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.tag{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;padding:2px 7px;border-radius:6px;color:#fff}
+.tag.before{background:var(--before)}.tag.after{background:var(--after)}.tag.training{background:var(--training)}.tag.tour{background:var(--tour)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .tag{color:#111}}
+.race-h{display:flex;justify-content:space-between;align-items:baseline;margin:18px 0 8px}
+.race-h b{font-size:17px}
+.race-h span{color:var(--mute);font-size:13px}
+mark{background:rgba(255,190,60,.45);color:inherit;border-radius:3px;padding:0 1px}
+.empty{text-align:center;color:var(--mute);padding:36px 12px}
+.empty b{display:block;color:var(--ink);font-size:17px;margin-bottom:6px}
+
+/* lessons */
+.lesson{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
+.lesson:first-child{border-top:0}
+.lesson .dot{width:22px;height:22px;flex:none;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;margin-top:1px;background:transparent}
+.lesson .dot.done{background:var(--ok);border-color:var(--ok);color:#fff}
+.lesson .lt{flex:1}
+.lesson .src{font-size:12px;color:var(--mute);margin-top:2px}
+.lesson .pin{border:0;background:none;font-size:18px;opacity:.35;padding:0 2px}
+.lesson .pin.on{opacity:1}
+.cat-h{display:flex;align-items:center;gap:8px;font-weight:800;font-size:15px;margin-bottom:4px}
+.cat-h .n{font-size:12px;color:var(--mute);font-weight:600}
+.cand{display:flex;gap:8px;align-items:flex-start;padding:9px 0;border-top:1px dashed var(--line)}
+.cand:first-of-type{border-top:0}
+.cand .ct{flex:1;font-size:15px}
+.cand select{width:auto;padding:6px 26px 6px 8px;font-size:13px;border-radius:9px}
+.progress{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin:8px 0 2px}
+.progress i{display:block;height:100%;background:var(--ok);width:0;transition:width .3s}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.split .col h3{font-size:12px;text-transform:uppercase;letter-spacing:.06em;margin:0 0 6px}
+.split .col p{font-size:14px;margin:0 0 8px;white-space:pre-wrap}
+@media (max-width:420px){.split{grid-template-columns:1fr}}
+
+/* tabs */
+nav{position:fixed;left:0;right:0;bottom:0;background:color-mix(in srgb,var(--bg) 88%,transparent);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);
+  padding:6px 8px calc(6px + env(safe-area-inset-bottom));display:flex;justify-content:space-around;z-index:5}
+nav button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:700;color:var(--mute);padding:4px 10px;min-width:64px}
+nav button svg{width:24px;height:24px}
+nav button[aria-current="true"]{color:var(--acc)}
+.view{display:none}.view.on{display:block}
+
+/* sheet */
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:10;display:none}
+.sheet{position:fixed;left:0;right:0;bottom:0;max-height:92vh;overflow:auto;background:var(--bg);border-radius:20px 20px 0 0;
+  padding:8px 16px calc(20px + env(safe-area-inset-bottom));z-index:11;transform:translateY(105%);transition:transform .25s}
+.sheet.on{transform:none}
+.sheet:not(.on){visibility:hidden;transition:transform .25s,visibility 0s .25s}
+.sheet .grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 10px}
+.sheet-inner{max-width:640px;margin:0 auto}
+audio{width:100%;margin:8px 0}
+.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);
+  padding:10px 16px;border-radius:12px;font-weight:600;font-size:14px;z-index:20;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
+.toast.on{opacity:1}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:6px 0;font-size:14px}
+.kv span:first-child{color:var(--mute)}
+.danger{color:var(--acc)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- RECORD -->
+<section class="view on" id="v-record">
+  <header><h1>Race Notes</h1><span class="sub" id="todayLbl"></span></header>
+
+  <div class="card">
+    <label class="f" for="raceSel" style="margin-top:0">Race or tour</label>
+    <div class="row">
+      <select id="raceSel" class="grow"></select>
+      <button class="btn small ghost" id="newRaceBtn" aria-label="New race">+ New</button>
+    </div>
+    <label class="f">When</label>
+    <div class="chips" id="phaseChips"></div>
+  </div>
+
+  <div class="rec-zone">
+    <button class="mic" id="micBtn" aria-label="Start recording">
+      <svg viewBox="0 0 24 24" fill="currentColor" id="micIcon"><path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-6a3.5 3.5 0 1 0-7 0v6A3.5 3.5 0 0 0 12 15Zm6-3.5a1 1 0 1 0-2 0 4 4 0 0 1-8 0 1 1 0 1 0-2 0 6 6 0 0 0 5 5.91V20H8.5a1 1 0 1 0 0 2h7a1 1 0 1 0 0-2H13v-2.59a6 6 0 0 0 5-5.91Z"/></svg>
+    </button>
+    <div class="timer" id="timer">0:00</div>
+    <div class="level" id="level" hidden><i></i></div>
+    <div class="hint" id="recHint">Tap and talk. Audio is always kept. A live transcript appears when Safari's speech recognition is available.</div>
+  </div>
+
+  <div class="card">
+    <div class="row" style="justify-content:space-between;margin-bottom:6px">
+      <b>Transcript</b>
+      <span class="sub" id="sttState"></span>
+    </div>
+    <textarea id="noteText" placeholder="Live transcript lands here. You can also type, or tap the 🎤 on the iPhone keyboard to dictate."></textarea>
+    <div class="row" style="margin-top:10px">
+      <button class="btn ghost grow" id="discardBtn">Discard</button>
+      <button class="btn primary grow" id="saveBtn">Save note</button>
+    </div>
+  </div>
+
+  <div class="card" id="promptCard">
+    <b>Not sure what to say?</b>
+    <div class="sub" id="prompts" style="margin-top:6px"></div>
+  </div>
+</section>
+
+<!-- JOURNAL -->
+<section class="view" id="v-journal">
+  <header><h1>Journal</h1><span class="sub" id="countLbl"></span></header>
+  <input type="search" id="q" placeholder="Search notes and lessons…" autocomplete="off">
+  <div class="chips" id="filterChips" style="margin-top:10px"></div>
+  <div id="journalList"></div>
+</section>
+
+<!-- BRIEFING -->
+<section class="view" id="v-brief">
+  <header><h1>Briefing</h1><span class="sub">read before the start</span></header>
+  <div class="card">
+    <label class="f" for="briefRace" style="margin-top:0">Next race</label>
+    <select id="briefRace"></select>
+    <div class="progress"><i id="briefProg"></i></div>
+    <div class="row" style="justify-content:space-between">
+      <span class="sub" id="briefCount"></span>
+      <div class="row">
+        <button class="btn small ghost" id="readAloudBtn">🔊 Read aloud</button>
+      </div>
+    </div>
+  </div>
+  <div class="chips" id="briefFilter" style="margin-bottom:10px"></div>
+  <div id="briefList"></div>
+</section>
+
+<!-- MORE -->
+<section class="view" id="v-more">
+  <header><h1>More</h1></header>
+
+  <h2>Races and tours</h2>
+  <div id="raceList"></div>
+  <button class="btn ghost" id="newRaceBtn2" style="width:100%">+ Add race or tour</button>
+
+  <h2>Transcription</h2>
+  <div class="card">
+    <label class="f" for="langSel" style="margin-top:0">Speech language</label>
+    <select id="langSel">
+      <option value="de-CH">Deutsch (Schweiz)</option>
+      <option value="de-DE">Deutsch (Deutschland)</option>
+      <option value="en-GB">English (UK)</option>
+      <option value="en-US">English (US)</option>
+      <option value="fr-CH">Français (Suisse)</option>
+      <option value="it-CH">Italiano (Svizzera)</option>
+    </select>
+    <label class="row" style="margin-top:12px;gap:10px">
+      <input type="checkbox" id="liveStt" style="width:20px;height:20px"> <span>Live transcript while recording</span>
+    </label>
+    <p class="sub" id="sttInfo" style="margin:10px 0 0"></p>
+  </div>
+
+  <h2>Backup</h2>
+  <div class="card">
+    <div class="kv"><span>Notes</span><span id="stNotes">0</span></div>
+    <div class="kv"><span>Lessons</span><span id="stLessons">0</span></div>
+    <div class="kv"><span>Audio stored</span><span id="stAudio">0 MB</span></div>
+    <div class="kv"><span>Protected from cleanup</span><span id="stPersist">…</span></div>
+    <div class="row" style="margin-top:10px;flex-wrap:wrap">
+      <button class="btn small" id="expText">Export text (.json)</button>
+      <button class="btn small" id="expAll">Export with audio</button>
+      <button class="btn small" id="expMd">Lessons book (.md)</button>
+      <button class="btn small ghost" id="impBtn">Import…</button>
+      <input type="file" id="impFile" accept=".json,application/json" hidden>
+    </div>
+    <p class="sub" style="margin:10px 0 0">Everything stays on this iPhone in Safari. Safari can wipe site data for sites you haven't opened in a while, so export a backup after race weekends.</p>
+  </div>
+  <p class="sub" style="text-align:center;margin:24px 0">Race Notes · <a href="../" style="color:inherit">Packing Lists</a></p>
+</section>
+</div>
+
+<nav>
+  <button data-v="record" aria-current="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg>Record</button>
+  <button data-v="journal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 5h16M4 12h16M4 19h10"/></svg>Journal</button>
+  <button data-v="brief"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg>Briefing</button>
+  <button data-v="more"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>More</button>
+</nav>
+
+<div class="sheet-bg" id="sheetBg"></div>
+<div class="sheet" id="sheet"><div class="grab"></div><div class="sheet-inner" id="sheetBody"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ---------- constants ---------- */
+const PHASES = [
+  {id:"before",   label:"Before"},
+  {id:"after",    label:"After"},
+  {id:"training", label:"Training"},
+  {id:"tour",     label:"Tour"}
+];
+const KINDS = ["Trail race","Ultra","Skimo race","Fastpacking","Ski tour","Road / other"];
+const CATS = [
+  {id:"pacing",   label:"Pacing",    icon:"⏱", kw:/\b(pace|pacing|tempo|too fast|too slow|zu schnell|zu langsam|start(ed)? (too )?(hard|fast)|überpac|negative split|power hik|walk(ed)? the|puls|heart ?rate|hr\b|zone|effort|anstieg|uphill|downhill|abwärts|bergab|bergauf)/i},
+  {id:"fueling",  label:"Fueling",   icon:"🍌", kw:/\b(gel|gels|eat|ate|food|fuel|carb|carbs|kohlenhydrat|drink|drank|hydrat|water|wasser|salt|salz|electrolyt|elektrolyt|bottle|flask|flasche|riegel|bar|essen|gegessen|trinken|getrunken|verpflegung|aid station|cola|bouillon|kcal|calor)/i},
+  {id:"gear",     label:"Gear",      icon:"🎒", kw:/\b(shoe|shoes|schuh|poles|stöcke|stock|vest|weste|jacket|jacke|headlamp|stirnlampe|sock|socken|pack|rucksack|skins|felle|bindung|binding|boots|skischuh|gloves|handschuh|layer|kleidung|kit|watch|uhr|battery|akku|lamp)/i},
+  {id:"body",     label:"Body",      icon:"🫀", kw:/\b(stomach|magen|gut|nausea|übel|cramp|krampf|blister|blase|chafe|scheuer|knee|knie|ankle|knöchel|sleep|schlaf|tired|müde|sick|krank|pain|schmerz|legs|beine|quads|oberschenkel|cold|kalt|heat|hitze|hot\b|warm)/i},
+  {id:"mind",     label:"Head",      icon:"🧠", kw:/\b(mental|head|kopf|motivat|nervous|nervös|focus|fokus|doubt|zweifel|enjoy|genies|mantra|dark place|tief|panic|panik|confiden|selbstvertrauen|stress|calm|ruhig|gave up|aufgeben)/i},
+  {id:"logistics",label:"Logistics", icon:"🧭", kw:/\b(drop bag|dropbag|crew|bus|train|zug|parking|parkplatz|start time|startzeit|bib|startnummer|registration|anmeldung|hotel|travel|reise|anreise|toilet|wc|course|strecke|map|karte|route|gpx|cutoff|cut-off|briefing|wetter|weather|forecast)/i},
+  {id:"other",    label:"Other",     icon:"✳️", kw:null}
+];
+const LESSON_CUES = /\b(next time|nächstes mal|beim nächsten|should have|should've|shouldn't have|hätte|hätten|sollte|sollten|must|muss|never again|nie wieder|always|immer|lesson|lektion|learned|gelernt|remember|merken|nicht vergessen|forgot|vergessen|mistake|fehler|worked well|hat gut|funktioniert|didn't work|hat nicht|too (much|little|fast|slow|late|early)|zu (viel|wenig|schnell|langsam|spät|früh)|don'?t|nicht mehr|better|besser|keep doing|weiter so|try|probieren|ausprobieren)\b/i;
+const PROMPTS = {
+  before:["What's the plan for the first hour?","Fueling plan: what and how often?","What scares you about this race?","What would make today a win, even if it goes wrong?","What did you learn last time that you must not forget?"],
+  after:["Where did it go well, where did it fall apart?","What did you eat and drink, and how did the stomach feel?","One thing you would do differently next time?","How did the pacing feel versus the plan?","Gear: anything you missed or didn't need?"],
+  training:["What did this session teach you for race day?","Anything you want to test in the race?"],
+  tour:["Conditions, decisions, timing: what went well?","What would you change next time on this kind of tour?"]
+};
+
+/* ---------- tiny helpers ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+const fmtDur = s => `${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,"0")}`;
+const fmtDate = (d, opt={day:"numeric",month:"short",year:"numeric"}) => d ? new Date(d).toLocaleDateString("en-GB", opt) : "";
+const todayISO = () => new Date(Date.now() - new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("on"); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove("on"),2200); }
+const ls = {
+  get(k,d){ try{ const v=localStorage.getItem("rn."+k); return v==null?d:JSON.parse(v);}catch(e){return d;} },
+  set(k,v){ try{ localStorage.setItem("rn."+k, JSON.stringify(v)); }catch(e){} }
+};
+
+/* ---------- IndexedDB ---------- */
+let dbp;
+function db(){
+  if(!dbp) dbp = new Promise((res,rej)=>{
+    const r = indexedDB.open("race-notes", 1);
+    r.onupgradeneeded = () => {
+      const d = r.result;
+      d.createObjectStore("races",{keyPath:"id"});
+      d.createObjectStore("notes",{keyPath:"id"});
+      d.createObjectStore("lessons",{keyPath:"id"});
+      d.createObjectStore("audio",{keyPath:"id"});
+    };
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+  return dbp;
+}
+async function tx(store, mode, fn){
+  const d = await db();
+  return new Promise((res,rej)=>{
+    const t = d.transaction(store, mode), s = t.objectStore(store);
+    let out; const r = fn(s);
+    if(r && "onsuccess" in r) r.onsuccess = () => out = r.result;
+    t.oncomplete = () => res(out); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error);
+  });
+}
+const all  = s => tx(s,"readonly", st=>st.getAll());
+const get  = (s,id) => tx(s,"readonly", st=>st.get(id));
+const put  = (s,v) => tx(s,"readwrite", st=>st.put(v));
+const del  = (s,id) => tx(s,"readwrite", st=>st.delete(id));
+
+/* ---------- state ---------- */
+const S = { races:[], notes:[], lessons:[], phase: ls.get("phase","before"), raceId: ls.get("race",""), view:"record", filter:"all", briefCat:"all" };
+async function load(){
+  [S.races, S.notes, S.lessons] = await Promise.all([all("races"), all("notes"), all("lessons")]);
+  S.races.sort((a,b)=> (b.date||"").localeCompare(a.date||""));
+  S.notes.sort((a,b)=> b.created - a.created);
+}
+const raceById = id => S.races.find(r=>r.id===id);
+const raceLabel = r => r ? `${r.name}${r.date?" · "+fmtDate(r.date,{day:"numeric",month:"short",year:"2-digit"}):""}` : "No race (general)";
+
+/* ---------- lesson extraction (offline, rule based) ---------- */
+function sentences(text){
+  return text.replace(/\s+/g," ").split(/(?<=[.!?…])\s+|\s*\n+\s*|\s+(?:und dann|and then|aber|but)\s+(?=[a-zäöü])/i)
+    .map(s=>s.trim()).filter(s=>s.length>8);
+}
+function guessCat(t){ for(const c of CATS){ if(c.kw && c.kw.test(t)) return c.id; } return "other"; }
+function candidates(text){
+  const seen = new Set(S.lessons.map(l=>l.text.toLowerCase()));
+  return sentences(text).filter(s=>LESSON_CUES.test(s) && !seen.has(s.toLowerCase()))
+    .map(s=>({text: s.charAt(0).toUpperCase()+s.slice(1), cat: guessCat(s)}));
+}
+
+/* ---------- recorder + speech recognition ---------- */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const R = { on:false, rec:null, chunks:[], stream:null, t0:0, tick:null, sr:null, base:"", final:"", interim:"", blob:null, dur:0, mime:"", ac:null, an:null, raf:0 };
+
+function pickMime(){
+  if(!window.MediaRecorder) return "";
+  for(const m of ["audio/mp4;codecs=mp4a.40.2","audio/mp4","audio/aac","audio/webm;codecs=opus","audio/webm"]) if(MediaRecorder.isTypeSupported?.(m)) return m;
+  return "";
+}
+async function startRec(){
+  if(!navigator.mediaDevices?.getUserMedia){ toast("Recording isn't supported in this browser"); return; }
+  try{ R.stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}}); }
+  catch(e){ toast("Microphone blocked. Allow it in Safari settings for this site."); return; }
+  R.mime = pickMime(); R.chunks=[]; R.blob=null;
+  try{ R.rec = new MediaRecorder(R.stream, R.mime?{mimeType:R.mime}:undefined); }
+  catch(e){ R.rec = new MediaRecorder(R.stream); }
+  R.mime = R.rec.mimeType || R.mime || "audio/mp4";
+  R.rec.ondataavailable = e => e.data && e.data.size && R.chunks.push(e.data);
+  R.rec.onstop = () => { R.blob = new Blob(R.chunks,{type:R.mime}); updateRecUI(); };
+  R.rec.start(1000);
+  R.on = true; R.t0 = Date.now(); R.dur = 0;
+  R.base = $("#noteText").value.trim(); R.final=""; R.interim="";
+  R.tick = setInterval(()=>{ R.dur=(Date.now()-R.t0)/1000; $("#timer").textContent=fmtDur(R.dur); }, 250);
+  meter();
+  if(SR && ls.get("live", true)) startSR();
+  else $("#sttState").textContent = SR ? "live transcript off" : "no live transcript here";
+  updateRecUI();
+}
+function meter(){
+  try{
+    R.ac = new (window.AudioContext||window.webkitAudioContext)();
+    const src = R.ac.createMediaStreamSource(R.stream); R.an = R.ac.createAnalyser(); R.an.fftSize=512; src.connect(R.an);
+    const buf = new Uint8Array(R.an.fftSize), bar = $("#level i");
+    const loop = () => { R.an.getByteTimeDomainData(buf); let m=0; for(const v of buf) m=Math.max(m,Math.abs(v-128)); bar.style.width=Math.min(100,m/0.9)+"%"; R.raf=requestAnimationFrame(loop); };
+    loop();
+  }catch(e){}
+}
+function startSR(){
+  try{
+    const sr = new SR(); R.sr = sr;
+    sr.lang = ls.get("lang","de-CH"); sr.continuous = true; sr.interimResults = true;
+    sr.onresult = e => {
+      // Rebuild from the full result list: avoids the duplicated results iOS Safari sometimes reports.
+      let fin="", int="";
+      for(let i=0;i<e.results.length;i++){ const t=e.results[i][0].transcript; if(e.results[i].isFinal) fin += t+" "; else int += t; }
+      R.interim = int; R.sessionFinal = fin; renderLive();
+    };
+    sr.onerror = e => {
+      const m = {"not-allowed":"speech recognition not allowed","service-not-allowed":"turn on Siri & Dictation to transcribe","network":"offline: audio only","audio-capture":"mic busy: audio only","no-speech":"listening…"}[e.error] || e.error;
+      $("#sttState").textContent = m;
+      if(["not-allowed","service-not-allowed","audio-capture"].includes(e.error)) R.srDead = true;
+    };
+    sr.onend = () => {
+      // Commit what this session heard, then restart (Safari ends sessions after pauses).
+      R.final += (R.sessionFinal||"") + (R.interim? R.interim+" ":""); R.sessionFinal=""; R.interim="";
+      renderLive();
+      if(R.on && !R.srDead) setTimeout(()=>{ if(R.on) startSR(); }, 250);
+    };
+    R.srDead = false; R.sessionFinal="";
+    sr.start();
+    $("#sttState").textContent = "transcribing · "+sr.lang;
+  }catch(e){ $("#sttState").textContent = "audio only"; }
+}
+function renderLive(){
+  const txt = [R.base, (R.final + (R.sessionFinal||"")).trim()].filter(Boolean).join("\n");
+  $("#noteText").value = (txt + (R.interim ? (txt?" ":"")+R.interim : "")).trim();
+}
+function stopRec(){
+  R.on = false;
+  clearInterval(R.tick); cancelAnimationFrame(R.raf);
+  try{ R.ac && R.ac.close(); }catch(e){}
+  try{ R.sr && R.sr.stop(); }catch(e){}
+  try{ R.rec && R.rec.state!=="inactive" && R.rec.stop(); }catch(e){}
+  R.stream && R.stream.getTracks().forEach(t=>t.stop());
+  setTimeout(renderLive, 400);
+  updateRecUI();
+}
+function updateRecUI(){
+  const b = $("#micBtn");
+  b.classList.toggle("on", R.on);
+  b.setAttribute("aria-label", R.on ? "Stop recording" : "Start recording");
+  $("#micIcon").innerHTML = R.on
+    ? '<rect x="6" y="6" width="12" height="12" rx="2.5"/>'
+    : '<path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-6a3.5 3.5 0 1 0-7 0v6A3.5 3.5 0 0 0 12 15Zm6-3.5a1 1 0 1 0-2 0 4 4 0 0 1-8 0 1 1 0 1 0-2 0 6 6 0 0 0 5 5.91V20H8.5a1 1 0 1 0 0 2h7a1 1 0 1 0 0-2H13v-2.59a6 6 0 0 0 5-5.91Z"/>';
+  $("#level").hidden = !R.on;
+  $("#recHint").textContent = R.on ? "Recording… tap to stop."
+    : R.blob ? `Recorded ${fmtDur(R.dur)}. Fix the transcript if needed, then save.`
+    : "Tap and talk. Audio is always kept. A live transcript appears when Safari's speech recognition is available.";
+  if(!R.on && !R.blob) $("#timer").textContent = "0:00";
+}
+function resetDraft(){
+  R.blob=null; R.dur=0; $("#noteText").value=""; $("#sttState").textContent=""; ls.set("draft",""); updateRecUI();
+}
+
+/* ---------- save note ---------- */
+async function saveNote(){
+  if(R.on) { stopRec(); await new Promise(r=>setTimeout(r,600)); }
+  const text = $("#noteText").value.trim();
+  if(!text && !R.blob){ toast("Nothing to save yet"); return; }
+  const id = uid();
+  const note = { id, raceId: S.raceId || "", phase: S.phase, created: Date.now(), text, dur: Math.round(R.dur), hasAudio: !!R.blob, mime: R.blob?.type || "" };
+  if(R.blob) await put("audio", {id, blob: R.blob});
+  await put("notes", note);
+  S.notes.unshift(note);
+  const cands = candidates(text);
+  resetDraft();
+  toast("Saved");
+  if(cands.length) openLessonPicker(note, cands);
+  renderAll();
+}
+
+/* ---------- lesson picker sheet ---------- */
+function catSelect(val){
+  return `<select>${CATS.map(c=>`<option value="${c.id}" ${c.id===val?"selected":""}>${c.icon} ${c.label}</option>`).join("")}</select>`;
+}
+function openLessonPicker(note, cands){
+  const body = `
+    <h2 style="margin-top:4px">Lessons spotted in this note</h2>
+    <p class="sub" style="margin-top:0">Keep the ones worth reading before your next race. Edit freely.</p>
+    <div class="card" id="candList">
+      ${cands.map((c,i)=>`<div class="cand" data-i="${i}">
+        <input type="checkbox" checked style="width:20px;height:20px;margin-top:3px">
+        <div class="ct" contenteditable="true">${esc(c.text)}</div>
+        ${catSelect(c.cat)}
+      </div>`).join("")}
+    </div>
+    <div class="row"><button class="btn ghost grow" data-close>Skip</button><button class="btn primary grow" id="keepLessons">Add to briefing</button></div>`;
+  openSheet(body);
+  $("#keepLessons").onclick = async () => {
+    let n=0;
+    for(const row of document.querySelectorAll("#candList .cand")){
+      if(!row.querySelector("input").checked) continue;
+      const text = row.querySelector(".ct").innerText.trim(); if(!text) continue;
+      const l = { id: uid(), text, cat: row.querySelector("select").value, noteId: note.id, raceId: note.raceId, created: Date.now(), pinned:false };
+      await put("lessons", l); S.lessons.push(l); n++;
+    }
+    closeSheet(); toast(n ? `${n} lesson${n>1?"s":""} added to briefing` : "No lessons added"); renderAll();
+  };
+}
+
+/* ---------- sheet ---------- */
+function openSheet(html){
+  $("#sheetBody").innerHTML = html;
+  $("#sheetBg").style.display="block"; requestAnimationFrame(()=>$("#sheet").classList.add("on"));
+  $("#sheetBody").querySelectorAll("[data-close]").forEach(b=>b.onclick=closeSheet);
+}
+function closeSheet(){
+  $("#sheet").classList.remove("on"); setTimeout(()=>{$("#sheetBg").style.display="none"; $("#sheetBody").innerHTML="";},250);
+  if(S._url){ URL.revokeObjectURL(S._url); S._url=null; }
+}
+$("#sheetBg").onclick = closeSheet;
+
+/* ---------- race editor ---------- */
+function openRaceEditor(race){
+  const r = race || {id:"", name:"", date:todayISO(), kind:"Trail race", goal:""};
+  openSheet(`
+    <h2 style="margin-top:4px">${race?"Edit":"New"} race or tour</h2>
+    <label class="f">Name</label><input type="text" id="rName" value="${esc(r.name)}" placeholder="e.g. Eiger Ultra E51">
+    <label class="f">Date</label><input type="date" id="rDate" value="${esc(r.date)}">
+    <label class="f">Type</label><select id="rKind">${KINDS.map(k=>`<option ${k===r.kind?"selected":""}>${k}</option>`).join("")}</select>
+    <label class="f">Goal (optional)</label><input type="text" id="rGoal" value="${esc(r.goal||"")}" placeholder="e.g. sub 9h, finish smiling">
+    <div class="row" style="margin-top:14px">
+      ${race?`<button class="btn ghost danger" id="rDel">Delete</button>`:""}
+      <button class="btn ghost grow" data-close>Cancel</button>
+      <button class="btn primary grow" id="rSave">Save</button>
+    </div>`);
+  if(!race) setTimeout(()=>$("#rName").focus(),300);
+  $("#rSave").onclick = async () => {
+    const name = $("#rName").value.trim(); if(!name){ toast("Give it a name"); return; }
+    const v = {...r, id: r.id || uid(), name, date: $("#rDate").value, kind: $("#rKind").value, goal: $("#rGoal").value.trim()};
+    await put("races", v);
+    S.races = S.races.filter(x=>x.id!==v.id).concat(v).sort((a,b)=>(b.date||"").localeCompare(a.date||""));
+    if(!race){ S.raceId = v.id; ls.set("race", v.id); }
+    closeSheet(); renderAll();
+  };
+  if(race) $("#rDel").onclick = async () => {
+    if(!confirmTap($("#rDel"))) return;
+    await del("races", race.id); S.races = S.races.filter(x=>x.id!==race.id);
+    for(const n of S.notes.filter(n=>n.raceId===race.id)){ n.raceId=""; await put("notes", n); }
+    for(const l of S.lessons.filter(l=>l.raceId===race.id)){ l.raceId=""; await put("lessons", l); }
+    if(S.raceId===race.id){ S.raceId=""; ls.set("race",""); }
+    closeSheet(); toast("Race deleted, notes kept"); renderAll();
+  };
+}
+// Two-tap confirm instead of a browser dialog.
+function confirmTap(btn){
+  if(btn.dataset.armed){ return true; }
+  btn.dataset.armed="1"; const o=btn.textContent; btn.textContent="Tap again to confirm";
+  setTimeout(()=>{ delete btn.dataset.armed; btn.textContent=o; }, 2500);
+  return false;
+}
+
+/* ---------- note detail ---------- */
+async function openNote(id){
+  const n = S.notes.find(x=>x.id===id); if(!n) return;
+  const race = raceById(n.raceId);
+  const ls_ = S.lessons.filter(l=>l.noteId===id);
+  let audioHtml = "";
+  if(n.hasAudio){
+    const a = await get("audio", id);
+    if(a?.blob){ S._url = URL.createObjectURL(a.blob); audioHtml = `<audio controls preload="metadata" src="${S._url}"></audio>`; }
+  }
+  openSheet(`
+    <div class="row" style="justify-content:space-between;margin-top:4px">
+      <span class="tag ${n.phase}">${PHASES.find(p=>p.id===n.phase)?.label||n.phase}</span>
+      <span class="sub">${new Date(n.created).toLocaleString("en-GB",{weekday:"short",day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"})}</span>
+    </div>
+    <label class="f">Race</label>
+    <select id="nRace"><option value="">No race (general)</option>${S.races.map(r=>`<option value="${r.id}" ${r.id===n.raceId?"selected":""}>${esc(raceLabel(r))}</option>`).join("")}</select>
+    <label class="f">When</label>
+    <div class="chips" id="nPhase">${PHASES.map(p=>`<button class="chip" data-p="${p.id}" aria-pressed="${p.id===n.phase}">${p.label}</button>`).join("")}</div>
+    ${audioHtml}
+    <label class="f">Transcript</label>
+    <textarea id="nText">${esc(n.text)}</textarea>
+    <div class="row" style="margin-top:8px"><button class="btn small ghost" id="nFind">✨ Find lessons</button><button class="btn small ghost" id="nAdd">+ Add lesson</button></div>
+    ${ls_.length?`<h2>Lessons from this note</h2><div class="card">${ls_.map(l=>`<div class="lesson"><div class="lt">${esc(l.text)}<div class="src">${CATS.find(c=>c.id===l.cat)?.icon} ${CATS.find(c=>c.id===l.cat)?.label}</div></div></div>`).join("")}</div>`:""}
+    <div class="row" style="margin-top:14px">
+      <button class="btn ghost danger" id="nDel">Delete</button>
+      <button class="btn ghost grow" data-close>Close</button>
+      <button class="btn primary grow" id="nSave">Save</button>
+    </div>`);
+  let phase = n.phase;
+  document.querySelectorAll("#nPhase .chip").forEach(b=>b.onclick=()=>{ phase=b.dataset.p; document.querySelectorAll("#nPhase .chip").forEach(x=>x.setAttribute("aria-pressed", x===b)); });
+  const persist = async () => { n.text=$("#nText").value.trim(); n.raceId=$("#nRace").value; n.phase=phase; await put("notes", n);
+    for(const l of S.lessons.filter(l=>l.noteId===n.id)){ l.raceId=n.raceId; await put("lessons", l); } };
+  $("#nSave").onclick = async () => { await persist(); closeSheet(); renderAll(); toast("Saved"); };
+  $("#nFind").onclick = async () => { await persist(); const c = candidates(n.text); closeSheet(); setTimeout(()=> c.length ? openLessonPicker(n,c) : toast("No lesson-like sentences found. Use + Add lesson."), 300); };
+  $("#nAdd").onclick = async () => { await persist(); closeSheet(); setTimeout(()=>openLessonPicker(n,[{text:"",cat:"other"}]),300); };
+  $("#nDel").onclick = async () => {
+    if(!confirmTap($("#nDel"))) return;
+    await del("notes", id); await del("audio", id); S.notes = S.notes.filter(x=>x.id!==id);
+    closeSheet(); renderAll(); toast("Note deleted (lessons kept)");
+  };
+}
+
+/* ---------- render: record ---------- */
+function renderRecord(){
+  $("#todayLbl").textContent = fmtDate(Date.now(),{weekday:"short",day:"numeric",month:"short"});
+  const sel = $("#raceSel");
+  sel.innerHTML = `<option value="">No race (general)</option>` + S.races.map(r=>`<option value="${r.id}">${esc(raceLabel(r))}</option>`).join("");
+  if(S.raceId && !raceById(S.raceId)) S.raceId="";
+  sel.value = S.raceId;
+  $("#phaseChips").innerHTML = PHASES.map(p=>`<button class="chip" data-p="${p.id}" aria-pressed="${p.id===S.phase}">${p.label}</button>`).join("");
+  const pr = PROMPTS[S.phase] || [];
+  $("#prompts").innerHTML = pr.map(p=>`• ${esc(p)}`).join("<br>");
+}
+$("#raceSel").onchange = e => { S.raceId = e.target.value; ls.set("race", S.raceId); };
+$("#phaseChips").onclick = e => { const b=e.target.closest(".chip"); if(!b) return; S.phase=b.dataset.p; ls.set("phase",S.phase); renderRecord(); };
+$("#micBtn").onclick = () => R.on ? stopRec() : startRec();
+$("#saveBtn").onclick = saveNote;
+$("#discardBtn").onclick = () => { if(R.on) stopRec(); if(!$("#noteText").value && !R.blob) return; if(!confirmTap($("#discardBtn"))) return; setTimeout(resetDraft, 450); };
+$("#noteText").oninput = e => { if(!R.on) ls.set("draft", e.target.value); };
+$("#newRaceBtn").onclick = () => openRaceEditor();
+$("#newRaceBtn2").onclick = () => openRaceEditor();
+
+/* ---------- render: journal ---------- */
+function hl(text, q){
+  const e = esc(text); if(!q) return e;
+  const words = q.split(/\s+/).filter(Boolean).map(w=>w.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"));
+  return words.length ? e.replace(new RegExp("("+words.join("|")+")","gi"),"<mark>$1</mark>") : e;
+}
+function snippet(text, q){
+  if(!q) return text;
+  const i = text.toLowerCase().indexOf(q.split(/\s+/)[0].toLowerCase());
+  return i>60 ? "…"+text.slice(i-40) : text;
+}
+function renderJournal(){
+  const q = $("#q").value.trim().toLowerCase();
+  $("#filterChips").innerHTML = [{id:"all",label:"All"},...PHASES].map(p=>`<button class="chip" data-f="${p.id}" aria-pressed="${p.id===S.filter}">${p.label}</button>`).join("");
+  const match = n => {
+    if(S.filter!=="all" && n.phase!==S.filter) return false;
+    if(!q) return true;
+    const race = raceById(n.raceId);
+    const hay = [n.text, race?.name, race?.kind, ...S.lessons.filter(l=>l.noteId===n.id).map(l=>l.text)].join(" ").toLowerCase();
+    return q.split(/\s+/).every(w=>hay.includes(w));
+  };
+  const notes = S.notes.filter(match);
+  $("#countLbl").textContent = `${S.notes.length} note${S.notes.length===1?"":"s"}`;
+  if(!S.notes.length){ $("#journalList").innerHTML = `<div class="empty"><b>No notes yet</b>Record a quick voice note before your next race, and another one after. The difference between the two is where the lessons are.</div>`; return; }
+  if(!notes.length){ $("#journalList").innerHTML = `<div class="empty"><b>Nothing found</b>Try another word, in German or English.</div>`; return; }
+  const groups = new Map();
+  for(const n of notes){ const k=n.raceId||""; if(!groups.has(k)) groups.set(k,[]); groups.get(k).push(n); }
+  const order = [...groups.keys()].sort((a,b)=>{
+    const da = raceById(a)?.date || "", dbb = raceById(b)?.date || "";
+    const ma = Math.max(...groups.get(a).map(n=>n.created)), mb = Math.max(...groups.get(b).map(n=>n.created));
+    return (dbb||String(mb)).localeCompare(da||String(ma)) || mb-ma;
+  });
+  let html="";
+  for(const k of order){
+    const r = raceById(k), list = groups.get(k);
+    const hasBoth = list.some(n=>n.phase==="before") && list.some(n=>n.phase==="after");
+    html += `<div class="race-h"><b>${esc(r?r.name:"General")}</b><span>${r?esc([r.kind, fmtDate(r.date)].filter(Boolean).join(" · ")):""}</span></div>`;
+    if(r?.goal) html += `<div class="sub" style="margin:-4px 0 8px">Goal: ${esc(r.goal)}</div>`;
+    if(hasBoth && !q) html += `<button class="btn small ghost" style="margin-bottom:8px" data-cmp="${k}">⇄ Plan vs reality</button>`;
+    html += list.map(n=>`<button class="note" data-id="${n.id}">
+      <div class="meta"><span class="tag ${n.phase}">${PHASES.find(p=>p.id===n.phase)?.label}</span>
+      <span>${new Date(n.created).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}</span>
+      ${n.hasAudio?`<span>🎙 ${fmtDur(n.dur||0)}</span>`:""}
+      ${S.lessons.some(l=>l.noteId===n.id)?`<span>⭐ ${S.lessons.filter(l=>l.noteId===n.id).length}</span>`:""}</div>
+      <div class="txt">${n.text ? hl(snippet(n.text,q),q) : `<span class="sub">Audio only, no transcript</span>`}</div></button>`).join("");
+  }
+  $("#journalList").innerHTML = html;
+}
+$("#q").oninput = renderJournal;
+$("#filterChips").onclick = e => { const b=e.target.closest(".chip"); if(!b) return; S.filter=b.dataset.f; renderJournal(); };
+$("#journalList").onclick = e => {
+  const n = e.target.closest(".note"); if(n) return openNote(n.dataset.id);
+  const c = e.target.closest("[data-cmp]"); if(c) openCompare(c.dataset.cmp);
+};
+function openCompare(raceId){
+  const r = raceById(raceId), ns = S.notes.filter(n=>n.raceId===raceId).sort((a,b)=>a.created-b.created);
+  const col = ph => ns.filter(n=>n.phase===ph).map(n=>`<p>${esc(n.text||"(audio only)")}</p>`).join("") || `<p class="sub">Nothing yet</p>`;
+  openSheet(`<h2 style="margin-top:4px">${esc(r.name)}: plan vs reality</h2>
+    ${r.goal?`<p class="sub" style="margin-top:0">Goal: ${esc(r.goal)}</p>`:""}
+    <div class="split"><div class="card col"><h3 style="color:var(--before)">Before</h3>${col("before")}</div>
+    <div class="card col"><h3 style="color:var(--after)">After</h3>${col("after")}</div></div>
+    <button class="btn ghost" data-close style="width:100%">Close</button>`);
+}
+
+/* ---------- render: briefing ---------- */
+function briefKey(){ return "brief."+($("#briefRace").value||"next"); }
+function renderBrief(){
+  const today = todayISO();
+  const upcoming = S.races.filter(r=>r.date>=today).sort((a,b)=>a.date.localeCompare(b.date));
+  const sel = $("#briefRace"), prev = sel.value || ls.get("briefRace","");
+  sel.innerHTML = `<option value="">Any next race</option>` + upcoming.concat(S.races.filter(r=>!(r.date>=today))).map(r=>`<option value="${r.id}">${esc(raceLabel(r))}${r.date>=today?"":" (past)"}</option>`).join("");
+  sel.value = raceById(prev) ? prev : (upcoming[0]?.id || "");
+  const target = raceById(sel.value);
+  // Rank lessons: pinned first, then same race type, then newest.
+  const kindOf = l => raceById(l.raceId)?.kind;
+  let L = S.lessons.filter(l=>S.briefCat==="all" || l.cat===S.briefCat);
+  L.sort((a,b)=> (b.pinned-a.pinned) || ((target && kindOf(b)===target.kind) - (target && kindOf(a)===target.kind)) || b.created-a.created);
+  const done = new Set(ls.get(briefKey(), []));
+  const total = S.lessons.length, nd = S.lessons.filter(l=>done.has(l.id)).length;
+  $("#briefCount").textContent = total ? `${nd} of ${total} read${target?` for ${target.name}`:""}` : "";
+  $("#briefProg").style.width = total ? (nd/total*100)+"%" : "0";
+  const cats = CATS.filter(c=>S.lessons.some(l=>l.cat===c.id));
+  $("#briefFilter").innerHTML = cats.length>1 ? [{id:"all",label:"All",icon:""},...cats].map(c=>`<button class="chip" data-c="${c.id}" aria-pressed="${c.id===S.briefCat}">${c.icon} ${c.label}</button>`).join("") : "";
+  if(!S.lessons.length){
+    $("#briefList").innerHTML = `<div class="empty"><b>Your briefing is empty</b>After a race, record what happened. Sentences like "next time…", "nächstes Mal…" or "too fast on the first climb" get picked up as lessons and land here, ready to reread before the next start.</div>`; return;
+  }
+  const pinned = L.filter(l=>l.pinned);
+  const rest = L.filter(l=>!l.pinned);
+  const row = l => { const r = raceById(l.raceId); return `<div class="lesson" data-id="${l.id}">
+    <button class="dot ${done.has(l.id)?"done":""}" data-act="read" aria-label="Mark read">${done.has(l.id)?"✓":""}</button>
+    <div class="lt">${esc(l.text)}<div class="src">${r?esc(r.name)+" · "+fmtDate(r.date,{month:"short",year:"numeric"}):fmtDate(l.created,{month:"short",year:"numeric"})}${target&&r&&r.kind===target.kind?" · same type":""}</div></div>
+    <button class="pin ${l.pinned?"on":""}" data-act="pin" aria-label="${l.pinned?"Unpin":"Pin"}">📌</button></div>`; };
+  let html = "";
+  if(pinned.length) html += `<div class="card"><div class="cat-h">📌 Always read <span class="n">${pinned.length}</span></div>${pinned.map(row).join("")}</div>`;
+  for(const c of CATS){
+    const items = rest.filter(l=>l.cat===c.id); if(!items.length) continue;
+    html += `<div class="card"><div class="cat-h">${c.icon} ${c.label} <span class="n">${items.length}</span></div>${items.map(row).join("")}</div>`;
+  }
+  html += `<p class="sub" style="text-align:center">Tap ✓ as you read. Hold a lesson to edit or delete it.</p>`;
+  $("#briefList").innerHTML = html;
+}
+$("#briefRace").onchange = e => { ls.set("briefRace", e.target.value); renderBrief(); };
+$("#briefFilter").onclick = e => { const b=e.target.closest(".chip"); if(!b) return; S.briefCat=b.dataset.c; renderBrief(); };
+$("#briefList").onclick = async e => {
+  const b = e.target.closest("[data-act]"); if(!b) return;
+  const id = b.closest(".lesson").dataset.id, l = S.lessons.find(x=>x.id===id);
+  if(b.dataset.act==="read"){ const s=new Set(ls.get(briefKey(),[])); s.has(id)?s.delete(id):s.add(id); ls.set(briefKey(),[...s]); }
+  if(b.dataset.act==="pin"){ l.pinned=!l.pinned; await put("lessons", l); }
+  renderBrief();
+};
+// Long press a lesson to edit it.
+let pressT;
+$("#briefList").addEventListener("pointerdown", e => {
+  const row = e.target.closest(".lesson .lt"); if(!row) return;
+  pressT = setTimeout(()=>editLesson(row.closest(".lesson").dataset.id), 500);
+});
+["pointerup","pointerleave","pointercancel","scroll"].forEach(ev=>$("#briefList").addEventListener(ev,()=>clearTimeout(pressT),true));
+$("#briefList").addEventListener("dblclick", e => { const row=e.target.closest(".lesson .lt"); if(row) editLesson(row.closest(".lesson").dataset.id); });
+function editLesson(id){
+  const l = S.lessons.find(x=>x.id===id); if(!l) return;
+  openSheet(`<h2 style="margin-top:4px">Edit lesson</h2>
+    <textarea id="lText" style="min-height:90px">${esc(l.text)}</textarea>
+    <label class="f">Category</label><div id="lCat">${catSelect(l.cat)}</div>
+    ${l.noteId && S.notes.some(n=>n.id===l.noteId)?`<button class="btn small ghost" id="lSrc" style="margin-top:10px">Open source note</button>`:""}
+    <div class="row" style="margin-top:14px"><button class="btn ghost danger" id="lDel">Delete</button><button class="btn ghost grow" data-close>Cancel</button><button class="btn primary grow" id="lSave">Save</button></div>`);
+  $("#lSave").onclick = async () => { l.text=$("#lText").value.trim(); l.cat=$("#lCat select").value; await put("lessons", l); closeSheet(); renderAll(); };
+  $("#lDel").onclick = async () => { if(!confirmTap($("#lDel"))) return; await del("lessons", id); S.lessons=S.lessons.filter(x=>x.id!==id); closeSheet(); renderAll(); };
+  const src = $("#lSrc"); if(src) src.onclick = () => { closeSheet(); setTimeout(()=>openNote(l.noteId),300); };
+}
+// Read lessons aloud with the on-device voice (works offline on iPhone).
+$("#readAloudBtn").onclick = () => {
+  const ss = window.speechSynthesis; if(!ss){ toast("Speech not available"); return; }
+  if(ss.speaking){ ss.cancel(); $("#readAloudBtn").textContent="🔊 Read aloud"; return; }
+  const items = [...document.querySelectorAll("#briefList .lesson .lt")].map(x=>x.firstChild.textContent);
+  if(!items.length) return;
+  $("#readAloudBtn").textContent = "■ Stop";
+  const lang = ls.get("lang","de-CH");
+  items.forEach((t,i)=>{
+    const u = new SpeechSynthesisUtterance(t);
+    u.lang = /[äöüß]|\b(ich|nicht|und|zu|mehr|beim|der|die|das)\b/i.test(t) ? (lang.startsWith("de")?lang:"de-CH") : (lang.startsWith("en")?lang:"en-GB");
+    u.rate = 0.98;
+    if(i===items.length-1) u.onend = () => $("#readAloudBtn").textContent="🔊 Read aloud";
+    ss.speak(u);
+  });
+};
+
+/* ---------- render: more ---------- */
+async function renderMore(){
+  $("#raceList").innerHTML = S.races.length ? S.races.map(r=>{
+    const n = S.notes.filter(x=>x.raceId===r.id).length;
+    return `<button class="note" data-race="${r.id}"><div class="meta"><span>${esc(r.kind||"")}</span><span>${fmtDate(r.date)}</span><span>${n} note${n===1?"":"s"}</span></div><b>${esc(r.name)}</b>${r.goal?`<div class="sub">${esc(r.goal)}</div>`:""}</button>`;
+  }).join("") : `<p class="sub">No races yet.</p>`;
+  $("#langSel").value = ls.get("lang","de-CH");
+  $("#liveStt").checked = ls.get("live", true);
+  $("#sttInfo").textContent = SR
+    ? "Live transcripts use Apple's speech recognition. It needs Siri & Dictation switched on and usually a connection. Offline, the audio is still recorded, and you can dictate with the keyboard mic later."
+    : "This browser has no built-in speech recognition. Audio is still recorded; type or use keyboard dictation for the text.";
+  $("#stNotes").textContent = S.notes.length;
+  $("#stLessons").textContent = S.lessons.length;
+  const audio = await all("audio"); const bytes = audio.reduce((s,a)=>s+(a.blob?.size||0),0);
+  $("#stAudio").textContent = (bytes/1048576).toFixed(1)+" MB";
+  try{ $("#stPersist").textContent = (await navigator.storage?.persisted?.()) ? "Yes" : "Not yet"; }catch(e){ $("#stPersist").textContent="Unknown"; }
+}
+$("#raceList").onclick = e => { const b=e.target.closest("[data-race]"); if(b) openRaceEditor(raceById(b.dataset.race)); };
+$("#langSel").onchange = e => ls.set("lang", e.target.value);
+$("#liveStt").onchange = e => ls.set("live", e.target.checked);
+
+/* ---------- export / import ---------- */
+function download(name, data, type){
+  const blob = data instanceof Blob ? data : new Blob([data],{type});
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();},1500);
+}
+const b64 = blob => new Promise(r=>{ const f=new FileReader(); f.onload=()=>r(f.result); f.readAsDataURL(blob); });
+async function exportJSON(withAudio){
+  const out = { app:"race-notes", version:1, exported:new Date().toISOString(), races:S.races, notes:S.notes, lessons:S.lessons, audio:[] };
+  if(withAudio){ for(const a of await all("audio")) if(a.blob) out.audio.push({id:a.id, data: await b64(a.blob)}); }
+  download(`race-notes-${todayISO()}${withAudio?"-audio":""}.json`, JSON.stringify(out), "application/json");
+  ls.set("lastBackup", Date.now());
+}
+$("#expText").onclick = () => exportJSON(false);
+$("#expAll").onclick = () => exportJSON(true);
+$("#expMd").onclick = () => {
+  let md = `# Lessons book\n\n_Exported ${fmtDate(Date.now())}_\n\n`;
+  for(const c of CATS){ const L = S.lessons.filter(l=>l.cat===c.id); if(!L.length) continue;
+    md += `## ${c.label}\n\n` + L.map(l=>{ const r=raceById(l.raceId); return `- ${l.pinned?"**":""}${l.text}${l.pinned?"**":""}${r?` _(${r.name}, ${fmtDate(r.date,{month:"short",year:"numeric"})})_`:""}`; }).join("\n") + "\n\n"; }
+  md += `# Notes by race\n\n`;
+  const byRace = [...S.races, {id:"", name:"General"}];
+  for(const r of byRace){ const N = S.notes.filter(n=>n.raceId===r.id).sort((a,b)=>a.created-b.created); if(!N.length) continue;
+    md += `## ${r.name}${r.date?` (${fmtDate(r.date)})`:""}\n\n` + N.map(n=>`**${PHASES.find(p=>p.id===n.phase)?.label}, ${new Date(n.created).toLocaleString("en-GB")}**\n\n${n.text||"(audio only)"}\n`).join("\n") + "\n"; }
+  download(`lessons-book-${todayISO()}.md`, md, "text/markdown");
+};
+$("#impBtn").onclick = () => $("#impFile").click();
+$("#impFile").onchange = async e => {
+  const f = e.target.files[0]; if(!f) return;
+  try{
+    const d = JSON.parse(await f.text());
+    if(d.app!=="race-notes") throw new Error("not a Race Notes backup");
+    for(const r of d.races||[]) await put("races", r);
+    for(const n of d.notes||[]) await put("notes", n);
+    for(const l of d.lessons||[]) await put("lessons", l);
+    for(const a of d.audio||[]){ const blob = await (await fetch(a.data)).blob(); await put("audio",{id:a.id, blob}); }
+    await load(); renderAll(); toast(`Imported ${d.notes?.length||0} notes, ${d.lessons?.length||0} lessons`);
+  }catch(err){ toast("Import failed: "+err.message); }
+  e.target.value="";
+};
+
+/* ---------- nav ---------- */
+function show(v){
+  S.view=v;
+  document.querySelectorAll(".view").forEach(s=>s.classList.toggle("on", s.id==="v-"+v));
+  document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-current", b.dataset.v===v));
+  renderAll(); window.scrollTo(0,0);
+}
+document.querySelector("nav").onclick = e => { const b=e.target.closest("button"); if(b) show(b.dataset.v); };
+function renderAll(){
+  renderRecord();
+  if(S.view==="journal") renderJournal();
+  if(S.view==="brief") renderBrief();
+  if(S.view==="more") renderMore();
+}
+
+/* ---------- boot ---------- */
+(async()=>{
+  await load();
+  const draft = ls.get("draft",""); if(draft) $("#noteText").value = draft;
+  renderAll();
+  try{ navigator.storage?.persist?.(); }catch(e){}
+  if("serviceWorker" in navigator && location.protocol==="https:") navigator.serviceWorker.register("sw.js", {scope:"./"}).catch(()=>{});
+})();
+</script>
+</body>
+</html>
