@@ -154,7 +154,7 @@ const VIS={good:"Good",flat:"Flat light",poor:"Poor / whiteout"};
 const TEMP={cold:"Cold",stable:"Stable",warming:"Warming fast",rain:"Rain on snow"};
 const NEWSNOW={"0":"None","lt10":"< 10 cm","10to30":"10–30 cm","gt30":"> 30 cm"};
 const SIGNS={whumpf:"Whumpfs",cracks:"Shooting cracks",avalanches:"Fresh avalanches",drifts:"Fresh wind drifts",warming:"Rapid warming / wet",none:"None noticed"};
-const STEEP={lt30:"< 30°","30":"30–34°","35":"35–39°","40":"40°+"};
+const STEEP={lt30:"< 30°","30":"30–34°","35":"35–39°","40":"40–44°","45":"45°+"};
 const TRAPS={gully:"Gully / depression",cliff:"Cliffs below",convex:"Convex rolls",glacier:"Crevasses",none:"None"};
 const GROUP={"1":"Solo","2":"2","3":"3","4":"4","5":"5+"};
 const PLAN={asplanned:"As planned",safer:"Changed to safer",turned:"Turned back",bigger:"Went bigger"};
@@ -186,7 +186,7 @@ const arr=v=>Array.isArray(v)?v:[];
 function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.add("show");clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove("show"),2200)}
 function seasonOf(date){const d=new Date(date+"T12:00:00");const y=d.getFullYear();return d.getMonth()>=8?y:y-1} // season starts Sept
 const seasonLabel=y=>y+"/"+String((y+1)%100).padStart(2,"0");
-const steep35=t=>t.steep==="35"||t.steep==="40";
+const steep35=t=>t.steep==="35"||t.steep==="40"||t.steep==="45";
 const continued=t=>t.plan==="asplanned"||t.plan==="bigger";
 const hadSigns=t=>arr(t.signs).some(s=>s!=="none");
 function inCore(t){
