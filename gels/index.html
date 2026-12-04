@@ -1,0 +1,913 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14161a" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f4f1ea" media="(prefers-color-scheme: light)">
+<meta name="apple-mobile-web-app-title" content="Gel Lab">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Gel Lab</title>
+<style>
+:root{
+  --bg:#f4f1ea; --card:#fffdf8; --ink:#1b1d21; --mute:#6b6f76; --line:#e2ddd2;
+  --acc:#d2462b; --acc-ink:#fff; --soft:#f0e7da; --ok:#2f7d4f; --warn:#b26a00; --chip:#ebe5d9;
+  --glu:#2f6db3; --fru:#c0702a;
+  --shadow:0 1px 2px rgba(0,0,0,.06),0 4px 14px rgba(0,0,0,.05);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#14161a; --card:#1d2026; --ink:#eceae4; --mute:#9aa0a8; --line:#2c3038;
+    --acc:#ff6a4a; --acc-ink:#1a0c08; --soft:#262a31; --ok:#5fc48a; --warn:#f0b050; --chip:#2a2e36;
+    --glu:#6fa6ea; --fru:#f0a060;
+    --shadow:none;
+  }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;
+  padding:env(safe-area-inset-top) 0 calc(84px + env(safe-area-inset-bottom));min-height:100vh}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.wrap{max-width:640px;margin:0 auto;padding:0 16px}
+header{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:18px 0 6px}
+h1{font-size:28px;letter-spacing:-.02em;margin:0;font-weight:800}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--mute);margin:22px 0 8px;font-weight:700}
+.sub{color:var(--mute);font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:var(--shadow);margin-bottom:10px}
+.row{display:flex;gap:8px;align-items:center}
+.grow{flex:1;min-width:0}
+.btn{border:0;border-radius:12px;padding:12px 16px;font-weight:700;background:var(--soft);color:var(--ink)}
+.btn.primary{background:var(--acc);color:var(--acc-ink)}
+.btn.ghost{background:transparent;border:1px solid var(--line)}
+.btn.small{padding:7px 11px;font-size:14px;border-radius:10px}
+.btn.danger{color:var(--acc)}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.btns .btn{flex:1}
+select,input[type=text],input[type=number],textarea{
+  width:100%;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 12px;outline:none}
+select{appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--mute) 50%),linear-gradient(135deg,var(--mute) 50%,transparent 50%);
+  background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px;background-repeat:no-repeat;padding-right:32px}
+textarea{min-height:80px;resize:vertical}
+input:focus,textarea:focus,select:focus{border-color:var(--acc)}
+input[type=number]{-moz-appearance:textfield}
+input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+label.f{display:block;font-size:13px;color:var(--mute);margin:12px 0 4px;font-weight:600}
+label.f:first-child{margin-top:0}
+
+/* stepper */
+.step{display:flex;align-items:stretch;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+.step button{border:0;background:var(--soft);width:46px;font-size:22px;font-weight:600;flex:none}
+.step input{border:0;border-radius:0;text-align:center;font-weight:700;font-variant-numeric:tabular-nums;padding:10px 4px;min-width:0}
+.step .u{align-self:center;color:var(--mute);font-size:13px;padding-right:8px;white-space:nowrap}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid2 label.f{margin-top:0}
+@media (max-width:360px){.grid2{grid-template-columns:1fr}}
+
+/* seg */
+.seg{display:flex;background:var(--soft);border-radius:12px;padding:3px;gap:3px}
+.seg button{flex:1;border:0;background:none;border-radius:9px;padding:8px 6px;font-weight:700;font-size:14px;color:var(--mute)}
+.seg button[aria-pressed="true"]{background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
+
+/* result */
+.hero{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;text-align:center}
+.stat b{display:block;font-size:20px;white-space:nowrap;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.stat span{font-size:12px;color:var(--mute);font-weight:600}
+table.mix{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+table.mix th{font-size:12px;color:var(--mute);text-align:right;font-weight:700;padding:0 0 6px}
+table.mix th:first-child{text-align:left}
+table.mix td{padding:9px 0;border-top:1px solid var(--line);text-align:right;white-space:nowrap}
+table.mix td:first-child{text-align:left;white-space:normal}
+table.mix td.big{font-size:19px;font-weight:800}
+table.mix tr.water td{color:var(--mute)}
+.ratio{height:10px;border-radius:99px;overflow:hidden;display:flex;margin:8px 0 4px;background:var(--soft)}
+.ratio i{display:block;height:100%}
+.legend{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
+.legend b{color:var(--ink)}
+.note{font-size:13px;color:var(--mute);margin:8px 0 0}
+.warn{color:var(--warn);font-weight:600}
+.kv{display:flex;justify-content:space-between;padding:6px 0;border-top:1px solid var(--line);font-size:15px}
+.kv:first-child{border-top:0}
+.kv span{color:var(--mute)}
+.kv b{font-variant-numeric:tabular-nums}
+
+.extra{display:grid;grid-template-columns:1fr 150px 36px;gap:8px;align-items:center;margin-top:8px}
+.x{border:0;background:none;color:var(--mute);font-size:22px;padding:0}
+@media (max-width:380px){.extra{grid-template-columns:1fr 128px 30px}}
+
+/* lists */
+.item{display:flex;align-items:center;gap:10px;padding:12px 0;border-top:1px solid var(--line)}
+.item:first-child{border-top:0}
+.item .t{font-weight:700}
+.item .s{font-size:13px;color:var(--mute)}
+.empty{color:var(--mute);text-align:center;padding:24px 0}
+
+/* tabs */
+nav{position:fixed;left:0;right:0;bottom:0;background:color-mix(in srgb,var(--bg) 88%,transparent);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);
+  padding:6px 8px calc(6px + env(safe-area-inset-bottom));display:flex;justify-content:space-around;z-index:5}
+nav button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:700;color:var(--mute);padding:4px 10px;min-width:64px}
+nav button svg{width:24px;height:24px}
+nav button[aria-current="true"]{color:var(--acc)}
+.view{display:none}.view.on{display:block}
+
+
+/* race plan */
+.station.crewed{border-color:var(--ok)}
+.stname{font-weight:800;font-size:17px;padding:8px 10px}
+.chip{border:1px solid var(--line);background:var(--chip);border-radius:999px;padding:7px 12px;font-size:14px;font-weight:700;white-space:nowrap}
+.chip[aria-pressed="true"]{background:var(--ok);color:var(--bg);border-color:var(--ok)}
+.segbar{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;background:var(--soft);border-radius:10px;padding:8px 10px;margin:12px 0 6px;font-size:14px}
+.segbar span{color:var(--mute);font-variant-numeric:tabular-nums}
+.ln{display:grid;grid-template-columns:1fr 124px 28px;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.ln:first-child{border-top:0}
+.ln .s{font-size:12px;color:var(--mute)} .ln .s a{color:var(--acc)}
+.step.sm button{width:38px}
+.addline{margin-top:6px}
+.sumrow{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;font-size:13px;color:var(--mute);margin-top:10px}
+.sumrow b{color:var(--ink);font-size:15px}
+.stnotes{margin-top:10px;font-size:14px;padding:8px 10px}
+
+/* sheet */
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
+.sheet-bg.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;max-height:88vh;overflow:auto;background:var(--bg);border-radius:20px 20px 0 0;
+  transform:translateY(105%);transition:transform .25s;z-index:10;padding:8px 0 calc(16px + env(safe-area-inset-bottom))}
+.sheet.on{transform:none}
+.sheet .grab{width:40px;height:5px;border-radius:9px;background:var(--line);margin:4px auto 10px}
+.sheet-inner{max-width:640px;margin:0 auto;padding:0 16px}
+.toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);opacity:0;
+  background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;font-size:14px;transition:.2s;z-index:20;pointer-events:none}
+.toast.on{opacity:1;transform:translateX(-50%)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- ============ MIX ============ -->
+<section class="view on" id="v-mix">
+  <header><h1>Gel Lab</h1><span class="sub" id="recName"></span></header>
+
+  <div class="hero" id="hero"></div>
+
+  <div class="card">
+    <table class="mix" id="mixTable"></table>
+    <div class="note" id="mixNote"></div>
+    <div class="btns">
+      <button class="btn small ghost" id="copyBtn">Copy as text</button>
+      <button class="btn small primary" id="saveBtn">Save recipe</button>
+    </div>
+  </div>
+
+  <h2>Make</h2>
+  <div class="card">
+    <div class="grid2">
+      <div><label class="f">How many</label><div class="step" data-k="count" data-step="1" data-min="1" data-u=""></div></div>
+      <div><label class="f">Container</label><input type="text" id="contName" placeholder="Flask"></div>
+    </div>
+    <div class="grid2" style="margin-top:12px">
+      <div><label class="f">Volume each</label><div class="step" data-k="volume" data-step="10" data-min="0" data-u="ml"></div></div>
+      <div><label class="f">Water</label>
+        <div class="seg" id="waterMode"><button data-m="fill">Top up</button><button data-m="fixed">Fixed</button></div>
+      </div>
+    </div>
+    <div id="fixedWaterRow" style="margin-top:12px;display:none"><label class="f">Water each</label><div class="step" data-k="waterG" data-step="5" data-min="0" data-u="g"></div></div>
+  </div>
+
+  <h2>Carbs</h2>
+  <div class="card">
+    <label class="f">Carbs per <span class="cn">flask</span></label>
+    <div class="step" data-k="carbs" data-step="5" data-min="0" data-u="g"></div>
+    <div class="grid2" style="margin-top:12px">
+      <div><label class="f">Source 1</label><select id="src1"></select></div>
+      <div><label class="f">Source 2</label><select id="src2"></select></div>
+    </div>
+    <label class="f">Mix by</label>
+    <div class="seg" id="carbMode"><button data-m="ratio">Glucose : fructose</button><button data-m="parts">Parts</button></div>
+    <div id="ratioRow">
+      <label class="f">Glucose : fructose &nbsp;<span style="font-weight:500">(1 : x)</span></label>
+      <div class="step" data-k="ratio" data-step="0.05" data-min="0" data-u=""></div>
+      <p class="note">The app splits the carbs between the two sources so the total and the ratio both come out right.</p>
+    </div>
+    <div id="partsRow" class="grid2" style="margin-top:12px">
+      <div><label class="f">Parts source 1</label><div class="step" data-k="p1" data-step="1" data-min="0" data-u=""></div></div>
+      <div><label class="f">Parts source 2</label><div class="step" data-k="p2" data-step="1" data-min="0" data-u=""></div></div>
+    </div>
+  </div>
+
+  <h2>Extras per <span class="cn">flask</span></h2>
+  <div class="card">
+    <div id="extras"></div>
+    <div class="row" style="margin-top:10px">
+      <select id="addExtra" class="grow"></select>
+    </div>
+  </div>
+
+  <h2>Notes</h2>
+  <div class="card"><textarea id="recNotes" placeholder="Flavour, how to mix, how it went…"></textarea></div>
+</section>
+
+<!-- ============ PLAN ============ -->
+<section class="view" id="v-plan">
+  <header><h1>Race plan</h1><button class="btn small" id="raceMenu">⋯</button></header>
+  <select id="raceSel" style="margin-bottom:10px"></select>
+  <div class="card" id="course"></div>
+  <input type="file" id="gpxFile" accept=".gpx,application/gpx+xml,application/xml,text/xml" hidden>
+  <div id="stations"></div>
+  <div class="btns"><button class="btn" id="addStation">+ Aid station</button></div>
+  <h2>Totals</h2>
+  <div class="card" id="raceTotals"></div>
+  <h2>To make</h2>
+  <div class="card" id="prepList"></div>
+</section>
+
+<!-- ============ RECIPES ============ -->
+<section class="view" id="v-recipes">
+  <header><h1>Recipes</h1><button class="btn small" id="newRec">New</button></header>
+  <div class="card" id="recList"></div>
+
+  <h2>Backup</h2>
+  <div class="card">
+    <div class="btns" style="margin-top:0">
+      <button class="btn" id="expBtn">Export</button>
+      <button class="btn" id="impBtn">Import</button>
+    </div>
+    <input type="file" id="impFile" accept="application/json,.json" hidden>
+    <p class="note">Everything stays on this iPhone in Safari. Safari can clear site data for sites you haven't opened in a while, so export a backup now and then.</p>
+  </div>
+</section>
+
+<!-- ============ INGREDIENTS ============ -->
+<section class="view" id="v-ing">
+  <header><h1>Ingredients</h1><button class="btn small" id="newIng">Add</button></header>
+  <p class="sub" style="margin-top:0">Values per 100 g. Change them to match the bags you buy.</p>
+  <div class="card" id="ingList"></div>
+  <div class="btns"><button class="btn ghost small" id="resetIng">Restore default ingredients</button></div>
+</section>
+
+</div>
+
+<nav>
+  <button data-v="mix" aria-current="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v5L5 18a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3L14 8V3"/><path d="M7.5 14h9"/></svg>Mix</button>
+  <button data-v="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>Race plan</button>
+  <button data-v="recipes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 5h16M4 12h16M4 19h10"/></svg>Recipes</button>
+  <button data-v="ing"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8h12l-1 12H7z"/><path d="M9 8V5a3 3 0 0 1 6 0v3"/></svg>Ingredients</button>
+</nav>
+
+<div class="sheet-bg" id="sheetBg"></div>
+<div class="sheet" id="sheet"><div class="grab"></div><div class="sheet-inner" id="sheetBody"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ---------- ingredients ----------
+   carbs: g per 100 g. glu/fru: share of those carbs that count as glucose / fructose.
+   na: mg sodium per 100 g. caf: mg caffeine per 100 g. vol: ml of solution volume per g dissolved (for "top up" water estimate). */
+const DEFAULT_ING = [
+  {id:"malto",   name:"Maltodextrin",            carbs:95,  glu:1,    fru:0,    na:0,     caf:0,      vol:0.62},
+  {id:"sucrose", name:"Sugar (sucrose)",   carbs:100, glu:0.5,  fru:0.5,  na:0,     caf:0,      vol:0.63},
+  {id:"fructose",name:"Fructose",                carbs:100, glu:0,    fru:1,    na:0,     caf:0,      vol:0.62},
+  {id:"dextrose",name:"Dextrose (glucose)",      carbs:91,  glu:1,    fru:0,    na:0,     caf:0,      vol:0.62},
+  {id:"cyclic",  name:"Cyclic dextrin",          carbs:95,  glu:1,    fru:0,    na:0,     caf:0,      vol:0.62},
+  {id:"honey",   name:"Honey",                   carbs:82,  glu:0.46, fru:0.54, na:4,     caf:0,      vol:0.55},
+  {id:"salt",    name:"Salt",                    carbs:0,   glu:0,    fru:0,    na:39300, caf:0,      vol:0.37},
+  {id:"nacit",   name:"Sodium citrate",          carbs:0,   glu:0,    fru:0,    na:23500, caf:0,      vol:0.4},
+  {id:"xanthan", name:"Xanthan gum",             carbs:0,   glu:0,    fru:0,    na:3000,  caf:0,      vol:0},
+  {id:"citric",  name:"Citric acid",             carbs:0,   glu:0,    fru:0,    na:0,     caf:0,      vol:0.6},
+  {id:"caffeine",name:"Caffeine powder",         carbs:0,   glu:0,    fru:0,    na:0,     caf:100000, vol:0}
+];
+const DEFAULT_RECIPE = {
+  id:"gel250", name:"Gel flask 250 ml", count:1, container:"Flask", volume:250, waterMode:"fill", waterG:120,
+  carbs:200, carbMode:"ratio", ratio:0.8, p1:8, p2:1, src1:"sucrose", src2:"malto",
+  extras:[{ing:"salt", g:2.5},{ing:"xanthan", g:1.25}], notes:""
+};
+const DEFAULT_RECIPES = [
+  DEFAULT_RECIPE,
+  Object.assign({}, DEFAULT_RECIPE, {id:"gel150", name:"Gel flask 150 ml", volume:150, carbs:120, extras:[{ing:"salt", g:1.5},{ing:"xanthan", g:0.75}]}),
+  Object.assign({}, DEFAULT_RECIPE, {id:"drink500", name:"Drink mix 500 ml", volume:500, carbs:90, carbMode:"parts", p1:8, p2:1, extras:[{ing:"salt", g:0}], notes:"8 parts sugar : 1 part malto. Set your salt amount."})
+];
+const DEFAULT_RACES = [{
+  id:"puglia", name:"Puglia", track:null, stations:[
+    {id:"s0", name:"Start", km:0, crewed:false, hours:0, notes:"", lines:[{t:"rec", rec:"drink500", qty:1, carbs:60},{t:"rec", rec:"gel150", qty:1, carbs:null}]},
+    {id:"s1", name:"A1", km:10, crewed:false, hours:0, notes:"", lines:[{t:"rec", rec:"drink500", qty:1, carbs:60},{t:"prod", name:"Maurten Gel 100 CAF 100", carbs:25, caf:100, na:0, qty:1},{t:"rec", rec:"gel150", qty:1, carbs:null}]},
+    {id:"s2", name:"A2", km:20, crewed:false, hours:0, notes:"Refill water", lines:[{t:"water", ml:500}]},
+    {id:"s3", name:"A3", km:30, crewed:false, hours:0, notes:"", lines:[{t:"rec", rec:"gel150", qty:1, carbs:null},{t:"water", ml:1000}]},
+    {id:"s4", name:"Finish", km:40, crewed:false, hours:0, notes:"", lines:[]}
+  ]}];
+
+/* ---------- storage ---------- */
+const store = {
+  get(k,d){ try{ const v=localStorage.getItem("gel."+k); return v==null?d:JSON.parse(v);}catch(e){return d;} },
+  set(k,v){ try{ localStorage.setItem("gel."+k, JSON.stringify(v)); }catch(e){} }
+};
+const clone = o => JSON.parse(JSON.stringify(o));
+const uid = () => Math.random().toString(36).slice(2,9);
+const S = {
+  ing: store.get("ing", clone(DEFAULT_ING)),
+  recipes: store.get("recipes", clone(DEFAULT_RECIPES)),
+  cur: store.get("cur", clone(DEFAULT_RECIPE)),
+  races: store.get("races", clone(DEFAULT_RACES)),
+  race: store.get("race", "puglia")
+};
+const save = () => { store.set("ing",S.ing); store.set("recipes",S.recipes); store.set("cur",S.cur); store.set("races",S.races); store.set("race",S.race); };
+const ingById = id => S.ing.find(i => i.id===id);
+
+/* ---------- helpers ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s??"").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const num = v => { const n = parseFloat(String(v).replace(",", ".")); return isFinite(n) ? n : 0; };
+function fmtG(g){
+  if (!isFinite(g)) return "–";
+  const a = Math.abs(g);
+  if (a >= 100) return Math.round(g).toString();
+  if (a >= 10) return (Math.round(g*2)/2).toString().replace(".5",".5");
+  return (Math.round(g*100)/100).toString();
+}
+const fmt = (n,d=0) => isFinite(n) ? Number(n.toFixed(d)).toString() : "–";
+function toast(t){ const el=$("#toast"); el.textContent=t; el.classList.add("on"); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove("on"),1800); }
+
+/* ---------- maths ---------- */
+function compute(r){
+  const out = {rows:[], warn:""};
+  const a = ingById(r.src1), b = r.src2 && r.src2!=="none" ? ingById(r.src2) : null;
+  const G = r.carbs/(1+r.ratio), F = r.carbs*r.ratio/(1+r.ratio);
+  let xa = 0, xb = 0;
+  if (a && b && r.carbMode === "parts"){
+    const p1 = num(r.p1), p2 = num(r.p2), denom = p1*a.carbs/100 + p2*b.carbs/100;
+    const k = denom ? r.carbs/denom : 0; xa = k*p1; xb = k*p2;
+  } else if (a && b){
+    const ga=a.carbs/100*a.glu, fa=a.carbs/100*a.fru, gb=b.carbs/100*b.glu, fb=b.carbs/100*b.fru;
+    const det = ga*fb - gb*fa;
+    if (Math.abs(det) < 1e-9){
+      const ca=a.carbs/100, cb=b.carbs/100;
+      xa = r.carbs/2/ca; xb = r.carbs/2/cb;
+      out.warn = "These two sources have the same sugar mix, so the ratio can't be adjusted. Split 50/50.";
+    } else {
+      xa = (G*fb - gb*F)/det; xb = (ga*F - fa*G)/det;
+      if (xa < 0 || xb < 0){
+        out.warn = "This ratio is out of reach with these two sources. Pick a source with more " + (xa<0 ? (b.fru>a.fru?"glucose":"fructose") : (a.fru>b.fru?"glucose":"fructose")) + ".";
+        // best effort: use only the source that is still positive
+        if (xa < 0){ xa = 0; xb = r.carbs/(b.carbs/100); } else { xb = 0; xa = r.carbs/(a.carbs/100); }
+      }
+    }
+  } else if (a){ xa = a.carbs ? r.carbs/(a.carbs/100) : 0; }
+  const items = [];
+  if (a) items.push({ing:a, g:xa, carb:true});
+  if (b) items.push({ing:b, g:xb, carb:true});
+  const xs = r.extraScale || 1;
+  for (const e of r.extras){ const i = ingById(e.ing); if (i) items.push({ing:i, g:num(e.g)*xs}); }
+  let carbs=0, glu=0, fru=0, na=0, caf=0, mass=0, vol=0;
+  for (const it of items){
+    const i = it.ing, g = it.g;
+    carbs += g*i.carbs/100; glu += g*i.carbs/100*i.glu; fru += g*i.carbs/100*i.fru;
+    na += g*i.na/100; caf += g*i.caf/100; mass += g; vol += g*(i.vol||0);
+  }
+  let water;
+  if (r.waterMode === "fill"){
+    water = Math.max(0, r.volume - vol);
+    if (r.volume - vol < 0) out.warn = (out.warn?out.warn+" ":"") + "That much powder won't fit in " + r.volume + " ml.";
+  } else water = r.waterG;
+  const finalVol = r.waterMode==="fill" ? r.volume : vol + water;
+  Object.assign(out, {items, water, carbs, glu, fru, na, caf, mass:mass+water, vol:finalVol,
+    kcal: carbs*4, perMl: finalVol ? carbs/finalVol : 0});
+  return out;
+}
+
+/* ---------- stepper widgets ---------- */
+function mkStep(el, get, set, after){
+  const step = num(el.dataset.step), min = num(el.dataset.min), u = el.dataset.u;
+  el.innerHTML = `<button aria-label="less">−</button><input type="number" inputmode="decimal" step="any">${u?`<span class="u">${u}</span>`:""}<button aria-label="more">+</button>`;
+  const [minus, plus] = el.querySelectorAll("button"), inp = el.querySelector("input");
+  const dec = String(step).includes(".") ? String(step).split(".")[1].length : 0;
+  const show = () => { if (document.activeElement !== inp) inp.value = Number(get().toFixed(Math.max(dec,2))); };
+  const bump = d => { let v = Math.round((get()+d*step)/step)*step; v = Math.max(min, +v.toFixed(dec)); set(v); show(); after && after(); };
+  minus.onclick = () => bump(-1); plus.onclick = () => bump(1);
+  inp.oninput = () => { if (inp.value !== "") set(Math.max(min, num(inp.value))); };
+  inp.onblur = () => { show(); after && after(); };
+  el._show = show; show();
+}
+
+/* ---------- render: mix ---------- */
+function renderMix(){
+  const r = S.cur, c = compute(r), n = Math.max(1, r.count|0);
+  const cn = (r.container||"flask").toLowerCase();
+  document.querySelectorAll(".cn").forEach(e => e.textContent = cn);
+  $("#recName").textContent = r.name || "";
+  const per = n>1 ? ` / ${cn}` : "";
+  $("#hero").innerHTML = `
+    <div class="stat"><b>${fmt(c.carbs)} g</b><span>carbs${per}</span></div>
+    <div class="stat"><b>${fmt(c.na)} mg</b><span>sodium${per}</span></div>
+    <div class="stat"><b>${fmt(c.kcal)}</b><span>kcal${per}</span></div>`;
+  const head = n>1 ? `<tr><th></th><th>each</th><th>× ${n}</th></tr>` : `<tr><th></th><th></th><th>${esc(r.container||"")}</th></tr>`;
+  const rows = c.items.map(it => `<tr><td>${esc(it.ing.name)}</td><td>${n>1?fmtG(it.g)+" g":""}</td><td class="big">${fmtG(it.g*n)} g</td></tr>`).join("");
+  const wTxt = r.waterMode==="fill" ? `Water, top up to ${fmt(r.volume*n)} ml` : "Water";
+  const water = `<tr class="water"><td>${wTxt}</td><td>${n>1?"≈"+fmtG(c.water)+" g":""}</td><td class="big">${r.waterMode==="fill"?"≈":""}${fmtG(c.water*n)} g</td></tr>`;
+  const tot = c.glu + c.fru || 1;
+  $("#mixTable").innerHTML = head + rows + water;
+  const ratioActual = c.glu ? c.fru/c.glu : 0;
+  $("#mixNote").innerHTML = `
+    <div class="ratio"><i style="width:${c.glu/tot*100}%;background:var(--glu)"></i><i style="width:${c.fru/tot*100}%;background:var(--fru)"></i></div>
+    <div class="legend"><span>Glucose <b>${fmt(c.glu)} g</b></span><span>1 : <b>${fmt(ratioActual,2)}</b></span><span>Fructose <b>${fmt(c.fru)} g</b></span></div>
+    <div style="margin-top:10px">
+      <div class="kv"><span>Carbs per 100 ml</span><b>${fmt(c.perMl*100)} g</b></div>
+      ${c.caf?`<div class="kv"><span>Caffeine${per}</span><b>${fmt(c.caf)} mg</b></div>`:""}
+      <div class="kv"><span>Total weight${per}</span><b>${fmt(c.mass)} g</b></div>
+    </div>
+    ${c.warn?`<p class="note warn">${esc(c.warn)}</p>`:""}
+    ${r.waterMode==="fill"?`<p class="note">Water is an estimate. Mix the powders with a bit less, then top up to the line.</p>`:""}`;
+}
+
+function renderInputs(){
+  const r = S.cur;
+  document.querySelectorAll(".step[data-k]").forEach(el => el._show && el._show());
+  $("#contName").value = r.container || "";
+  document.querySelectorAll("#waterMode button").forEach(b => b.setAttribute("aria-pressed", b.dataset.m===r.waterMode));
+  const parts = r.carbMode==="parts";
+  document.querySelectorAll("#carbMode button").forEach(b => b.setAttribute("aria-pressed", b.dataset.m===(parts?"parts":"ratio")));
+  $("#ratioRow").style.display = parts ? "none" : ""; $("#partsRow").style.display = parts ? "" : "none";
+  $("#fixedWaterRow").style.display = r.waterMode==="fixed" ? "" : "none";
+  const carbIng = S.ing.filter(i => i.carbs > 0);
+  const opts = (sel, withNone) => (withNone?`<option value="none"${sel==="none"?" selected":""}>None</option>`:"") +
+    carbIng.map(i => `<option value="${i.id}"${i.id===sel?" selected":""}>${esc(i.name)}</option>`).join("");
+  $("#src1").innerHTML = opts(r.src1, false);
+  $("#src2").innerHTML = opts(r.src2||"none", true);
+  $("#extras").innerHTML = r.extras.length ? r.extras.map((e,ix) => {
+    const i = ingById(e.ing);
+    return `<div class="extra"><span>${esc(i?i.name:"(deleted)")}</span><div class="step" data-x="${ix}" data-step="${num(e.g)<1?0.05:0.25}" data-min="0" data-u="g"></div><button class="x" data-del="${ix}" aria-label="remove">×</button></div>`;
+  }).join("") : `<p class="note" style="margin:0">No extras. Add salt, xanthan, caffeine…</p>`;
+  $("#extras").querySelectorAll(".step").forEach(el => {
+    const ix = +el.dataset.x;
+    mkStep(el, () => num(S.cur.extras[ix].g), v => { S.cur.extras[ix].g = v; changed(); });
+  });
+  $("#extras").querySelectorAll("[data-del]").forEach(b => b.onclick = () => { S.cur.extras.splice(+b.dataset.del,1); changed(); renderInputs(); });
+  $("#addExtra").innerHTML = `<option value="">+ Add an extra…</option>` + S.ing.map(i => `<option value="${i.id}">${esc(i.name)}</option>`).join("");
+  $("#recNotes").value = r.notes || "";
+}
+
+function changed(){ save(); renderMix(); renderPlan(); renderRecipes(); }
+
+function bindMix(){
+  document.querySelectorAll(".step[data-k]").forEach(el => {
+    const k = el.dataset.k;
+    mkStep(el, () => num(S.cur[k]), v => { S.cur[k] = k==="count" ? Math.max(1,Math.round(v)) : v; changed(); });
+  });
+  $("#contName").oninput = e => { S.cur.container = e.target.value; changed(); };
+  document.querySelectorAll("#waterMode button").forEach(b => b.onclick = () => { S.cur.waterMode = b.dataset.m; changed(); renderInputs(); });
+  document.querySelectorAll("#carbMode button").forEach(b => b.onclick = () => {
+    S.cur.carbMode = b.dataset.m;
+    if (b.dataset.m==="parts" && !S.cur.p1 && !S.cur.p2){ const c = compute(S.cur); S.cur.p1 = Math.round(c.items[0]?.g||1); S.cur.p2 = Math.round(c.items[1]?.g||0); }
+    changed(); renderInputs();
+  });
+  $("#src1").onchange = e => { S.cur.src1 = e.target.value; changed(); };
+  $("#src2").onchange = e => { S.cur.src2 = e.target.value; changed(); };
+  $("#addExtra").onchange = e => {
+    const id = e.target.value; if (!id) return;
+    const i = ingById(id);
+    S.cur.extras.push({ing:id, g: i && i.caf ? 0.1 : 1}); changed(); renderInputs();
+  };
+  $("#recNotes").oninput = e => { S.cur.notes = e.target.value; save(); };
+  $("#saveBtn").onclick = saveRecipe;
+  $("#copyBtn").onclick = copyText;
+}
+
+function recipeText(){
+  const r = S.cur, c = compute(r), n = Math.max(1, r.count|0);
+  const lines = [`${r.name || "Gel recipe"}${n>1?` × ${n}`:""}`];
+  lines.push(`Per ${r.container||"flask"}${r.volume?` ${r.volume} ml`:""}: ${fmt(c.carbs)} g carbs, 1:${fmt(c.glu?c.fru/c.glu:0,2)}, ${fmt(c.na)} mg sodium${c.caf?`, ${fmt(c.caf)} mg caffeine`:""}`);
+  lines.push("");
+  for (const it of c.items) lines.push(`${it.ing.name} ${fmtG(it.g*n)} g`);
+  lines.push(r.waterMode==="fill" ? `Water, top up to ${fmt(r.volume*n)} ml (≈${fmtG(c.water*n)} g)` : `Water ${fmtG(c.water*n)} g`);
+  if (r.notes) lines.push("", r.notes);
+  return lines.join("\n");
+}
+async function copyText(){
+  const t = recipeText();
+  try { await navigator.clipboard.writeText(t); toast("Copied"); }
+  catch(e){ if (navigator.share) navigator.share({text:t}).catch(()=>{}); else toast("Couldn't copy"); }
+}
+
+/* ---------- recipes ---------- */
+function saveRecipe(){
+  const existing = S.recipes.find(x => x.id === S.cur.id);
+  sheet(`
+    <h2 style="margin-top:4px">Save recipe</h2>
+    <label class="f">Name</label><input type="text" id="svName" value="${esc(S.cur.name||"")}">
+    <div class="btns">
+      ${existing?`<button class="btn" id="svNew">Save as new</button>`:""}
+      <button class="btn primary" id="svOk">${existing?"Update":"Save"}</button>
+    </div>`);
+  const nm = () => $("#svName").value.trim() || "Untitled";
+  $("#svOk").onclick = () => {
+    S.cur.name = nm();
+    if (existing) Object.assign(existing, clone(S.cur));
+    else { S.cur.id = S.cur.id || uid(); S.recipes.unshift(clone(S.cur)); }
+    changed(); renderRecipes(); closeSheet(); toast("Saved");
+  };
+  if (existing) $("#svNew").onclick = () => {
+    S.cur.name = nm(); S.cur.id = uid(); S.recipes.unshift(clone(S.cur));
+    changed(); renderRecipes(); closeSheet(); toast("Saved as new");
+  };
+}
+function renderRecipes(){
+  $("#recList").innerHTML = S.recipes.length ? S.recipes.map(r => {
+    const c = compute(r);
+    return `<div class="item"><div class="grow" data-open="${r.id}"><div class="t">${esc(r.name)}</div>
+      <div class="s">${fmt(c.carbs)} g carbs · 1:${fmt(c.glu?c.fru/c.glu:0,2)} · ${fmt(c.na)} mg Na · per ${esc((r.container||"flask").toLowerCase())}${r.volume?` ${r.volume} ml`:""}</div></div>
+      <button class="btn small ghost" data-menu="${r.id}">⋯</button></div>`;
+  }).join("") : `<div class="empty">No saved recipes yet.</div>`;
+  $("#recList").querySelectorAll("[data-open]").forEach(el => el.onclick = () => {
+    const r = S.recipes.find(x => x.id===el.dataset.open); S.cur = clone(r); changed(); renderInputs(); go("mix");
+  });
+  $("#recList").querySelectorAll("[data-menu]").forEach(el => el.onclick = () => {
+    const r = S.recipes.find(x => x.id===el.dataset.menu);
+    sheet(`<h2 style="margin-top:4px">${esc(r.name)}</h2>
+      <div class="btns" style="flex-direction:column">
+        <button class="btn" id="mDup">Duplicate</button>
+        <button class="btn danger" id="mDel">Delete</button>
+      </div>`);
+    $("#mDup").onclick = () => { const d = clone(r); d.id = uid(); d.name += " copy"; S.recipes.splice(S.recipes.indexOf(r)+1,0,d); save(); renderRecipes(); closeSheet(); };
+    $("#mDel").onclick = () => { S.recipes.splice(S.recipes.indexOf(r),1); save(); renderRecipes(); closeSheet(); toast("Deleted"); };
+  });
+}
+$("#newRec").onclick = () => { S.cur = clone(DEFAULT_RECIPE); S.cur.id = ""; S.cur.name = "New recipe"; S.cur.extras = [{ing:"salt",g:1}]; changed(); renderInputs(); go("mix"); };
+
+/* ---------- backup ---------- */
+$("#expBtn").onclick = () => {
+  const data = {app:"gel-lab", version:1, exported:new Date().toISOString(), ingredients:S.ing, recipes:S.recipes, races:S.races};
+  const blob = new Blob([JSON.stringify(data,null,1)], {type:"application/json"});
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+  a.download = `gel-lab-${new Date().toISOString().slice(0,10)}.json`; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+};
+$("#impBtn").onclick = () => $("#impFile").click();
+$("#impFile").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text());
+    if (d.app !== "gel-lab") throw 0;
+    for (const i of d.ingredients||[]){ const k = S.ing.findIndex(x => x.id===i.id); if (k>=0) S.ing[k]=i; else S.ing.push(i); }
+    for (const r of d.recipes||[]){ const k = S.recipes.findIndex(x => x.id===r.id); if (k>=0) S.recipes[k]=r; else S.recipes.push(r); }
+    for (const r of d.races||[]){ const k = S.races.findIndex(x => x.id===r.id); if (k>=0) S.races[k]=r; else S.races.push(r); }
+    changed(); renderAll(); toast("Imported");
+  } catch(err){ toast("That file isn't a Gel Lab backup"); }
+  e.target.value = "";
+};
+
+/* ---------- ingredients ---------- */
+function ingSummary(i){
+  const p = [];
+  if (i.carbs) p.push(`${fmt(i.carbs)} g carbs` + (i.glu&&i.fru ? ` (${fmt(i.glu*100)}% glu / ${fmt(i.fru*100)}% fru)` : i.fru ? " fructose" : " glucose"));
+  if (i.na) p.push(`${fmt(i.na)} mg Na`);
+  if (i.caf) p.push(`${fmt(i.caf/100)} mg caffeine per g`);
+  return p.join(" · ") || "no carbs or sodium";
+}
+function renderIng(){
+  $("#ingList").innerHTML = S.ing.map(i => `<div class="item" data-ing="${i.id}"><div class="grow"><div class="t">${esc(i.name)}</div><div class="s">${ingSummary(i)}</div></div><span class="sub">›</span></div>`).join("");
+  $("#ingList").querySelectorAll("[data-ing]").forEach(el => el.onclick = () => editIng(ingById(el.dataset.ing)));
+}
+function editIng(i){
+  const isNew = !i; i = i ? i : {id:uid(), name:"", carbs:0, glu:1, fru:0, na:0, caf:0, vol:0.6};
+  const used = S.recipes.some(r => r.src1===i.id||r.src2===i.id||r.extras.some(e=>e.ing===i.id)) || S.cur.src1===i.id || S.cur.src2===i.id || S.cur.extras.some(e=>e.ing===i.id);
+  sheet(`<h2 style="margin-top:4px">${isNew?"New ingredient":"Edit ingredient"}</h2>
+    <label class="f">Name</label><input type="text" id="iName" value="${esc(i.name)}">
+    <div class="grid2" style="margin-top:12px">
+      <div><label class="f">Carbs per 100 g</label><input type="number" inputmode="decimal" id="iCarbs" value="${i.carbs}"></div>
+      <div><label class="f">of which fructose %</label><input type="number" inputmode="decimal" id="iFru" value="${fmt(i.fru*100)}"></div>
+    </div>
+    <div class="grid2" style="margin-top:12px">
+      <div><label class="f">Sodium mg per 100 g</label><input type="number" inputmode="decimal" id="iNa" value="${i.na}"></div>
+      <div><label class="f">Caffeine mg per g</label><input type="number" inputmode="decimal" id="iCaf" value="${i.caf/100}"></div>
+    </div>
+    <p class="note">Fructose % is the share of the carbs that is fructose. The rest counts as glucose (maltodextrin 0, table sugar 50, fructose 100). Salt is 39 300 mg sodium per 100 g.</p>
+    <div class="btns">
+      ${!isNew?`<button class="btn danger" id="iDel"${used?" disabled title='Used in a recipe'":""}>Delete</button>`:""}
+      <button class="btn primary" id="iOk">Save</button>
+    </div>
+    ${used&&!isNew?`<p class="note">Used in a recipe, so it can't be deleted.</p>`:""}`);
+  $("#iOk").onclick = () => {
+    i.name = $("#iName").value.trim() || "Ingredient";
+    i.carbs = num($("#iCarbs").value); const fr = Math.min(100,Math.max(0,num($("#iFru").value)))/100;
+    i.fru = i.carbs ? fr : 0; i.glu = i.carbs ? 1-fr : 0;
+    i.na = num($("#iNa").value); i.caf = num($("#iCaf").value)*100;
+    if (isNew) S.ing.push(i);
+    changed(); renderIng(); renderInputs(); renderRecipes(); closeSheet();
+  };
+  if (!isNew && !used) $("#iDel").onclick = () => { S.ing.splice(S.ing.indexOf(i),1); changed(); renderIng(); renderInputs(); closeSheet(); };
+}
+$("#newIng").onclick = () => editIng(null);
+$("#resetIng").onclick = () => {
+  for (const d of DEFAULT_ING){ const k = S.ing.findIndex(x => x.id===d.id); if (k>=0) S.ing[k]=clone(d); else S.ing.push(clone(d)); }
+  changed(); renderIng(); renderInputs(); toast("Defaults restored");
+};
+
+/* ---------- race plan ---------- */
+const race = () => S.races.find(r => r.id===S.race) || S.races[0];
+const recById = id => S.recipes.find(r => r.id===id);
+function lineInfo(l){
+  if (l.t==="rec"){
+    const r = recById(l.rec); if (!r) return {name:"(deleted recipe)", carbs:0, caf:0, na:0, ml:0, items:[]};
+    const carbs = l.carbs==null ? r.carbs : num(l.carbs);
+    const c = compute(Object.assign({}, r, {carbs, extraScale: r.carbs ? carbs/r.carbs : 1}));
+    return {name:r.name, carbs:c.carbs*l.qty, caf:c.caf*l.qty, na:c.na*l.qty, ml:(c.vol||0)*l.qty, items:c.items, water:c.water, fill:r.waterMode==="fill", each:c.carbs, r};
+  }
+  if (l.t==="prod") return {name:l.name, carbs:num(l.carbs)*l.qty, caf:num(l.caf)*l.qty, na:num(l.na)*l.qty, ml:0};
+  return {name:"Water", carbs:0, caf:0, na:0, ml:num(l.ml)};
+}
+function stationSum(st){
+  const o = {carbs:0, caf:0, na:0, ml:0};
+  for (const l of st.lines){ const i = lineInfo(l); o.carbs+=i.carbs; o.caf+=i.caf; o.na+=i.na; o.ml+=i.ml; }
+  return o;
+}
+
+/* GPX */
+function haversine(a,b){
+  const R=6371000, t=Math.PI/180, dLat=(b.lat-a.lat)*t, dLon=(b.lon-a.lon)*t;
+  const h=Math.sin(dLat/2)**2+Math.cos(a.lat*t)*Math.cos(b.lat*t)*Math.sin(dLon/2)**2;
+  return 2*R*Math.asin(Math.sqrt(h));
+}
+function parseGPX(text){
+  const doc = new DOMParser().parseFromString(text, "application/xml");
+  if (doc.querySelector("parsererror")) throw new Error("bad xml");
+  let nodes = [...doc.getElementsByTagName("trkpt")];
+  if (!nodes.length) nodes = [...doc.getElementsByTagName("rtept")];
+  if (nodes.length < 2) throw new Error("no track");
+  const pts = nodes.map(n => { const e = n.getElementsByTagName("ele")[0]; return {lat:+n.getAttribute("lat"), lon:+n.getAttribute("lon"), ele: e ? parseFloat(e.textContent) : NaN}; });
+  let d = 0; pts[0].d = 0;
+  for (let i=1;i<pts.length;i++){ d += haversine(pts[i-1], pts[i]); pts[i].d = d; }
+  let last = NaN; for (const p of pts){ if (isFinite(p.ele)) last = p.ele; else p.ele = last; }
+  const firstEle = pts.find(p => isFinite(p.ele)); for (const p of pts) if (!isFinite(p.ele)) p.ele = firstEle ? firstEle.ele : 0;
+  const keep = []; let lastD = -1e9;
+  pts.forEach((p,i) => { if (p.d - lastD >= 20 || i===pts.length-1){ keep.push([+(p.d/1000).toFixed(3), +p.ele.toFixed(1)]); lastD = p.d; } });
+  const wpts = [...doc.getElementsByTagName("wpt")].map(w => {
+    const q = {lat:+w.getAttribute("lat"), lon:+w.getAttribute("lon")};
+    let best = 0, bd = Infinity; for (const p of pts){ const dd = haversine(p,q); if (dd < bd){ bd = dd; best = p.d; } }
+    const nm = w.getElementsByTagName("name")[0];
+    return {name: nm ? nm.textContent.trim() : "Waypoint", km: +(best/1000).toFixed(2), off: bd};
+  }).filter(w => w.off < 500).sort((a,b) => a.km-b.km);
+  const nameEl = doc.querySelector("trk > name, rte > name, metadata > name");
+  return {track:{name: nameEl ? nameEl.textContent.trim() : "", pts:keep, total:keep[keep.length-1][0], hasEle: !!firstEle}, wpts};
+}
+function gainLoss(track, from, to){
+  let g=0, l=0, ref=null;
+  for (const [km,e] of track.pts){
+    if (km < from) continue; if (km > to) break;
+    if (ref===null){ ref = e; continue; }
+    if (e - ref >= 3){ g += e-ref; ref = e; } else if (ref - e >= 3){ l += ref-e; ref = e; }
+  }
+  return {g, l};
+}
+function eleAt(track, km){
+  const p = track.pts; let lo=0, hi=p.length-1;
+  while (hi-lo>1){ const m=(lo+hi)>>1; if (p[m][0] < km) lo=m; else hi=m; }
+  return p[hi][0]===p[lo][0] ? p[lo][1] : p[lo][1] + (p[hi][1]-p[lo][1])*(km-p[lo][0])/(p[hi][0]-p[lo][0]);
+}
+function profileSVG(track, stations){
+  const W=600, H=150, pl=4, pr=4, pt=14, pb=18;
+  const eles = track.pts.map(p => p[1]); let mn = Math.min(...eles), mx = Math.max(...eles); if (mx-mn < 50) mx = mn+50;
+  const X = km => pl + km/track.total*(W-pl-pr), Y = e => pt + (1-(e-mn)/(mx-mn))*(H-pt-pb);
+  const step = Math.max(1, Math.floor(track.pts.length/600));
+  let d = `M${X(0)},${H-pb}`; track.pts.forEach((p,i) => { if (i%step===0 || i===track.pts.length-1) d += `L${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`; }); d += `L${X(track.total)},${H-pb}Z`;
+  const marks = stations.map(s => { const x = X(Math.min(s.km, track.total)); const col = s.crewed ? "var(--ok)" : "var(--acc)";
+    return `<line x1="${x}" x2="${x}" y1="${pt-4}" y2="${H-pb}" stroke="${col}" stroke-width="1.5" stroke-dasharray="3 3"/>
+      <text x="${Math.min(W-14, Math.max(14,x))}" y="10" text-anchor="middle" font-size="11" font-weight="700" fill="${col}">${esc(s.name.slice(0,8))}</text>`; }).join("");
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block" role="img" aria-label="Elevation profile">
+    <path d="${d}" fill="color-mix(in srgb,var(--glu) 22%,transparent)" stroke="var(--glu)" stroke-width="1.5"/>
+    ${marks}
+    <text x="${pl}" y="${H-4}" font-size="11" fill="var(--mute)">0 km</text>
+    <text x="${W-pr}" y="${H-4}" font-size="11" fill="var(--mute)" text-anchor="end">${fmt(track.total,1)} km</text>
+    <text x="${W-pr}" y="${pt+10}" font-size="11" fill="var(--mute)" text-anchor="end">${fmt(mx)} m</text></svg>`;
+}
+
+const sorted = rc => rc.stations.slice().sort((a,b) => a.km-b.km);
+function renderPlan(){
+  const rc = race(); if (!rc){ return; }
+  S.race = rc.id;
+  $("#raceSel").innerHTML = S.races.map(r => `<option value="${r.id}"${r.id===rc.id?" selected":""}>${esc(r.name)}</option>`).join("");
+  const st = sorted(rc), tr = rc.track;
+  // course
+  if (tr){
+    const gl = gainLoss(tr, 0, tr.total);
+    $("#course").innerHTML = `${profileSVG(tr, st)}
+      <div class="hero" style="margin:10px 0 0">
+        <div class="stat"><b>${fmt(tr.total,1)}</b><span>km</span></div>
+        <div class="stat"><b>+${fmt(gl.g)}</b><span>m up</span></div>
+        <div class="stat"><b>−${fmt(gl.l)}</b><span>m down</span></div></div>
+      ${tr.hasEle?"":`<p class="note warn">This file has no elevation data.</p>`}
+      <div class="btns"><button class="btn small ghost" id="gpxBtn">Replace GPX</button><button class="btn small ghost danger" id="gpxDel">Remove GPX</button></div>`;
+    $("#gpxDel").onclick = () => { rc.track = null; save(); renderPlan(); };
+  } else {
+    $("#course").innerHTML = `<p class="note" style="margin:0 0 10px">Add the course GPX to get distance and climbing between aid stations. Waypoints in the file can become aid stations.</p>
+      <button class="btn primary" id="gpxBtn" style="width:100%">Upload GPX</button>`;
+  }
+  $("#gpxBtn").onclick = () => $("#gpxFile").click();
+  // stations
+  const recOpts = S.recipes.map(r => `<option value="rec:${r.id}">${esc(r.name)}</option>`).join("");
+  $("#stations").innerHTML = st.map((s, ix) => {
+    const next = st[ix+1], sum = stationSum(s);
+    let seg = "";
+    if (next){
+      const dist = next.km - s.km;
+      const gl = tr ? gainLoss(tr, s.km, next.km) : null;
+      seg = `<div class="segbar"><b>→ ${esc(next.name)}</b><span>${fmt(dist,1)} km${gl?` · +${fmt(gl.g)} / −${fmt(gl.l)} m`:""}</span></div>`;
+    }
+    const lines = s.lines.map((l, li) => {
+      const i = lineInfo(l);
+      if (l.t==="water") return `<div class="ln"><span class="grow">💧 Water<div class="s">ml</div></span><div class="step" data-st="${s.id}" data-li="${li}" data-f="ml" data-step="250" data-min="0" data-u=""></div><button class="x" data-rm="${s.id}:${li}">×</button></div>`;
+      const label = l.t==="rec" ? `${esc(i.name)}<div class="s">${fmt(i.each||0)} g carbs each${i.r && i.r.volume?` in ${i.r.volume} ml`:""} · <a href="#" data-cg="${s.id}:${li}">change</a></div>`
+                                : `${esc(l.name)}<div class="s">${fmt(num(l.carbs))} g carbs${num(l.caf)?` · ${fmt(num(l.caf))} mg caffeine`:""} each</div>`;
+      return `<div class="ln"><span class="grow">${label}</span><div class="step sm" data-st="${s.id}" data-li="${li}" data-f="qty" data-step="1" data-min="1" data-u=""></div><button class="x" data-rm="${s.id}:${li}">×</button></div>`;
+    }).join("");
+    const isLast = !next;
+    const gph = s.hours ? sum.carbs/s.hours : 0;
+    return `<div class="card station${s.crewed?" crewed":""}">
+      <div class="row"><input type="text" class="grow stname" data-name="${s.id}" value="${esc(s.name)}">
+        <button class="chip" data-crew="${s.id}" aria-pressed="${!!s.crewed}">${s.crewed?"Crew ✓":"Crew"}</button>
+        <button class="x" data-stmenu="${s.id}" aria-label="more">⋯</button></div>
+      <div class="grid2" style="margin-top:10px">
+        <div><label class="f">At km</label><div class="step" data-st="${s.id}" data-f="km" data-step="0.5" data-min="0" data-u=""></div></div>
+        ${isLast?"":`<div><label class="f">Hours to next</label><div class="step" data-st="${s.id}" data-f="hours" data-step="0.25" data-min="0" data-u=""></div></div>`}
+      </div>
+      ${isLast?"":`${seg}
+      <div class="lines">${lines || `<p class="note" style="margin:6px 0">Nothing taken here.</p>`}</div>
+      <select class="addline" data-add="${s.id}"><option value="">+ Take…</option>${recOpts}<option value="prod">Product (gel, bar…)</option><option value="water">Water</option></select>
+      <div class="sumrow"><span><b>${fmt(sum.carbs)} g</b> carbs${gph?` · <b>${fmt(gph)}</b> g/h`:""}</span><span>${sum.caf?`${fmt(sum.caf)} mg caf · `:""}${fmt(sum.na)} mg Na · ${fmt(sum.ml)} ml</span></div>`}
+      <input type="text" class="stnotes" data-notes="${s.id}" value="${esc(s.notes||"")}" placeholder="Notes">
+    </div>`;
+  }).join("");
+  const S_ = id => rc.stations.find(x => x.id===id);
+  $("#stations").querySelectorAll(".step[data-st]").forEach(el => {
+    const s = S_(el.dataset.st), f = el.dataset.f, li = el.dataset.li;
+    const obj = li!=null ? s.lines[+li] : s;
+    mkStep(el, () => num(obj[f]), v => { obj[f] = f==="qty" ? Math.max(1,Math.round(v)) : v; save(); }, () => { save(); renderPlan(); });
+  });
+  $("#stations").querySelectorAll("[data-name]").forEach(el => { el.oninput = () => { S_(el.dataset.name).name = el.value; save(); }; el.onchange = () => renderPlan(); });
+  $("#stations").querySelectorAll("[data-notes]").forEach(el => el.oninput = () => { S_(el.dataset.notes).notes = el.value; save(); });
+  $("#stations").querySelectorAll("[data-crew]").forEach(el => el.onclick = () => { const s = S_(el.dataset.crew); s.crewed = !s.crewed; save(); renderPlan(); });
+  $("#stations").querySelectorAll("[data-rm]").forEach(el => el.onclick = () => { const [sid, li] = el.dataset.rm.split(":"); S_(sid).lines.splice(+li,1); save(); renderPlan(); });
+  $("#stations").querySelectorAll("[data-cg]").forEach(el => el.onclick = e => { e.preventDefault(); const [sid, li] = el.dataset.cg.split(":"); editCarbs(S_(sid).lines[+li]); });
+  $("#stations").querySelectorAll("[data-stmenu]").forEach(el => el.onclick = () => {
+    const s = S_(el.dataset.stmenu);
+    sheet(`<h2 style="margin-top:4px">${esc(s.name)}</h2><div class="btns" style="flex-direction:column">
+      <button class="btn danger" id="stDel">Delete this station</button></div>`);
+    $("#stDel").onclick = () => { rc.stations.splice(rc.stations.indexOf(s),1); save(); renderPlan(); closeSheet(); };
+  });
+  $("#stations").querySelectorAll("[data-add]").forEach(el => el.onchange = () => {
+    const s = S_(el.dataset.add), v = el.value; el.value = "";
+    if (v.startsWith("rec:")) { s.lines.push({t:"rec", rec:v.slice(4), qty:1, carbs:null}); save(); renderPlan(); }
+    else if (v==="water") { s.lines.push({t:"water", ml:500}); save(); renderPlan(); }
+    else if (v==="prod") addProduct(s);
+  });
+  // totals
+  let T = {carbs:0, caf:0, na:0, ml:0, hours:0};
+  st.slice(0,-1).forEach(s => { const x = stationSum(s); T.carbs+=x.carbs; T.caf+=x.caf; T.na+=x.na; T.ml+=x.ml; T.hours+=num(s.hours); });
+  const crew = st.filter(s => s.crewed).map(s => esc(s.name));
+  const dist = tr ? tr.total : (st.length ? st[st.length-1].km - st[0].km : 0), gl = tr ? gainLoss(tr,0,tr.total) : null;
+  $("#raceTotals").innerHTML = `
+    <div class="kv"><span>Distance</span><b>${fmt(dist,1)} km${gl?` · +${fmt(gl.g)} / −${fmt(gl.l)} m`:""}</b></div>
+    <div class="kv"><span>Carbs available</span><b>${fmt(T.carbs)} g${T.hours?` · ${fmt(T.carbs/T.hours)} g/h over ${fmt(T.hours,2)} h`:""}</b></div>
+    <div class="kv"><span>Caffeine</span><b>${fmt(T.caf)} mg</b></div>
+    <div class="kv"><span>Sodium</span><b>${fmt(T.na)} mg</b></div>
+    <div class="kv"><span>Fluid</span><b>${fmt(T.ml/1000,2)} l</b></div>
+    <div class="kv"><span>Crewed</span><b>${crew.length?crew.join(", "):"none"}</b></div>`;
+  // prep list
+  const make = new Map(), ing = new Map(), prods = new Map(); let water = 0;
+  for (const s of st.slice(0,-1)) for (const l of s.lines){
+    const i = lineInfo(l);
+    if (l.t==="rec" && i.r){
+      const key = `${i.name} (${fmt(i.each)} g carbs)`; make.set(key, (make.get(key)||0) + l.qty);
+      for (const it of i.items) ing.set(it.ing.name, (ing.get(it.ing.name)||0) + it.g*l.qty);
+      water += (i.water||0)*l.qty;
+    } else if (l.t==="prod") prods.set(l.name, (prods.get(l.name)||0) + l.qty);
+  }
+  $("#prepList").innerHTML = make.size || prods.size ? `
+    ${[...make].map(([k,n]) => `<div class="kv"><span>${esc(k)}</span><b>× ${n}</b></div>`).join("")}
+    ${[...prods].map(([k,n]) => `<div class="kv"><span>${esc(k)}</span><b>× ${n}</b></div>`).join("")}
+    ${ing.size?`<h2 style="margin:14px 0 4px">Weigh out in total</h2>${[...ing].map(([k,g]) => `<div class="kv"><span>${esc(k)}</span><b>${fmtG(g)} g</b></div>`).join("")}
+    <div class="kv"><span>Water (approx.)</span><b>${fmtG(water)} g</b></div>`:""}
+    <div class="btns"><button class="btn small ghost" id="copyRace">Copy plan as text</button></div>`
+    : `<div class="empty">Add drinks, gels or products to the stations.</div>`;
+  const cr = $("#copyRace"); if (cr) cr.onclick = () => copyRace(rc);
+}
+function editCarbs(l){
+  const r = recById(l.rec); if (!r) return;
+  sheet(`<h2 style="margin-top:4px">${esc(r.name)}</h2>
+    <label class="f">Carbs in each (recipe default ${fmt(r.carbs)} g)</label>
+    <div class="step" id="cgStep" data-step="5" data-min="0" data-u="g"></div>
+    <p class="note">Ingredients and salt scale with it. The volume stays ${r.volume} ml.</p>
+    <div class="btns"><button class="btn" id="cgReset">Use recipe default</button><button class="btn primary" id="cgOk">Done</button></div>`);
+  let v = l.carbs==null ? r.carbs : num(l.carbs);
+  mkStep($("#cgStep"), () => v, x => { v = x; });
+  $("#cgReset").onclick = () => { l.carbs = null; save(); renderPlan(); closeSheet(); };
+  $("#cgOk").onclick = () => { l.carbs = v; save(); renderPlan(); closeSheet(); };
+}
+function addProduct(s){
+  const known = new Map();
+  for (const rc of S.races) for (const st of rc.stations) for (const l of st.lines) if (l.t==="prod") known.set(l.name, l);
+  sheet(`<h2 style="margin-top:4px">Add a product</h2>
+    ${known.size?`<div class="chips" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">${[...known.keys()].map((k,i) => `<button class="chip" data-kp="${i}">${esc(k)}</button>`).join("")}</div>`:""}
+    <label class="f">Name</label><input type="text" id="pName" placeholder="e.g. Maurten Gel 100">
+    <div class="grid2" style="margin-top:12px">
+      <div><label class="f">Carbs g</label><input type="number" inputmode="decimal" id="pCarbs"></div>
+      <div><label class="f">Caffeine mg</label><input type="number" inputmode="decimal" id="pCaf"></div>
+    </div>
+    <label class="f">Sodium mg</label><input type="number" inputmode="decimal" id="pNa">
+    <div class="btns"><button class="btn primary" id="pOk">Add</button></div>`);
+  const ks = [...known.values()];
+  document.querySelectorAll("[data-kp]").forEach(b => b.onclick = () => { const k = ks[+b.dataset.kp]; $("#pName").value = k.name; $("#pCarbs").value = k.carbs; $("#pCaf").value = k.caf||""; $("#pNa").value = k.na||""; });
+  $("#pOk").onclick = () => {
+    s.lines.push({t:"prod", name: $("#pName").value.trim() || "Product", carbs:num($("#pCarbs").value), caf:num($("#pCaf").value), na:num($("#pNa").value), qty:1});
+    save(); renderPlan(); closeSheet();
+  };
+}
+function copyRace(rc){
+  const st = sorted(rc), tr = rc.track, out = [rc.name];
+  st.forEach((s, ix) => {
+    const next = st[ix+1];
+    let h = `\n${s.name} (km ${fmt(s.km,1)})${s.crewed?" · crew":""}`;
+    if (next){ const gl = tr ? gainLoss(tr, s.km, next.km) : null; h += ` → ${next.name}: ${fmt(next.km-s.km,1)} km${gl?` +${fmt(gl.g)}/−${fmt(gl.l)} m`:""}`; }
+    out.push(h);
+    for (const l of s.lines){ const i = lineInfo(l); out.push(l.t==="water" ? `- ${fmt(l.ml)} ml water` : `- ${l.qty>1?l.qty+"× ":""}${i.name} (${fmt(i.carbs)} g carbs${i.caf?`, ${fmt(i.caf)} mg caf`:""})`); }
+    if (next){ const x = stationSum(s); out.push(`= ${fmt(x.carbs)} g carbs available`); }
+    if (s.notes) out.push(s.notes);
+  });
+  const t = out.join("\n");
+  navigator.clipboard.writeText(t).then(() => toast("Copied"), () => { if (navigator.share) navigator.share({text:t}).catch(()=>{}); });
+}
+$("#raceSel").onchange = e => { S.race = e.target.value; save(); renderPlan(); };
+$("#gpxFile").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  const rc = race();
+  try {
+    const {track, wpts} = parseGPX(await f.text());
+    rc.track = track;
+    const fin = rc.stations.find(s => /finish|ziel|arriv/i.test(s.name)) || sorted(rc).slice(-1)[0];
+    if (fin && sorted(rc).length > 1) fin.km = +track.total.toFixed(1);
+    if (!rc.stations.some(s => s.km===0)) rc.stations.push({id:uid(), name:"Start", km:0, crewed:false, hours:0, notes:"", lines:[]});
+    save(); renderPlan(); toast(`${fmt(track.total,1)} km loaded`);
+    if (wpts.length){
+      sheet(`<h2 style="margin-top:4px">${wpts.length} waypoints in this file</h2>
+        <p class="note" style="margin-top:0">Pick the aid stations. Existing stations within 300 m are updated, not duplicated.</p>
+        ${wpts.map((w,i) => `<label class="item"><input type="checkbox" data-w="${i}" checked style="width:22px;height:22px"><div class="grow"><div class="t">${esc(w.name)}</div><div class="s">km ${fmt(w.km,1)}</div></div></label>`).join("")}
+        <div class="btns"><button class="btn" id="wSkip">Skip</button><button class="btn primary" id="wOk">Use selected</button></div>`);
+      $("#wSkip").onclick = closeSheet;
+      $("#wOk").onclick = () => {
+        document.querySelectorAll("[data-w]").forEach(cb => {
+          if (!cb.checked) return; const w = wpts[+cb.dataset.w];
+          const ex = rc.stations.find(s => Math.abs(s.km - w.km) < 0.3) || rc.stations.find(s => s.name.toLowerCase()===w.name.toLowerCase());
+          if (ex){ ex.km = w.km; ex.name = w.name || ex.name; }
+          else rc.stations.push({id:uid(), name:w.name, km:w.km, crewed:false, hours:0, notes:"", lines:[]});
+        });
+        save(); renderPlan(); closeSheet();
+      };
+    }
+  } catch(err){ toast("Couldn't read that GPX file"); }
+};
+$("#addStation").onclick = () => {
+  const rc = race(), st = sorted(rc), last = st[st.length-1], prev = st[st.length-2];
+  const km = prev && last ? +((prev.km+last.km)/2).toFixed(1) : (last ? last.km+5 : 0);
+  const n = rc.stations.filter(s => /^A\d+$/.test(s.name)).length + 1;
+  rc.stations.push({id:uid(), name:"A"+n, km, crewed:false, hours:0, notes:"", lines:[]});
+  save(); renderPlan(); toast("Added. Set its km.");
+};
+$("#raceMenu").onclick = () => {
+  const rc = race();
+  sheet(`<h2 style="margin-top:4px">Races</h2>
+    <label class="f">Name of this race</label><input type="text" id="rName" value="${esc(rc.name)}">
+    <div class="btns" style="flex-direction:column">
+      <button class="btn primary" id="rSave">Rename</button>
+      <button class="btn" id="rNew">New race</button>
+      <button class="btn" id="rDup">Duplicate this race</button>
+      <button class="btn danger" id="rDel"${S.races.length<2?" disabled":""}>Delete this race</button>
+    </div>`);
+  $("#rSave").onclick = () => { rc.name = $("#rName").value.trim() || rc.name; save(); renderPlan(); closeSheet(); };
+  $("#rNew").onclick = () => {
+    const r = {id:uid(), name:"New race", track:null, stations:[
+      {id:uid(), name:"Start", km:0, crewed:false, hours:0, notes:"", lines:[]},
+      {id:uid(), name:"Finish", km:20, crewed:false, hours:0, notes:"", lines:[]}]};
+    S.races.push(r); S.race = r.id; save(); renderPlan(); closeSheet();
+  };
+  $("#rDup").onclick = () => { const r = clone(rc); r.id = uid(); r.name += " copy"; r.stations.forEach(s => s.id = uid()); S.races.push(r); S.race = r.id; save(); renderPlan(); closeSheet(); };
+  $("#rDel").onclick = () => { S.races.splice(S.races.indexOf(rc),1); S.race = S.races[0].id; save(); renderPlan(); closeSheet(); };
+};
+
+/* ---------- sheet + nav ---------- */
+function sheet(html){ $("#sheetBody").innerHTML = html; $("#sheet").classList.add("on"); $("#sheetBg").classList.add("on"); }
+function closeSheet(){ $("#sheet").classList.remove("on"); $("#sheetBg").classList.remove("on"); }
+$("#sheetBg").onclick = closeSheet;
+function go(v){
+  document.querySelectorAll(".view").forEach(s => s.classList.toggle("on", s.id==="v-"+v));
+  document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-current", b.dataset.v===v));
+  window.scrollTo(0,0); store.set("tab", v);
+}
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => go(b.dataset.v));
+
+function renderAll(){ renderInputs(); renderMix(); renderPlan(); renderRecipes(); renderIng(); }
+bindMix(); renderAll(); go(store.get("tab","mix"));
+
+if ("serviceWorker" in navigator && location.protocol==="https:") navigator.serviceWorker.register("sw.js", {scope:"./"}).catch(()=>{});
+</script>
+</body>
+</html>
