@@ -74,6 +74,8 @@ nav.tabs .plus svg{width:28px;height:28px}
 input[type=text],input[type=date],input[type=number],textarea{width:100%;min-height:var(--tap);padding:11px 13px;border-radius:12px;border:1px solid var(--line);background:var(--surface2);outline:none}
 input:focus,textarea:focus{border-color:var(--accent)}
 textarea{min-height:88px;resize:vertical}
+textarea.notes{min-height:200px}
+.search{margin-bottom:6px}
 .sect{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px 14px 2px;margin-bottom:14px}
 .sect>h3{display:flex;align-items:center;gap:8px;margin-bottom:14px}
 .sect>h3 .num{width:24px;height:24px;border-radius:50%;background:var(--surface2);display:inline-flex;align-items:center;justify-content:center;font-size:13px;color:var(--muted)}
@@ -223,18 +225,25 @@ function viewTours(){
       <h3 style="margin-top:10px">No debriefs yet</h3><p class="muted">After a tour, take three minutes: what did the bulletin say, what did you see, what did you decide, and why.</p>
       <button class="btn primary" onclick="go('form',null)">Debrief a tour</button></div>`;
   }
+  h+=`<input type="search" class="search" id="q" placeholder="Search tours and notes" oninput="filterTours(this.value)" style="width:100%;min-height:44px;padding:10px 13px;border-radius:12px;border:1px solid var(--line);background:var(--surface2)">`;
   let lastSeason=null;
   for(const t of list){
     const s=t.date?seasonOf(t.date):null;
-    if(s!==lastSeason){h+=`<h2>Season ${s?seasonLabel(s):"undated"}</h2>`;lastSeason=s}
+    if(s!==lastSeason){h+=`<h2 data-sh="${s}">Season ${s?seasonLabel(s):"undated"}</h2>`;lastSeason=s}
     const flags=[];
     if(t.outcome==="close"||t.outcome==="caught") flags.push(`<span class="flag">${OUTCOME[t.outcome]}</span>`);
     else if(t.hindsight==="no") flags.push(`<span class="flag w">Would change</span>`);
     const probs=arr(t.problems).map(p=>PROBLEMS[p]).join(", ");
-    h+=`<button class="tour" onclick="go('detail','${t.id}')">${badge(t)}<div class="grow"><div class="row"><b class="grow ellipsis">${esc(t.name||"Untitled tour")}</b>${flags.join("")}</div>
+    const hay=[t.name,t.region,t.partners,t.story,t.lesson,t.keyDecision].join(" ").toLowerCase();
+    h+=`<button class="tour" data-hay="${esc(hay)}" data-season="${s}" onclick="go('detail','${t.id}')">${badge(t)}<div class="grow"><div class="row"><b class="grow ellipsis">${esc(t.name||"Untitled tour")}</b>${flags.join("")}</div>
       <div class="small muted ellipsis">${fmtDate(t.date)}${t.region?" · "+esc(t.region):""}${probs?" · "+probs:""}</div></div></button>`;
   }
   return h;
+}
+function filterTours(q){
+  q=q.trim().toLowerCase();const shown=new Set();
+  document.querySelectorAll(".tour").forEach(b=>{const on=!q||b.dataset.hay.includes(q);b.classList.toggle("hidden",!on);if(on)shown.add(b.dataset.season)});
+  document.querySelectorAll("[data-sh]").forEach(h=>h.classList.toggle("hidden",!shown.has(h.dataset.sh)));
 }
 function backupNudge(){
   if(tours.length<3) return "";
@@ -312,9 +321,10 @@ function viewForm(id){
     fld("What pulled you along?",chips("human",HUMAN,true),"be honest"))}
   ${sec(7,"Outcome & lessons",
     fld("What happened",chips("outcome",OUTCOME,false))+
-    fld("Story",`<textarea name="story" placeholder="Anything worth remembering">${esc(F.story)}</textarea>`)+
     fld("Would you decide the same again?",chips("hindsight",HINDSIGHT,false))+
     fld("One lesson",`<input type="text" name="lesson" placeholder="The one thing to take to the next tour" value="${esc(F.lesson)}">`))}
+  ${sec(8,"Notes",
+    `<div class="field"><textarea name="story" class="notes" placeholder="Anything in your own words: snow tests, conversations, route details, what you'd tell a friend going there next week…">${esc(F.story)}</textarea></div>`)}
   <div class="savebar">
     ${existing?`<button type="button" class="btn" onclick="go('detail','${existing.id}')">Cancel</button>`:`<button type="button" class="btn" id="clearDraft">Clear</button>`}
     <button type="submit" class="btn primary grow">Save debrief</button>
@@ -386,7 +396,7 @@ function viewDetail(id){
   if(t.lesson) h+=`<div class="ins good" style="margin-bottom:12px"><div><div class="small muted">Lesson</div><b>${esc(t.lesson)}</b></div></div>`;
   h+=`<div class="card"><dl class="kv">${rows.map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join("")||"<dd class='muted'>No details logged.</dd>"}</dl></div>`;
   if(t.keyDecision) h+=`<h2>Key decision</h2><div class="card">${esc(t.keyDecision).replace(/\n/g,"<br>")}</div>`;
-  if(t.story) h+=`<h2>Story</h2><div class="card">${esc(t.story).replace(/\n/g,"<br>")}</div>`;
+  if(t.story) h+=`<h2>Notes</h2><div class="card">${esc(t.story).replace(/\n/g,"<br>")}</div>`;
   h+=`<div class="row" style="margin-top:18px"><button class="btn danger" onclick="delTour('${t.id}')">Delete</button><span class="grow"></span><button class="btn" onclick="go('tours')">Back</button><button class="btn primary" onclick="go('form','${t.id}')">Edit</button></div>`;
   return h;
 }
