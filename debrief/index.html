@@ -1,0 +1,567 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f1620" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f4f6f8" media="(prefers-color-scheme: light)">
+<meta name="color-scheme" content="dark light">
+<title>Tour Debrief</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f1620'/%3E%3Cpath d='M8 50 L26 18 L34 30 L40 22 L56 50 Z' fill='%23e8eef5'/%3E%3Cpath d='M26 18 L31 27 L27 25 L23 30 Z' fill='%23f2a33a'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#0f1620; --surface:#172130; --surface2:#1f2b3d; --line:#2a3850;
+  --text:#e8eef5; --muted:#93a3b8; --accent:#5aa9ff; --accent-ink:#06121f;
+  --warn:#f2a33a; --bad:#ef5b5b; --good:#4cc38a;
+  --d1:#c7e36b; --d2:#ffe34d; --d3:#ff9a2e; --d4:#ff3b30; --d5:#b01e1e;
+  --radius:14px; --tap:48px;
+}
+@media (prefers-color-scheme: light){
+  :root{
+    --bg:#f4f6f8; --surface:#ffffff; --surface2:#eef2f6; --line:#d8dfe7;
+    --text:#14202e; --muted:#5d6b7c; --accent:#1769d1; --accent-ink:#ffffff;
+    --warn:#b86a00; --bad:#c62828; --good:#1e8e5a;
+  }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text)}
+body{font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;
+  padding-bottom:calc(84px + env(safe-area-inset-bottom));min-height:100vh}
+button,input,textarea,select{font:inherit;color:inherit}
+h1{font-size:28px;line-height:1.15;margin:0;letter-spacing:-.01em}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:26px 0 10px;font-weight:600}
+h3{font-size:17px;margin:0 0 4px}
+.wrap{max-width:640px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 16px 24px}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:8px 0 14px}
+.sub{color:var(--muted);font-size:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px}
+.stack>*+*{margin-top:10px}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.row{display:flex;gap:10px;align-items:center}
+.grow{flex:1;min-width:0}
+.ellipsis{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* tab bar */
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:color-mix(in srgb,var(--surface) 92%,transparent);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);
+  display:flex;justify-content:space-around;align-items:center;padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+nav.tabs button{background:none;border:0;min-width:72px;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--muted);font-size:11px;font-weight:600}
+nav.tabs button svg{width:24px;height:24px}
+nav.tabs button.on{color:var(--accent)}
+nav.tabs .plus{width:58px;height:58px;min-width:58px;border-radius:50%;background:var(--accent);color:var(--accent-ink);margin-top:-22px;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+nav.tabs .plus svg{width:28px;height:28px}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:var(--tap);padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--surface2);font-weight:600}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.danger{color:var(--bad)}
+.btn.block{width:100%}
+.btn.ghost{background:none}
+
+/* chips */
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--line);background:var(--surface2);font-weight:500;font-size:15px}
+.chip.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.chip.dl{min-width:52px;font-weight:700}
+.chip.dl.on{color:#111;border-color:transparent}
+.chip small{display:block;font-size:11px;font-weight:500;opacity:.8;margin-top:-2px}
+
+/* form */
+.field{margin:0 0 18px}
+.field>label,.flabel{display:block;font-weight:600;margin-bottom:8px}
+.hint{font-weight:400;color:var(--muted);font-size:13px;margin-left:4px}
+input[type=text],input[type=date],input[type=number],textarea{width:100%;min-height:var(--tap);padding:11px 13px;border-radius:12px;border:1px solid var(--line);background:var(--surface2);outline:none}
+input:focus,textarea:focus{border-color:var(--accent)}
+textarea{min-height:88px;resize:vertical}
+textarea.notes{min-height:200px}
+.search{margin-bottom:6px}
+.sect{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px 14px 2px;margin-bottom:14px}
+.sect>h3{display:flex;align-items:center;gap:8px;margin-bottom:14px}
+.sect>h3 .num{width:24px;height:24px;border-radius:50%;background:var(--surface2);display:inline-flex;align-items:center;justify-content:center;font-size:13px;color:var(--muted)}
+.savebar{position:sticky;bottom:calc(76px + env(safe-area-inset-bottom));z-index:5;display:flex;gap:10px;padding:10px 0 0}
+.savebar .btn{box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.rosepick{display:flex;gap:16px;align-items:center}
+.rosepick svg{width:150px;height:150px;flex:none;touch-action:manipulation}
+.rose path{fill:var(--surface2);stroke:var(--line);stroke-width:1;cursor:pointer}
+.rose path.on{fill:var(--accent)}
+.rose path.core{fill:var(--warn)}
+.rose text{font-size:9px;font-weight:700;fill:var(--muted);pointer-events:none;text-anchor:middle;dominant-baseline:middle}
+.rose text.on{fill:var(--accent-ink)}
+
+/* tour list */
+.tour{display:flex;gap:12px;align-items:center;padding:12px 14px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);width:100%;text-align:left}
+.tour+.tour{margin-top:8px}
+.badge{width:40px;height:40px;flex:none;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:800;color:#111;font-size:17px}
+.badge.na{background:var(--surface2);color:var(--muted)}
+.flag{font-size:12px;font-weight:700;padding:2px 8px;border-radius:10px;background:color-mix(in srgb,var(--bad) 20%,transparent);color:var(--bad)}
+.flag.w{background:color-mix(in srgb,var(--warn) 20%,transparent);color:var(--warn)}
+.empty{text-align:center;padding:40px 18px}
+.empty svg{width:84px;height:84px;opacity:.9}
+
+/* insights */
+.ins{display:flex;gap:12px;padding:14px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);border-left:4px solid var(--accent)}
+.ins+.ins{margin-top:8px}
+.ins.warn{border-left-color:var(--warn)}
+.ins.bad{border-left-color:var(--bad)}
+.ins.good{border-left-color:var(--good)}
+.ins .k{font-size:22px;font-weight:800;min-width:54px;line-height:1.1}
+.ins .k small{display:block;font-size:11px;font-weight:600;color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:12px}
+.stat b{display:block;font-size:24px;line-height:1.1}
+.stat span{font-size:12px;color:var(--muted)}
+.bars .bar{display:flex;align-items:center;gap:10px;margin:6px 0;font-size:14px}
+.bars .bar .lab{width:118px;flex:none;color:var(--muted)}
+.bars .bar .trk{flex:1;height:22px;background:var(--surface2);border-radius:6px;overflow:hidden;display:flex}
+.bars .bar .fill{height:100%}
+.bars .bar .v{width:44px;text-align:right;font-variant-numeric:tabular-nums}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.lesson{padding:12px 14px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius)}
+.lesson+.lesson{margin-top:8px}
+.kv{display:grid;grid-template-columns:120px 1fr;gap:6px 12px;font-size:15px}
+.kv dt{color:var(--muted)}
+.kv dd{margin:0}
+.seg{display:flex;background:var(--surface2);border-radius:12px;padding:3px;gap:3px}
+.seg button{flex:1;min-height:38px;border:0;border-radius:9px;background:none;font-weight:600;font-size:14px;color:var(--muted)}
+.seg button.on{background:var(--surface);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.note{font-size:13px;color:var(--muted);padding:12px 14px;border:1px dashed var(--line);border-radius:var(--radius)}
+.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;font-size:14px;z-index:50;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.show{opacity:1}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<main class="wrap" id="app"></main>
+<nav class="tabs" id="tabs">
+  <button data-tab="tours" aria-label="Tours"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18L14 7l-3 5-2-3z"/></svg>Tours</button>
+  <button class="plus" data-tab="new" aria-label="New debrief"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button data-tab="patterns" aria-label="Patterns"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Patterns</button>
+  <button data-tab="data" aria-label="Data"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>Data</button>
+</nav>
+<div class="toast" id="toast"></div>
+<input type="file" id="importFile" accept=".json,application/json" class="hidden">
+
+<script>
+"use strict";
+/* ---------- vocab ---------- */
+const ASPECTS=["N","NE","E","SE","S","SW","W","NW"];
+const DANGER=[null,{n:"Low",c:"var(--d1)"},{n:"Moderate",c:"var(--d2)"},{n:"Considerable",c:"var(--d3)"},{n:"High",c:"var(--d4)"},{n:"Very high",c:"var(--d5)"}];
+const PROBLEMS={newsnow:"New snow",wind:"Wind slab",pwl:"Persistent weak layer",wet:"Wet snow",glide:"Gliding snow"};
+const WIND={calm:"Calm",light:"Light",moderate:"Moderate",strong:"Strong",storm:"Stormy"};
+const VIS={good:"Good",flat:"Flat light",poor:"Poor / whiteout"};
+const TEMP={cold:"Cold",stable:"Stable",warming:"Warming fast",rain:"Rain on snow"};
+const NEWSNOW={"0":"None","lt10":"< 10 cm","10to30":"10–30 cm","gt30":"> 30 cm"};
+const SIGNS={whumpf:"Whumpfs",cracks:"Shooting cracks",avalanches:"Fresh avalanches",drifts:"Fresh wind drifts",warming:"Rapid warming / wet",none:"None noticed"};
+const STEEP={lt30:"< 30°","30":"30–34°","35":"35–39°","40":"40°+"};
+const TRAPS={gully:"Gully / depression",cliff:"Cliffs below",convex:"Convex rolls",glacier:"Crevasses",none:"None"};
+const GROUP={"1":"Solo","2":"2","3":"3","4":"4","5":"5+"};
+const PLAN={asplanned:"As planned",safer:"Changed to safer",turned:"Turned back",bigger:"Went bigger"};
+const GUT={"1":"Relaxed","2":"Fine","3":"Unsure","4":"Uneasy","5":"Scared"};
+const VOICED={yes:"Yes",no:"No, kept quiet",nothing:"Had none"};
+const HUMAN={familiar:"Familiar terrain",acceptance:"Wanted to impress",commit:"Committed to the plan",expert:"Trusted the leader",tracks:"Tracks / powder fever",social:"Other groups there",time:"Time pressure",tired:"Fatigue"};
+const OUTCOME={none:"Nothing happened",minor:"Small sign / slough",close:"Close call",caught:"Caught / involved"};
+const HINDSIGHT={yes:"Yes",mostly:"Mostly",no:"No"};
+
+/* ---------- storage ---------- */
+const KEY="avy.tours.v1", DRAFT="avy.draft.v1", META="avy.meta.v1";
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},
+          set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}},
+          del(k){try{localStorage.removeItem(k)}catch(e){}}};
+let tours=ls.get(KEY,[]);
+let meta=ls.get(META,{});
+function save(){ if(!ls.set(KEY,tours)) toast("Could not save on this device"); }
+function saveMeta(){ ls.set(META,meta); }
+try{ navigator.storage && navigator.storage.persist && navigator.storage.persist(); }catch(e){}
+
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const fmtDate=s=>{if(!s)return"";const d=new Date(s+"T12:00:00");return d.toLocaleDateString(undefined,{weekday:"short",day:"numeric",month:"short",year:"numeric"})};
+const pct=(a,b)=>b?Math.round(100*a/b):0;
+const arr=v=>Array.isArray(v)?v:[];
+function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.add("show");clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove("show"),2200)}
+function seasonOf(date){const d=new Date(date+"T12:00:00");const y=d.getFullYear();return d.getMonth()>=8?y:y-1} // season starts Sept
+const seasonLabel=y=>y+"/"+String((y+1)%100).padStart(2,"0");
+const steep35=t=>t.steep==="35"||t.steep==="40";
+const continued=t=>t.plan==="asplanned"||t.plan==="bigger";
+const hadSigns=t=>arr(t.signs).some(s=>s!=="none");
+function inCore(t){
+  const a=arr(t.coreAspects), s=arr(t.aspects);
+  if(!a.length||!s.length) return null;
+  const hit=s.some(x=>a.includes(x));
+  if(!hit) return false;
+  if(t.coreElev&&t.maxElev) return Number(t.maxElev)>=Number(t.coreElev);
+  return true;
+}
+
+/* ---------- routing ---------- */
+let view={name:"tours"};
+function go(name,arg){view={name,arg};render();window.scrollTo(0,0)}
+$("#tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+  const t=b.dataset.tab; if(t==="new") go("form",null); else go(t);});
+
+function render(){
+  document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.tab===view.name));
+  const app=$("#app");
+  if(view.name==="tours") app.innerHTML=viewTours();
+  else if(view.name==="form") { app.innerHTML=viewForm(view.arg); bindForm(); }
+  else if(view.name==="detail") app.innerHTML=viewDetail(view.arg);
+  else if(view.name==="patterns") app.innerHTML=viewPatterns();
+  else if(view.name==="data") app.innerHTML=viewData();
+}
+
+/* ---------- tours list ---------- */
+function badge(t){const d=DANGER[t.danger];return d?`<div class="badge" style="background:${d.c}">${t.danger}${t.dangerSub==="+"?"+":t.dangerSub==="-"?"−":""}</div>`:`<div class="badge na">?</div>`}
+function viewTours(){
+  const list=[...tours].sort((a,b)=>(b.date||"").localeCompare(a.date||"")||(b.created||0)-(a.created||0));
+  let h=`<div class="top"><div><h1>Tour debrief</h1><div class="sub">${tours.length?`${tours.length} tour${tours.length>1?"s":""} logged`:"Reflect after every tour"}</div></div></div>`;
+  const backup=backupNudge(); if(backup) h+=backup;
+  if(!list.length){
+    return h+`<div class="empty card"><svg viewBox="0 0 64 64"><path d="M6 52 L26 16 L35 30 L41 22 L58 52 Z" fill="var(--surface2)" stroke="var(--line)" stroke-width="2"/><path d="M26 16 L31 25 L27 23 L23 28 Z" fill="var(--warn)"/></svg>
+      <h3 style="margin-top:10px">No debriefs yet</h3><p class="muted">After a tour, take three minutes: what did the bulletin say, what did you see, what did you decide, and why.</p>
+      <button class="btn primary" onclick="go('form',null)">Debrief a tour</button></div>`;
+  }
+  h+=`<input type="search" class="search" id="q" placeholder="Search tours and notes" oninput="filterTours(this.value)" style="width:100%;min-height:44px;padding:10px 13px;border-radius:12px;border:1px solid var(--line);background:var(--surface2)">`;
+  let lastSeason=null;
+  for(const t of list){
+    const s=t.date?seasonOf(t.date):null;
+    if(s!==lastSeason){h+=`<h2 data-sh="${s}">Season ${s?seasonLabel(s):"undated"}</h2>`;lastSeason=s}
+    const flags=[];
+    if(t.outcome==="close"||t.outcome==="caught") flags.push(`<span class="flag">${OUTCOME[t.outcome]}</span>`);
+    else if(t.hindsight==="no") flags.push(`<span class="flag w">Would change</span>`);
+    const probs=arr(t.problems).map(p=>PROBLEMS[p]).join(", ");
+    const hay=[t.name,t.region,t.partners,t.story,t.lesson,t.keyDecision].join(" ").toLowerCase();
+    h+=`<button class="tour" data-hay="${esc(hay)}" data-season="${s}" onclick="go('detail','${t.id}')">${badge(t)}<div class="grow"><div class="row"><b class="grow ellipsis">${esc(t.name||"Untitled tour")}</b>${flags.join("")}</div>
+      <div class="small muted ellipsis">${fmtDate(t.date)}${t.region?" · "+esc(t.region):""}${probs?" · "+probs:""}</div></div></button>`;
+  }
+  return h;
+}
+function filterTours(q){
+  q=q.trim().toLowerCase();const shown=new Set();
+  document.querySelectorAll(".tour").forEach(b=>{const on=!q||b.dataset.hay.includes(q);b.classList.toggle("hidden",!on);if(on)shown.add(b.dataset.season)});
+  document.querySelectorAll("[data-sh]").forEach(h=>h.classList.toggle("hidden",!shown.has(h.dataset.sh)));
+}
+function backupNudge(){
+  if(tours.length<3) return "";
+  const last=meta.lastExport||0, days=Math.floor((Date.now()-last)/864e5);
+  const newer=tours.some(t=>(t.updated||t.created||0)>last);
+  if(!newer||(last&&days<21)) return "";
+  return `<div class="note row" style="margin-bottom:12px"><span class="grow">${last?`Last backup ${days} days ago.`:"No backup yet."} Safari can clear site data, so export a copy now and then.</span><button class="btn" onclick="exportJSON()">Back up</button></div>`;
+}
+
+/* ---------- form ---------- */
+let F={}; // working copy
+function blank(){return{id:null,date:today(),name:"",region:"",group:"",partners:"",danger:null,dangerSub:"",problems:[],coreAspects:[],coreElev:"",
+  wind:"",vis:"",temp:"",newsnow:"",signs:[],aspects:[],maxElev:"",steep:"",traps:[],plan:"",keyDecision:"",gut:"",voiced:"",human:[],outcome:"",story:"",hindsight:"",lesson:""}}
+function chips(key,opts,multi,extraCls=""){
+  return `<div class="chips" data-key="${key}" data-multi="${multi?1:0}">`+Object.entries(opts).map(([v,l])=>{
+    const on=multi?arr(F[key]).includes(v):String(F[key])===v;
+    return `<button type="button" class="chip ${extraCls}${on?" on":""}" data-v="${v}">${l}</button>`}).join("")+`</div>`;
+}
+function dangerChips(){
+  let h=`<div class="chips" data-key="danger" data-multi="0">`;
+  for(let i=1;i<=5;i++){const on=String(F.danger)===String(i);h+=`<button type="button" class="chip dl${on?" on":""}" data-v="${i}" ${on?`style="background:${DANGER[i].c}"`:""}>${i}<small>${DANGER[i].n}</small></button>`}
+  return h+`</div>`;
+}
+function rose(key,cls){
+  const sel=arr(F[key]);let p="";
+  ASPECTS.forEach((a,i)=>{
+    const a0=(i*45-22.5-90)*Math.PI/180,a1=(i*45+22.5-90)*Math.PI/180,r=56,r0=14,c=60;
+    const P=(ang,rr)=>(c+rr*Math.cos(ang)).toFixed(1)+" "+(c+rr*Math.sin(ang)).toFixed(1);
+    const on=sel.includes(a);
+    p+=`<path class="${on?cls:""}" data-v="${a}" d="M${P(a0,r0)} L${P(a0,r)} A${r} ${r} 0 0 1 ${P(a1,r)} L${P(a1,r0)} A${r0} ${r0} 0 0 0 ${P(a0,r0)} Z"/>`;
+    const m=(i*45-90)*Math.PI/180;p+=`<text class="${on?"on":""}" x="${(c+38*Math.cos(m)).toFixed(1)}" y="${(c+38*Math.sin(m)).toFixed(1)}">${a}</text>`;
+  });
+  return `<svg viewBox="0 0 120 120" class="rose" data-rose="${key}" data-cls="${cls}">${p}</svg>`;
+}
+function rosePick(key,cls,caption){
+  return `<div class="rosepick">${rose(key,cls)}<div class="small muted">${caption}<div style="margin-top:10px"><button type="button" class="btn ghost small" data-roseall="${key}">All aspects</button></div></div></div>`;
+}
+function viewForm(id){
+  const existing=id&&tours.find(t=>t.id===id);
+  if(existing) F=JSON.parse(JSON.stringify(Object.assign(blank(),existing)));
+  else { const d=ls.get(DRAFT,null); F=d&&!d.id?Object.assign(blank(),d):blank(); }
+  const regions=[...new Set(tours.map(t=>t.region).filter(Boolean))];
+  const sec=(n,title,body)=>`<section class="sect"><h3><span class="num">${n}</span>${title}</h3>${body}</section>`;
+  const fld=(label,body,hint)=>`<div class="field"><span class="flabel">${label}${hint?`<span class="hint">${hint}</span>`:""}</span>${body}</div>`;
+  return `<div class="top"><div><h1>${existing?"Edit debrief":"New debrief"}</h1><div class="sub">Only the tour name is required. Skip anything you don't know.</div></div></div>
+  <form id="f" autocomplete="off">
+  ${sec(1,"The tour",
+    fld("Tour",`<input type="text" name="name" placeholder="e.g. Piz Belvair from Chamues-ch" value="${esc(F.name)}">`)+
+    `<div class="row" style="gap:10px"><div class="grow">${fld("Date",`<input type="date" name="date" value="${esc(F.date)}">`)}</div>
+     <div class="grow">${fld("Region",`<input type="text" name="region" list="regions" placeholder="Engadin" value="${esc(F.region)}"><datalist id="regions">${regions.map(r=>`<option value="${esc(r)}">`).join("")}</datalist>`)}</div></div>`+
+    fld("Group size",chips("group",GROUP,false))+
+    fld("Partners",`<input type="text" name="partners" placeholder="optional" value="${esc(F.partners)}">`))}
+  ${sec(2,"What the bulletin said",
+    fld("Danger level",dangerChips()+`<div style="margin-top:8px">${chips("dangerSub",{"-":"low end (−)","=":"middle (=)","+":"high end (+)"},false)}</div>`)+
+    fld("Avalanche problems",chips("problems",PROBLEMS,true))+
+    fld("Core zone aspects",rosePick("coreAspects","core","Tap the aspects the bulletin flagged as most critical."))+
+    fld("Core zone above",`<input type="number" inputmode="numeric" name="coreElev" placeholder="e.g. 2200" value="${esc(F.coreElev)}">`,"metres"))}
+  ${sec(3,"Weather & snow",
+    fld("Wind",chips("wind",WIND,false))+
+    fld("Visibility",chips("vis",VIS,false))+
+    fld("Temperature",chips("temp",TEMP,false))+
+    fld("New snow (last 3 days)",chips("newsnow",NEWSNOW,false)))}
+  ${sec(4,"What you saw",
+    fld("Signs of instability",chips("signs",SIGNS,true)))}
+  ${sec(5,"Where you went",
+    fld("Aspects you skied",rosePick("aspects","on","Tap every aspect you spent time on, up or down."))+
+    fld("Highest point",`<input type="number" inputmode="numeric" name="maxElev" placeholder="e.g. 2822" value="${esc(F.maxElev)}">`,"metres")+
+    fld("Steepest slope",chips("steep",STEEP,false))+
+    fld("Terrain traps",chips("traps",TRAPS,true)))}
+  ${sec(6,"Decisions",
+    fld("Compared to the plan",chips("plan",PLAN,false))+
+    fld("Key decision point",`<textarea name="keyDecision" placeholder="Where did you stop and decide? What tipped it?">${esc(F.keyDecision)}</textarea>`)+
+    fld("How did it feel in the moment?",chips("gut",GUT,false))+
+    fld("Did you voice concerns?",chips("voiced",VOICED,false))+
+    fld("What pulled you along?",chips("human",HUMAN,true),"be honest"))}
+  ${sec(7,"Outcome & lessons",
+    fld("What happened",chips("outcome",OUTCOME,false))+
+    fld("Would you decide the same again?",chips("hindsight",HINDSIGHT,false))+
+    fld("One lesson",`<input type="text" name="lesson" placeholder="The one thing to take to the next tour" value="${esc(F.lesson)}">`))}
+  ${sec(8,"Notes",
+    `<div class="field"><textarea name="story" class="notes" placeholder="Anything in your own words: snow tests, conversations, route details, what you'd tell a friend going there next week…">${esc(F.story)}</textarea></div>`)}
+  <div class="savebar">
+    ${existing?`<button type="button" class="btn" onclick="go('detail','${existing.id}')">Cancel</button>`:`<button type="button" class="btn" id="clearDraft">Clear</button>`}
+    <button type="submit" class="btn primary grow">Save debrief</button>
+  </div>
+  </form>`;
+}
+function persistDraft(){ if(!F.id) ls.set(DRAFT,F); }
+function bindForm(){
+  const f=$("#f");
+  f.addEventListener("input",e=>{const n=e.target.name;if(n){F[n]=e.target.value;persistDraft()}});
+  f.addEventListener("click",e=>{
+    const all=e.target.closest("[data-roseall]");
+    if(all){const k=all.dataset.roseall;F[k]=arr(F[k]).length===8?[]:[...ASPECTS];redrawRose(k);persistDraft();return}
+    const chip=e.target.closest(".chip");
+    if(chip){
+      const box=chip.parentElement,k=box.dataset.key,v=chip.dataset.v,multi=box.dataset.multi==="1";
+      if(multi){
+        let cur=arr(F[k]);
+        const exclusive=v==="none";
+        if(cur.includes(v)) cur=cur.filter(x=>x!==v);
+        else cur=exclusive?[v]:[...cur.filter(x=>x!=="none"),v];
+        F[k]=cur;
+        box.querySelectorAll(".chip").forEach(c=>c.classList.toggle("on",cur.includes(c.dataset.v)));
+      } else {
+        F[k]=String(F[k])===v?"":v;
+        box.querySelectorAll(".chip").forEach(c=>{const on=String(F[k])===c.dataset.v;c.classList.toggle("on",on);
+          if(k==="danger") c.style.background=on?DANGER[c.dataset.v].c:""});
+      }
+      persistDraft();return;
+    }
+    const wedge=e.target.closest(".rose path");
+    if(wedge){const k=wedge.closest("svg").dataset.rose,v=wedge.dataset.v;let cur=arr(F[k]);
+      F[k]=cur.includes(v)?cur.filter(x=>x!==v):[...cur,v];redrawRose(k);persistDraft();}
+  });
+  const clr=$("#clearDraft");
+  if(clr) clr.onclick=()=>{ls.del(DRAFT);go("form",null);toast("Cleared")};
+  f.addEventListener("submit",e=>{
+    e.preventDefault();
+    if(!String(F.name).trim()){toast("Give the tour a name");f.name.focus();return}
+    F.danger=F.danger?Number(F.danger):null;
+    const now=Date.now();
+    if(F.id){const i=tours.findIndex(t=>t.id===F.id);F.updated=now;tours[i]=F;}
+    else {F.id=uid();F.created=now;F.updated=now;tours.push(F);ls.del(DRAFT);}
+    save();toast("Debrief saved");go("detail",F.id);
+  });
+}
+function redrawRose(k){const svg=document.querySelector(`[data-rose="${k}"]`);const tmp=document.createElement("div");tmp.innerHTML=rose(k,svg.dataset.cls);svg.replaceWith(tmp.firstChild)}
+
+/* ---------- detail ---------- */
+function viewDetail(id){
+  const t=tours.find(x=>x.id===id);
+  if(!t) return `<p>Not found.</p>`;
+  const L=(map,v)=>map[v]||"";
+  const M=(map,v)=>arr(v).map(x=>map[x]).filter(Boolean).join(", ");
+  const rows=[
+    ["Group",[L(GROUP,t.group),t.partners].filter(Boolean).join(" · ")],
+    ["Danger",t.danger?`${t.danger}${t.dangerSub&&t.dangerSub!=="="?t.dangerSub:""} ${DANGER[t.danger].n}`:""],
+    ["Problems",M(PROBLEMS,t.problems)],
+    ["Core zone",[arr(t.coreAspects).join(" "),t.coreElev?`above ${t.coreElev} m`:""].filter(Boolean).join(", ")],
+    ["Wind",L(WIND,t.wind)],["Visibility",L(VIS,t.vis)],["Temperature",L(TEMP,t.temp)],["New snow",L(NEWSNOW,t.newsnow)],
+    ["Signs",M(SIGNS,t.signs)],
+    ["Aspects",arr(t.aspects).join(" ")],["Highest",t.maxElev?t.maxElev+" m":""],["Steepest",L(STEEP,t.steep)],["Traps",M(TRAPS,t.traps)],
+    ["Plan",L(PLAN,t.plan)],["Felt",L(GUT,t.gut)],["Voiced",L(VOICED,t.voiced)],["Pulled by",M(HUMAN,t.human)],
+    ["Outcome",L(OUTCOME,t.outcome)],["Same again?",L(HINDSIGHT,t.hindsight)]
+  ].filter(r=>r[1]);
+  const core=inCore(t);
+  let h=`<div class="top"><div class="row" style="align-items:center">${badge(t)}<div><h1 style="font-size:24px">${esc(t.name)}</h1><div class="sub">${fmtDate(t.date)}${t.region?" · "+esc(t.region):""}</div></div></div></div>`;
+  if(core!==null) h+=`<div class="note" style="margin-bottom:12px">${core?"⚠️ You were in the bulletin's core zone (aspect and elevation).":"You stayed outside the bulletin's core zone."}</div>`;
+  if(t.lesson) h+=`<div class="ins good" style="margin-bottom:12px"><div><div class="small muted">Lesson</div><b>${esc(t.lesson)}</b></div></div>`;
+  h+=`<div class="card"><dl class="kv">${rows.map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join("")||"<dd class='muted'>No details logged.</dd>"}</dl></div>`;
+  if(t.keyDecision) h+=`<h2>Key decision</h2><div class="card">${esc(t.keyDecision).replace(/\n/g,"<br>")}</div>`;
+  if(t.story) h+=`<h2>Notes</h2><div class="card">${esc(t.story).replace(/\n/g,"<br>")}</div>`;
+  h+=`<div class="row" style="margin-top:18px"><button class="btn danger" onclick="delTour('${t.id}')">Delete</button><span class="grow"></span><button class="btn" onclick="go('tours')">Back</button><button class="btn primary" onclick="go('form','${t.id}')">Edit</button></div>`;
+  return h;
+}
+function delTour(id){ if(!confirm("Delete this debrief? This can't be undone.")) return; tours=tours.filter(t=>t.id!==id); save(); toast("Deleted"); go("tours"); }
+
+/* ---------- patterns ---------- */
+let pFilter="all";
+function analyse(T){
+  const out=[], n=T.length;
+  const frac=(sub,base)=>({a:sub.length,b:base.length,p:pct(sub.length,base.length)});
+
+  // 1. Signs seen, carried on
+  const signs=T.filter(hadSigns);
+  if(signs.length>=2){const c=signs.filter(continued);const f=frac(c,signs);
+    out.push({tone:f.p>=50?"bad":"good",k:`${f.a}/${f.b}`,t:`You noticed warning signs on ${f.b} tours and carried on as planned (or bigger) on ${f.a} of them.`,
+      d:f.p>=50?"Whumpfs, cracks and fresh avalanches are the snowpack talking. Worth asking: what would it take for you to turn around?":"When the snowpack talks, you tend to listen."});}
+
+  // 2. Uneasy but continued
+  const uneasy=T.filter(t=>Number(t.gut)>=4);
+  if(uneasy.length>=2){const c=uneasy.filter(continued);const quiet=uneasy.filter(t=>t.voiced==="no");
+    out.push({tone:c.length/uneasy.length>=.5?"warn":"good",k:`${c.length}/${uneasy.length}`,t:`On ${uneasy.length} tours you felt uneasy or worse. You continued as planned on ${c.length}${quiet.length?` and kept quiet about it on ${quiet.length}`:""}.`,
+      d:quiet.length?"Saying it out loud is often all a group needs to reconsider.":""});}
+
+  // 3. Problem-specific steepness
+  const base35=pct(T.filter(steep35).length,T.filter(t=>t.steep).length);
+  for(const [p,label] of Object.entries(PROBLEMS)){
+    const sub=T.filter(t=>arr(t.problems).includes(p)&&t.steep);
+    if(sub.length<3) continue;
+    const s=sub.filter(steep35).length, sp=pct(s,sub.length);
+    if(sp-base35>=15) out.push({tone:"warn",k:`${sp}%`,t:`On ${label.toLowerCase()} days you were in 35°+ terrain on ${s} of ${sub.length} tours, more than your overall ${base35}%.`,d:"The problem type didn't hold you back. Is that a choice you're making on purpose?"});
+    else if(base35-sp>=15) out.push({tone:"good",k:`${sp}%`,t:`On ${label.toLowerCase()} days you stepped back: 35°+ on only ${s} of ${sub.length} tours (overall ${base35}%).`});
+  }
+
+  // 4. Danger level vs steepness
+  const d3=T.filter(t=>t.danger>=3&&t.steep), d12=T.filter(t=>t.danger&&t.danger<=2&&t.steep);
+  if(d3.length>=3&&d12.length>=3){const a=pct(d3.filter(steep35).length,d3.length),b=pct(d12.filter(steep35).length,d12.length);
+    if(a>=b) out.push({tone:"warn",k:`${a}%`,t:`At level 3+ you skied 35°+ slopes on ${a}% of tours, as often or more than at levels 1–2 (${b}%).`,d:"Your terrain choice doesn't seem to adapt to the danger level."});
+    else out.push({tone:"good",k:`${b-a}pt`,t:`You dial it back at level 3+: 35°+ on ${a}% of tours vs ${b}% at levels 1–2.`});}
+
+  // 5. Core zone
+  const cz=T.map(inCore).filter(x=>x!==null);
+  if(cz.length>=3){const inn=cz.filter(Boolean).length;
+    out.push({tone:pct(inn,cz.length)>=50?"warn":"info",k:`${inn}/${cz.length}`,t:`You were in the bulletin's core zone (critical aspect and elevation) on ${inn} of ${cz.length} tours where you logged both.`});}
+
+  // 6. Wind
+  const windy=T.filter(t=>t.wind==="strong"||t.wind==="storm");
+  if(windy.length>=3){const s=windy.filter(steep35).length;
+    if(s) out.push({tone:"warn",k:`${s}/${windy.length}`,t:`On strong-wind days you still reached 35°+ terrain on ${s} of ${windy.length} tours.`,d:"Strong wind builds fresh slabs fast, often faster than the bulletin can say."});}
+
+  // 7. Human factors
+  const hf={};T.forEach(t=>arr(t.human).forEach(h=>hf[h]=(hf[h]||0)+1));
+  const top=Object.entries(hf).sort((a,b)=>b[1]-a[1]);
+  if(top.length&&top[0][1]>=2) out.push({tone:"info",k:`${top[0][1]}×`,t:`Your most common pull: “${HUMAN[top[0][0]]}”${top[1]&&top[1][1]>=2?`, then “${HUMAN[top[1][0]]}”`:""}.`,d:"Naming it in the moment is the best way to weaken it."});
+
+  // 8. Close calls: what they share
+  const cc=T.filter(t=>t.outcome==="close"||t.outcome==="caught");
+  if(cc.length>=2){
+    const common=[];
+    const share=(fn,label)=>{const k=cc.filter(fn).length;if(k>=Math.max(2,Math.ceil(cc.length*.6)))common.push(`${label} (${k}/${cc.length})`)};
+    Object.entries(PROBLEMS).forEach(([p,l])=>share(t=>arr(t.problems).includes(p),l.toLowerCase()));
+    Object.entries(HUMAN).forEach(([p,l])=>share(t=>arr(t.human).includes(p),"“"+l.toLowerCase()+"”"));
+    share(hadSigns,"warning signs seen"); share(t=>Number(t.group)>=4,"groups of 4+"); share(t=>t.voiced==="no","concerns not voiced"); share(steep35,"35°+ slopes");
+    out.push({tone:"bad",k:`${cc.length}`,t:`${cc.length} close calls so far.${common.length?" They have in common: "+common.join(", ")+".":" No single common factor yet."}`});
+  }
+
+  // 9. Hindsight
+  const hs=T.filter(t=>t.hindsight);
+  if(hs.length>=4){const no=hs.filter(t=>t.hindsight==="no").length;
+    out.push({tone:no?"info":"good",k:`${pct(hs.length-no,hs.length)}%`,t:`You'd make the same call again on ${hs.length-no} of ${hs.length} tours.`});}
+
+  // 10. Turnarounds
+  const turned=T.filter(t=>t.plan==="turned"||t.plan==="safer").length;
+  if(n>=5) out.push({tone:turned?"good":"info",k:`${turned}`,t:turned?`You turned back or chose safer terrain ${turned} time${turned>1?"s":""} in ${n} tours.`:`You haven't turned back or downsized once in ${n} tours.`,d:turned?"":"That can be great planning, or a sign the plan never gets questioned on the day."});
+
+  return out;
+}
+function bars(items,max){return `<div class="bars">`+items.map(i=>`<div class="bar"><span class="lab">${i.l}</span><span class="trk">${i.parts.map(p=>`<span class="fill" style="width:${max?100*p.v/max:0}%;background:${p.c}"></span>`).join("")}</span><span class="v">${i.v}</span></div>`).join("")+`</div>`}
+function aspectRose(T){
+  const cnt={},cc={};ASPECTS.forEach(a=>{cnt[a]=0;cc[a]=0});
+  T.forEach(t=>arr(t.aspects).forEach(a=>{cnt[a]++;if(t.outcome==="close"||t.outcome==="caught"||t.hindsight==="no")cc[a]++}));
+  const max=Math.max(1,...Object.values(cnt));let p="";
+  ASPECTS.forEach((a,i)=>{
+    const wedge=(rr,fill)=>{const a0=(i*45-20-90)*Math.PI/180,a1=(i*45+20-90)*Math.PI/180,c=80;
+      const P=(ang)=>(c+rr*Math.cos(ang)).toFixed(1)+" "+(c+rr*Math.sin(ang)).toFixed(1);
+      return rr>0?`<path d="M80 80 L${P(a0)} A${rr} ${rr} 0 0 1 ${P(a1)} Z" fill="${fill}"/>`:""};
+    p+=wedge(66,"var(--surface2)")+wedge(66*cnt[a]/max,"var(--accent)")+wedge(66*cc[a]/max,"var(--bad)");
+    const m=(i*45-90)*Math.PI/180;p+=`<text x="${(80+75*Math.cos(m)).toFixed(1)}" y="${(80+75*Math.sin(m)).toFixed(1)}" font-size="10" font-weight="700" fill="var(--muted)" text-anchor="middle" dominant-baseline="middle">${a}</text>`;
+  });
+  return `<svg viewBox="0 0 160 160" style="width:220px;max-width:100%;display:block;margin:0 auto">${p}</svg>
+  <div class="legend" style="justify-content:center"><span><i style="background:var(--accent)"></i>Tours on aspect</span><span><i style="background:var(--bad)"></i>Close call or regret</span></div>`;
+}
+function viewPatterns(){
+  const seasons=[...new Set(tours.filter(t=>t.date).map(t=>seasonOf(t.date)))].sort((a,b)=>b-a);
+  if(pFilter!=="all"&&!seasons.includes(Number(pFilter))) pFilter="all";
+  const T=pFilter==="all"?tours:tours.filter(t=>t.date&&seasonOf(t.date)===Number(pFilter));
+  let h=`<div class="top"><div><h1>Your patterns</h1><div class="sub">What your own debriefs say about how you decide</div></div></div>`;
+  if(seasons.length>1) h+=`<div class="seg" style="margin-bottom:14px"><button class="${pFilter==="all"?"on":""}" onclick="pFilter='all';render()">All</button>${seasons.slice(0,3).map(s=>`<button class="${String(pFilter)===String(s)?"on":""}" onclick="pFilter='${s}';render()">${seasonLabel(s)}</button>`).join("")}</div>`;
+  if(T.length<3){
+    return h+`<div class="empty card"><h3>Patterns need a few tours</h3><p class="muted">Log at least 3 debriefs and this page starts showing how your decisions line up with conditions. ${T.length?`You have ${T.length} so far.`:""}</p><button class="btn primary" onclick="go('form',null)">Debrief a tour</button></div>`;
+  }
+  const cc=T.filter(t=>t.outcome==="close"||t.outcome==="caught").length;
+  const dl=T.filter(t=>t.danger);const avg=dl.length?(dl.reduce((s,t)=>s+t.danger,0)/dl.length).toFixed(1):"–";
+  h+=`<div class="stats"><div class="stat"><b>${T.length}</b><span>tours</span></div><div class="stat"><b>${avg}</b><span>avg danger</span></div><div class="stat"><b style="color:${cc?"var(--bad)":"inherit"}">${cc}</b><span>close calls</span></div></div>`;
+  const ins=analyse(T);
+  h+=`<h2>What stands out</h2>`;
+  h+=ins.length?ins.map(i=>`<div class="ins ${i.tone}"><div class="k">${i.k}</div><div><div>${i.t}</div>${i.d?`<div class="small muted" style="margin-top:4px">${i.d}</div>`:""}</div></div>`).join("")
+    :`<div class="note">Nothing stands out yet. Fill in more of each debrief (signs, steepness, how it felt) and patterns will appear.</div>`;
+  // by danger level
+  const byD=[1,2,3,4,5].map(d=>{const s=T.filter(t=>t.danger===d);return{l:`${d} ${DANGER[d].n}`,v:s.length,parts:[{v:s.filter(steep35).length,c:"var(--warn)"},{v:s.length-s.filter(steep35).length,c:DANGER[d].c}]}}).filter(x=>x.v);
+  if(byD.length){h+=`<h2>Tours by danger level</h2><div class="card">${bars(byD,Math.max(...byD.map(x=>x.v)))}<div class="legend"><span><i style="background:var(--warn)"></i>Reached 35°+</span><span><i style="background:var(--d2)"></i>Stayed below</span></div></div>`;}
+  if(T.some(t=>arr(t.aspects).length)) h+=`<h2>Aspects you skied</h2><div class="card">${aspectRose(T)}</div>`;
+  const pr=Object.entries(PROBLEMS).map(([k,l])=>{const s=T.filter(t=>arr(t.problems).includes(k));const c=s.filter(t=>t.outcome==="close"||t.outcome==="caught").length;return{l,v:s.length,parts:[{v:c,c:"var(--bad)"},{v:s.length-c,c:"var(--accent)"}]}}).filter(x=>x.v);
+  if(pr.length) h+=`<h2>Avalanche problems you toured in</h2><div class="card">${bars(pr,Math.max(...pr.map(x=>x.v)))}<div class="legend"><span><i style="background:var(--bad)"></i>Close call</span><span><i style="background:var(--accent)"></i>Other tours</span></div></div>`;
+  const lessons=[...T].filter(t=>t.lesson).sort((a,b)=>(b.date||"").localeCompare(a.date||""));
+  if(lessons.length) h+=`<h2>Your lessons</h2>`+lessons.map(t=>`<div class="lesson"><b>${esc(t.lesson)}</b><div class="small muted">${esc(t.name)} · ${fmtDate(t.date)}</div></div>`).join("");
+  h+=`<p class="note" style="margin-top:20px">A mirror for your own decisions, not avalanche advice. Patterns from a few tours can be chance. Always check the SLF bulletin and get proper training.</p>`;
+  return h;
+}
+
+/* ---------- data ---------- */
+function viewData(){
+  const last=meta.lastExport?new Date(meta.lastExport).toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"}):"never";
+  return `<div class="top"><div><h1>Your data</h1><div class="sub">Everything stays on this device, in Safari</div></div></div>
+  <div class="card stack">
+    <div><b>${tours.length}</b> debrief${tours.length===1?"":"s"} stored · last backup: ${last}</div>
+    <button class="btn primary block" onclick="exportJSON()">Export backup (.json)</button>
+    <button class="btn block" onclick="copyJSON()">Copy backup as text</button>
+    <button class="btn block" onclick="document.getElementById('importFile').click()">Import backup</button>
+  </div>
+  <p class="note" style="margin-top:14px">Safari may delete website data after a few weeks without a visit. Export a backup to Files or iCloud Drive every so often. Importing merges by tour, keeping the newest version of each, so nothing is lost.</p>
+  <h2>Paste a backup</h2>
+  <div class="card stack"><textarea id="pasteBox" placeholder="Paste exported JSON here"></textarea><button class="btn block" onclick="importText(document.getElementById('pasteBox').value)">Import pasted text</button></div>
+  <h2>Danger zone</h2>
+  <button class="btn danger block" onclick="wipe()">Delete all debriefs</button>`;
+}
+function payload(){return JSON.stringify({app:"tour-debrief",version:1,exported:new Date().toISOString(),tours},null,1)}
+function markExported(){meta.lastExport=Date.now();saveMeta()}
+function exportJSON(){
+  const blob=new Blob([payload()],{type:"application/json"});
+  const name=`tour-debrief-${today()}.json`;
+  try{
+    const file=new File([blob],name,{type:"application/json"});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:name}).then(()=>{markExported();toast("Backup shared");render()}).catch(()=>{});return}
+  }catch(e){}
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);markExported();toast("Backup downloaded");render();
+}
+function copyJSON(){navigator.clipboard.writeText(payload()).then(()=>{markExported();toast("Copied");render()},()=>toast("Copy failed"))}
+function importText(txt){
+  let data;try{data=JSON.parse(txt)}catch(e){toast("That isn't valid JSON");return}
+  const list=Array.isArray(data)?data:arr(data.tours);
+  if(!list.length){toast("No tours found");return}
+  let added=0,updated=0;
+  for(const t of list){ if(!t||typeof t!=="object") continue; if(!t.id) t.id=uid();
+    const i=tours.findIndex(x=>x.id===t.id);
+    if(i<0){tours.push(Object.assign(blank(),t));added++}
+    else if((t.updated||0)>(tours[i].updated||0)){tours[i]=Object.assign(blank(),t);updated++}
+  }
+  save();toast(`Imported: ${added} new, ${updated} updated`);go("tours");
+}
+$("#importFile").addEventListener("change",e=>{const f=e.target.files[0];if(!f)return;f.text().then(importText);e.target.value=""});
+function wipe(){ if(!confirm("Delete ALL debriefs on this device? Export a backup first if unsure.")) return; tours=[];save();toast("All deleted");go("tours"); }
+
+render();
+if("serviceWorker" in navigator && location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body>
+</html>
