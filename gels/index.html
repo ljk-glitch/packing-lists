@@ -137,7 +137,11 @@ nav button[aria-current="true"]{color:var(--acc)}
 .sheet{position:fixed;left:0;right:0;bottom:0;max-height:88vh;overflow:auto;background:var(--bg);border-radius:20px 20px 0 0;
   transform:translateY(105%);transition:transform .25s;z-index:10;padding:8px 0 calc(16px + env(safe-area-inset-bottom))}
 .sheet.on{transform:none}
-.sheet .grab{width:40px;height:5px;border-radius:9px;background:var(--line);margin:4px auto 10px}
+.sheet .grab{width:40px;height:5px;border-radius:9px;background:var(--line);margin:4px auto 0}
+.sheet-top{position:sticky;top:-8px;z-index:2;background:var(--bg);display:flex;flex-direction:column;padding:0 16px 4px;max-width:640px;margin:0 auto}
+.sheet-top button{align-self:flex-end;border:0;background:var(--soft);border-radius:999px;padding:6px 14px;font-weight:700;font-size:14px;margin-top:-6px}
+.sheet{max-height:calc(100dvh - 40px)}
+.back{border:0;background:var(--soft);border-radius:999px;padding:6px 14px;font-weight:700;font-size:14px;white-space:nowrap}
 .sheet-inner{max-width:640px;margin:0 auto;padding:0 16px}
 .toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);opacity:0;
   background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;font-size:14px;transition:.2s;z-index:20;pointer-events:none}
@@ -149,7 +153,7 @@ nav button[aria-current="true"]{color:var(--acc)}
 
 <!-- ============ MIX ============ -->
 <section class="view on" id="v-mix">
-  <header><h1>Gel Lab</h1><span class="sub" id="recName"></span></header>
+  <header><h1>Gel Lab</h1><span class="sub" id="recName"></span><button class="back" id="mixBack" hidden>Cancel</button></header>
 
   <div class="hero" id="hero"></div>
 
@@ -259,7 +263,7 @@ nav button[aria-current="true"]{color:var(--acc)}
 </nav>
 
 <div class="sheet-bg" id="sheetBg"></div>
-<div class="sheet" id="sheet"><div class="grab"></div><div class="sheet-inner" id="sheetBody"></div></div>
+<div class="sheet" id="sheet"><div class="sheet-top"><div class="grab"></div><button id="sheetX">Close</button></div><div class="sheet-inner" id="sheetBody"></div></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -414,8 +418,8 @@ function renderMix(){
     <div class="stat"><b>${fmt(c.kcal)}</b><span>kcal${per}</span></div>`;
   const head = n>1 ? `<tr><th></th><th>each</th><th>× ${n}</th></tr>` : `<tr><th></th><th></th><th>${esc(r.container||"")}</th></tr>`;
   const rows = c.items.map(it => `<tr><td>${esc(it.ing.name)}</td><td>${n>1?fmtG(it.g)+" g":""}</td><td class="big">${fmtG(it.g*n)} g</td></tr>`).join("");
-  const wTxt = r.waterMode==="fill" ? `Water, top up to ${fmt(r.volume*n)} ml` : "Water (ml)";
-  const water = `<tr class="water"><td>${wTxt}</td><td>${n>1?"≈"+fmtG(c.water)+" g":""}</td><td class="big">${r.waterMode==="fill"?"≈":""}${fmtG(c.water*n)} g</td></tr>`;
+  const wTxt = r.waterMode==="fill" ? `Water, top up to ${fmt(r.volume*n)} ml` : "Water";
+  const water = `<tr class="water"><td>${wTxt}</td><td>${n>1?"≈"+fmtG(c.water)+" g":""}</td><td class="big">${r.waterMode==="fill"?"≈":""}${fmtG(c.water*n)} ${r.waterMode==="fill"?"g":"ml"}</td></tr>`;
   const tot = c.glu + c.fru || 1;
   $("#mixTable").innerHTML = head + rows + water;
   const ratioActual = c.glu ? c.fru/c.glu : 0;
@@ -519,7 +523,8 @@ function saveRecipe(){
     S.cur.name = nm();
     if (existing) Object.assign(existing, clone(S.cur));
     else { S.cur.id = S.cur.id || uid(); S.recipes.unshift(clone(S.cur)); }
-    changed(); renderRecipes(); closeSheet(); toast("Saved");
+    const wasNew = !existing; prevCur = null;
+    changed(); renderRecipes(); closeSheet(); backState(); toast("Saved"); if (wasNew) go("recipes");
   };
   if (existing) $("#svNew").onclick = () => {
     S.cur.name = nm(); S.cur.id = uid(); S.recipes.unshift(clone(S.cur));
@@ -534,7 +539,7 @@ function renderRecipes(){
       <button class="btn small ghost" data-menu="${r.id}">⋯</button></div>`;
   }).join("") : `<div class="empty">No saved recipes yet.</div>`;
   $("#recList").querySelectorAll("[data-open]").forEach(el => el.onclick = () => {
-    const r = S.recipes.find(x => x.id===el.dataset.open); S.cur = clone(r); changed(); renderInputs(); go("mix");
+    const r = S.recipes.find(x => x.id===el.dataset.open); S.cur = clone(r); changed(); prevCur = null; renderInputs(); backState(); go("mix");
   });
   $("#recList").querySelectorAll("[data-menu]").forEach(el => el.onclick = () => {
     const r = S.recipes.find(x => x.id===el.dataset.menu);
@@ -547,7 +552,10 @@ function renderRecipes(){
     $("#mDel").onclick = () => { S.recipes.splice(S.recipes.indexOf(r),1); save(); renderRecipes(); closeSheet(); toast("Deleted"); };
   });
 }
-$("#newRec").onclick = () => { S.cur = clone(DEFAULT_RECIPE); S.cur.id = ""; S.cur.name = "New recipe"; S.cur.extras = [{ing:"salt",g:1}]; changed(); renderInputs(); go("mix"); };
+let prevCur = null;
+function backState(){ const b = $("#mixBack"); const isNew = !S.cur.id || !S.recipes.some(r => r.id===S.cur.id); b.hidden = !isNew || !prevCur; }
+$("#mixBack").onclick = () => { if (prevCur){ S.cur = prevCur; prevCur = null; } changed(); renderInputs(); backState(); go("recipes"); };
+$("#newRec").onclick = () => { prevCur = clone(S.cur); S.cur = clone(DEFAULT_RECIPE); S.cur.id = ""; S.cur.name = "New recipe"; S.cur.extras = [{ing:"salt",g:1}]; changed(); renderInputs(); backState(); go("mix"); };
 
 /* ---------- backup ---------- */
 $("#expBtn").onclick = () => {
@@ -911,7 +919,8 @@ $("#raceMenu").onclick = () => {
 /* ---------- sheet + nav ---------- */
 function sheet(html){ $("#sheetBody").innerHTML = html; $("#sheet").classList.add("on"); $("#sheetBg").classList.add("on"); }
 function closeSheet(){ $("#sheet").classList.remove("on"); $("#sheetBg").classList.remove("on"); }
-$("#sheetBg").onclick = closeSheet;
+$("#sheetBg").onclick = closeSheet; $("#sheetX").onclick = closeSheet;
+document.addEventListener("keydown", e => { if (e.key==="Escape") closeSheet(); });
 function go(v){
   document.querySelectorAll(".view").forEach(s => s.classList.toggle("on", s.id==="v-"+v));
   document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-current", b.dataset.v===v));
