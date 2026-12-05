@@ -346,7 +346,8 @@ function viewForm(id){
 }
 function syncPlan(){
   const p=F.plan, turned=p==="turned"||p==="safer", went=p==="asplanned"||p==="bigger";
-  $("#fTurn").classList.toggle("hidden",went); $("#fGoOn").classList.toggle("hidden",turned);
+  $("#fTurn").classList.toggle("hidden",went);
+  const lab=$("#fGoOn .flabel"); if(lab) lab.firstChild.textContent=turned?"Why did you ski what you did before turning?":"Why did you go on?";
 }
 function regionSelect(used){
   const all=new Set(SLF_REGIONS.flatMap(g=>g[1]));
