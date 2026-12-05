@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f1ea" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14161a" media="(prefers-color-scheme: dark)">
+<meta name="referrer" content="no-referrer">
+<title>Cloud sync</title>
+<link rel="icon" href="../icon-192.png">
+<script src="../sync.js"></script>
+<style>
+:root{--bg:#f4f1ea;--card:#fffdf8;--ink:#1b1d21;--mute:#6b6f76;--line:#e2ddd2;--ok:#2f8a4e;--bad:#c4473a;--acc:#1b1d21;--accInk:#fffdf8}
+@media (prefers-color-scheme:dark){:root{--bg:#14161a;--card:#1d2026;--ink:#eceae4;--mute:#9aa0a8;--line:#2c3038;--ok:#5cc685;--bad:#ff7b6b;--acc:#eceae4;--accInk:#14161a}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:560px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.hub-link{display:inline-block;padding:0 0 10px;font-size:14px;font-weight:600;color:inherit;opacity:.6;text-decoration:none}
+h1{font-size:34px;line-height:1.1;margin:0 0 4px;letter-spacing:-.02em}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin:26px 0 8px}
+.sub{color:var(--mute);margin:0 0 18px;font-size:15px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+label{display:block;font-size:13px;font-weight:600;color:var(--mute);margin:0 0 6px}
+input{width:100%;font:inherit;font-size:16px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);margin-bottom:14px}
+button{font:inherit;font-weight:650;border:0;border-radius:14px;padding:13px 16px;width:100%;background:var(--acc);color:var(--accInk)}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);margin-top:10px}
+button:disabled{opacity:.5}
+#msg{font-size:14px;margin-top:12px;min-height:1em}
+.ok{color:var(--ok)} .bad{color:var(--bad)}
+.row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line);font-size:15px}
+.row:first-child{border-top:0;padding-top:0}
+.row:last-child{padding-bottom:0}
+.row span:last-child{color:var(--mute);text-align:right;font-size:14px}
+ol{padding-left:20px;margin:0} li{margin:0 0 10px} li:last-child{margin:0}
+a{color:inherit}
+.note{color:var(--mute);font-size:13px;line-height:1.5;margin-top:14px}
+code{font-size:14px}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <a class="hub-link" href="../apps/">‹ All apps</a>
+  <h1>Cloud sync</h1>
+  <p class="sub">Every app saves its data to a private GitHub repo of yours and loads the newest save when you open it. Offline it keeps working and syncs later.</p>
+
+  <form class="card" id="f" autocomplete="on">
+    <label for="repo">Private repo</label>
+    <input id="repo" name="username" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="your-name/app-data" value="ljk-glitch/app-data">
+    <label for="tok">Access token</label>
+    <input id="tok" name="password" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="github_pat_…">
+    <button id="go" type="submit">Save and connect</button>
+    <div id="msg"></div>
+    <button class="ghost" id="off" type="button" hidden>Turn off sync on this device</button>
+  </form>
+
+  <h2>Status</h2>
+  <div class="card" id="status"></div>
+  <p class="note">Each app syncs when you open it and a few seconds after every change. Race Notes syncs races, notes, transcripts and lessons, but not the audio recordings (too big), so keep using its "Export with audio" for those. Unsaved drafts stay on the device. Every save is a commit in the repo, so on github.com you can see and restore older versions.</p>
+
+  <h2>Setup, once</h2>
+  <div class="card">
+    <ol>
+      <li><a href="https://github.com/new?name=app-data&visibility=private&description=Data+from+my+apps" target="_blank" rel="noopener">Create the private repo</a>: check it says <b>Private</b>, then tap <b>Create repository</b>.</li>
+      <li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Make a token</a>: any name, Expiration <b>No expiration</b> (or a long one), Repository access <b>Only select repositories</b> → <code>app-data</code>, Permissions → <b>Contents: Read and write</b>. Tap <b>Generate token</b> and copy it.</li>
+      <li>Paste it above and tap <b>Save and connect</b>. Let Safari save it as a password: if Safari ever clears this site, your data comes back from GitHub, and only the token needs re-entering.</li>
+      <li>Open each app once with signal to upload what's on this iPhone.</li>
+    </ol>
+  </div>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+const J = (s,d) => { try{ return s==null?d:JSON.parse(s); }catch(e){ return d; } };
+const cfg = () => J(localStorage.getItem("sync.cfg"), null);
+function ago(t){
+  if(!t) return "";
+  const m = Math.round((Date.now()-t)/60000);
+  return m<1 ? "just now" : m<60 ? m+" min ago" : m<1440 ? Math.round(m/60)+" h ago" : new Date(t).toLocaleDateString("en-GB",{day:"numeric",month:"short"});
+}
+function renderStatus(){
+  const on = !!cfg();
+  $("#off").hidden = !on;
+  $("#status").innerHTML = Object.entries(Sync.apps).map(([id,a])=>{
+    const s = J(localStorage.getItem("sync.st."+id), {}) || {};
+    let txt = !on ? "Off" : s.err && (!s.at || s.errAt > s.at) ? `<span class="bad">${s.err.replace(/</g,"&lt;")}</span>` : s.at ? "Synced "+ago(s.at) : "Open the app once";
+    return `<div class="row"><span>${a.name}</span><span>${txt}</span></div>`;
+  }).join("");
+}
+function msg(t, cls){ $("#msg").className = cls||""; $("#msg").textContent = t; }
+const c0 = cfg(); if(c0){ $("#repo").value = c0.repo; $("#tok").value = c0.token; }
+renderStatus();
+
+$("#f").onsubmit = async e => {
+  e.preventDefault();
+  const repo = $("#repo").value.trim().replace(/^https?:\/\/github\.com\//,"").replace(/\.git$|\/$/g,"");
+  const token = $("#tok").value.trim();
+  if(!/^[\w.-]+\/[\w.-]+$/.test(repo)) return msg("Repo should look like name/app-data", "bad");
+  if(!token) return msg("Paste your token first", "bad");
+  $("#go").disabled = true; msg("Checking…");
+  try{
+    const r = await fetch("https://api.github.com/repos/"+repo, {cache:"no-store", headers:{Authorization:"Bearer "+token, Accept:"application/vnd.github+json"}});
+    if(r.status===401) throw new Error("GitHub didn't accept this token. Copy it again?");
+    if(r.status===404) throw new Error("Can't see that repo. Check the name, and that the token has access to it.");
+    if(!r.ok) throw new Error("GitHub answered "+r.status+". Try again in a minute.");
+    const j = await r.json();
+    if(!j.private) throw new Error("That repo is public, so anyone could read your data. Make it private on GitHub first.");
+    const prev = cfg();
+    if(prev && prev.repo!==repo) Object.keys(Sync.apps).forEach(id=>localStorage.removeItem("sync.st."+id)); // new repo: start fresh
+    localStorage.setItem("sync.cfg", JSON.stringify({repo, token}));
+    msg("✓ Connected to "+repo+". Now open each app once to sync it.", "ok");
+    renderStatus();
+  }catch(err){ msg(navigator.onLine ? err.message : "You're offline. Connect and try again.", "bad"); }
+  $("#go").disabled = false;
+};
+let arm = false;
+$("#off").onclick = () => {
+  if(!arm){ arm = true; $("#off").textContent = "Tap again to turn off"; setTimeout(()=>{ arm=false; $("#off").textContent="Turn off sync on this device"; }, 3000); return; }
+  localStorage.removeItem("sync.cfg"); $("#tok").value = ""; msg("Sync is off on this device. Your data stays here and in the repo.");
+  renderStatus();
+};
+</script>
+</body>
+</html>

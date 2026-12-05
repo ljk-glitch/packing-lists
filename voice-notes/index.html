@@ -133,6 +133,7 @@ audio{width:100%;margin:8px 0}
 .danger{color:var(--acc)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 </style>
+<script src="../sync.js" data-app="race-notes"></script>
 </head>
 <body>
 <div class="wrap">
@@ -328,8 +329,13 @@ async function tx(store, mode, fn){
 }
 const all  = s => tx(s,"readonly", st=>st.getAll());
 const get  = (s,id) => tx(s,"readonly", st=>st.get(id));
-const put  = (s,v) => tx(s,"readwrite", st=>st.put(v));
-const del  = (s,id) => tx(s,"readwrite", st=>st.delete(id));
+const put  = (s,v) => tx(s,"readwrite", st=>st.put(v)).then(r=>{ window.Sync?.idbChanged(s, v.id); return r; });
+const del  = (s,id) => tx(s,"readwrite", st=>st.delete(id)).then(r=>{ window.Sync?.idbChanged(s, id); return r; });
+/* cloud sync (../sync.js): text data only, audio recordings stay on this device */
+window.Sync?.adapter({
+  export: async () => ({ races: await all("races"), notes: await all("notes"), lessons: await all("lessons") }),
+  import: async d => { for(const s of ["races","notes","lessons"]) await tx(s,"readwrite", st=>{ st.clear(); for(const v of d[s]||[]) st.put(v); }); }
+});
 
 /* ---------- state ---------- */
 const S = { races:[], notes:[], lessons:[], phase: ls.get("phase","before"), raceId: ls.get("race",""), view:"record", filter:"all", briefCat:"all" };
