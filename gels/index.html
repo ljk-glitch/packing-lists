@@ -174,7 +174,8 @@ nav button[aria-current="true"]{color:var(--acc)}
         <div class="seg" id="waterMode"><button data-m="fill">Top up</button><button data-m="fixed">Fixed</button></div>
       </div>
     </div>
-    <div id="fixedWaterRow" style="margin-top:12px;display:none"><label class="f">Water each</label><div class="step" data-k="waterG" data-step="5" data-min="0" data-u="g"></div></div>
+    <div id="fixedWaterRow" style="margin-top:12px;display:none"><label class="f">Water each</label><div class="step" data-k="waterG" data-step="5" data-min="0" data-u="ml"></div></div>
+    <div style="margin-top:12px"><label class="f">Carbs left in the <span class="cn">flask</span></label><div class="step" data-k="residue" data-step="1" data-min="0" data-u="g"></div></div>
   </div>
 
   <h2>Carbs</h2>
@@ -267,8 +268,8 @@ nav button[aria-current="true"]{color:var(--acc)}
    carbs: g per 100 g. glu/fru: share of those carbs that count as glucose / fructose.
    na: mg sodium per 100 g. caf: mg caffeine per 100 g. vol: ml of solution volume per g dissolved (for "top up" water estimate). */
 const DEFAULT_ING = [
-  {id:"malto",   name:"Maltodextrin",            carbs:95,  glu:1,    fru:0,    na:0,     caf:0,      vol:0.62},
-  {id:"sucrose", name:"Sugar (sucrose)",   carbs:100, glu:0.5,  fru:0.5,  na:0,     caf:0,      vol:0.63},
+  {id:"malto",   name:"Maltodextrin",            carbs:100,  glu:1,    fru:0,    na:0,     caf:0,      vol:0.62},
+  {id:"sucrose", name:"Sugar (sucrose)",   carbs:100, glu:0.5,  fru:0.5,  na:0,     caf:0,      vol:0.615},
   {id:"fructose",name:"Fructose",                carbs:100, glu:0,    fru:1,    na:0,     caf:0,      vol:0.62},
   {id:"dextrose",name:"Dextrose (glucose)",      carbs:91,  glu:1,    fru:0,    na:0,     caf:0,      vol:0.62},
   {id:"cyclic",  name:"Cyclic dextrin",          carbs:95,  glu:1,    fru:0,    na:0,     caf:0,      vol:0.62},
@@ -280,13 +281,13 @@ const DEFAULT_ING = [
   {id:"caffeine",name:"Caffeine powder",         carbs:0,   glu:0,    fru:0,    na:0,     caf:100000, vol:0}
 ];
 const DEFAULT_RECIPE = {
-  id:"gel250", name:"Gel flask 250 ml", count:1, container:"Flask", volume:250, waterMode:"fill", waterG:120,
-  carbs:200, carbMode:"ratio", ratio:0.8, p1:8, p2:1, src1:"sucrose", src2:"malto",
-  extras:[{ing:"salt", g:2.5},{ing:"xanthan", g:1.25}], notes:""
+  id:"gel250", name:"Gel flask 250 ml", count:1, container:"Flask", volume:250, waterMode:"fixed", waterG:130, residue:10,
+  carbs:200, carbMode:"parts", ratio:0.8, p1:177, p2:23, src1:"sucrose", src2:"malto",
+  extras:[{ing:"salt", g:2.5},{ing:"xanthan", g:1.25}], notes:"About 10 g stays in the flask."
 };
 const DEFAULT_RECIPES = [
   DEFAULT_RECIPE,
-  Object.assign({}, DEFAULT_RECIPE, {id:"gel150", name:"Gel flask 150 ml", volume:150, carbs:120, extras:[{ing:"salt", g:1.5},{ing:"xanthan", g:0.75}]}),
+  Object.assign({}, DEFAULT_RECIPE, {id:"gel150", name:"Gel flask 150 ml", volume:150, carbs:120, p1:106, p2:14, waterG:78, residue:0, extras:[{ing:"salt", g:1.5},{ing:"xanthan", g:0.75}], notes:"250 ml recipe scaled by 0.6. Salt 1.5 g is scaled, not confirmed."}),
   Object.assign({}, DEFAULT_RECIPE, {id:"drink500", name:"Drink mix 500 ml", volume:500, carbs:90, carbMode:"parts", p1:8, p2:1, extras:[{ing:"salt", g:0}], notes:"8 parts sugar : 1 part malto. Set your salt amount."})
 ];
 const DEFAULT_RACES = [{
@@ -312,6 +313,16 @@ const S = {
   races: store.get("races", clone(DEFAULT_RACES)),
   race: store.get("race", "puglia")
 };
+/* one-time update of the gel flask defaults (Loris's detailed recipe, Dec 2026) */
+if (store.get("seed", 1) < 2){
+  for (const id of ["malto","sucrose"]){ const k = S.ing.findIndex(x => x.id===id); if (k>=0) S.ing[k] = clone(DEFAULT_ING.find(x => x.id===id)); }
+  for (const d of DEFAULT_RECIPES.filter(r => r.id.startsWith("gel"))){
+    const k = S.recipes.findIndex(x => x.id===d.id); if (k>=0) S.recipes[k] = clone(d); else S.recipes.push(clone(d));
+    if (S.cur.id===d.id) S.cur = clone(d);
+  }
+  store.set("seed", 2);
+  try{ localStorage.setItem("gel.ing", JSON.stringify(S.ing)); localStorage.setItem("gel.recipes", JSON.stringify(S.recipes)); localStorage.setItem("gel.cur", JSON.stringify(S.cur)); }catch(e){}
+}
 const save = () => { store.set("ing",S.ing); store.set("recipes",S.recipes); store.set("cur",S.cur); store.set("races",S.races); store.set("race",S.race); };
 const ingById = id => S.ing.find(i => i.id===id);
 
@@ -403,7 +414,7 @@ function renderMix(){
     <div class="stat"><b>${fmt(c.kcal)}</b><span>kcal${per}</span></div>`;
   const head = n>1 ? `<tr><th></th><th>each</th><th>× ${n}</th></tr>` : `<tr><th></th><th></th><th>${esc(r.container||"")}</th></tr>`;
   const rows = c.items.map(it => `<tr><td>${esc(it.ing.name)}</td><td>${n>1?fmtG(it.g)+" g":""}</td><td class="big">${fmtG(it.g*n)} g</td></tr>`).join("");
-  const wTxt = r.waterMode==="fill" ? `Water, top up to ${fmt(r.volume*n)} ml` : "Water";
+  const wTxt = r.waterMode==="fill" ? `Water, top up to ${fmt(r.volume*n)} ml` : "Water (ml)";
   const water = `<tr class="water"><td>${wTxt}</td><td>${n>1?"≈"+fmtG(c.water)+" g":""}</td><td class="big">${r.waterMode==="fill"?"≈":""}${fmtG(c.water*n)} g</td></tr>`;
   const tot = c.glu + c.fru || 1;
   $("#mixTable").innerHTML = head + rows + water;
@@ -412,6 +423,10 @@ function renderMix(){
     <div class="ratio"><i style="width:${c.glu/tot*100}%;background:var(--glu)"></i><i style="width:${c.fru/tot*100}%;background:var(--fru)"></i></div>
     <div class="legend"><span>Glucose <b>${fmt(c.glu)} g</b></span><span>1 : <b>${fmt(ratioActual,2)}</b></span><span>Fructose <b>${fmt(c.fru)} g</b></span></div>
     <div style="margin-top:10px">
+      <div class="kv"><span>Makes about${per}</span><b>${fmt(c.vol)} ml</b></div>
+      ${num(r.residue)?`<div class="kv"><span>Usable carbs (≈${fmt(num(r.residue))} g left in ${esc(cn)})</span><b>≈${fmt(c.carbs-num(r.residue))} g</b></div>`:""}
+      <div class="kv"><span>Fructose : glucose</span><b>${fmt(c.glu?c.fru/c.glu:0,2)} : 1</b></div>
+      <div class="kv"><span>Sodium${per}</span><b>${fmt(c.na)} mg (${fmt(c.na/23)} mmol)</b></div>
       <div class="kv"><span>Carbs per 100 ml</span><b>${fmt(c.perMl*100)} g</b></div>
       ${c.caf?`<div class="kv"><span>Caffeine${per}</span><b>${fmt(c.caf)} mg</b></div>`:""}
       <div class="kv"><span>Total weight${per}</span><b>${fmt(c.mass)} g</b></div>
