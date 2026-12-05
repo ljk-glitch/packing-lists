@@ -162,6 +162,7 @@ const PLAN={asplanned:"As planned",safer:"Changed to safer",turned:"Turned back"
 const GUT={"1":"Relaxed","2":"Fine","3":"Unsure","4":"Uneasy","5":"Scared"};
 const VOICED={yes:"Yes",no:"No, kept quiet",nothing:"Had none"};
 const REASONS={felt:"Felt fine",tests:"Snow tests were good",nosigns:"No signs of instability",bulletin:"Bulletin was favourable",terrain:"Low-consequence terrain",spacing:"Good spacing / one at a time",stable:"Stable weather",known:"Knew current conditions",group:"Group agreed"};
+const TURN={signs:"Signs of instability",tests:"Poor snow test results",wind:"Wind loading",warming:"Warming / wet snow",worse:"Worse than expected",vis:"Poor visibility",time:"Time / turnaround time",tired:"Fatigue",uneasy:"Someone in the group uneasy",gut:"Gut feeling",terrain:"Terrain too exposed",bulletin:"Bulletin / core zone"};
 const HUMAN={familiar:"Familiar terrain",acceptance:"Wanted to impress",commit:"Committed to the plan",expert:"Trusted the leader",tracks:"Tracks / powder fever",social:"Other groups there",time:"Time pressure",tired:"Fatigue"};
 const OUTCOME={none:"Nothing happened",minor:"Small sign / slough",close:"Close call",caught:"Caught / involved"};
 const HINDSIGHT={yes:"Yes",mostly:"Mostly",no:"No"};
@@ -258,7 +259,7 @@ function backupNudge(){
 /* ---------- form ---------- */
 let F={}; // working copy
 function blank(){return{id:null,date:today(),name:"",region:"",group:"",partners:"",danger:null,dangerSub:"",problems:[],coreAspects:[],coreElev:"",
-  wind:"",vis:"",temp:"",newsnow:"",signs:[],aspects:[],maxElev:"",steep:"",traps:[],plan:"",keyDecision:"",gut:"",voiced:"",human:[],reasons:[],outcome:"",story:"",hindsight:"",lesson:""}}
+  wind:"",vis:"",temp:"",newsnow:"",signs:[],aspects:[],maxElev:"",steep:"",traps:[],plan:"",keyDecision:"",gut:"",voiced:"",human:[],reasons:[],turnReasons:[],outcome:"",story:"",hindsight:"",lesson:""}}
 function chips(key,opts,multi,extraCls=""){
   return `<div class="chips" data-key="${key}" data-multi="${multi?1:0}">`+Object.entries(opts).map(([v,l])=>{
     const on=multi?arr(F[key]).includes(v):String(F[key])===v;
@@ -320,7 +321,8 @@ function viewForm(id){
     fld("Key decision point",`<textarea name="keyDecision" placeholder="Where did you stop and decide? What tipped it?">${esc(F.keyDecision)}</textarea>`)+
     fld("How did it feel in the moment?",chips("gut",GUT,false))+
     fld("Did you voice concerns?",chips("voiced",VOICED,false))+
-    fld("Why did you go on?",`<div class="small muted" style="margin:-2px 0 8px">Your assessment</div>${chips("reasons",REASONS,true)}<div class="small muted" style="margin:14px 0 8px">Pressures and traps <span style="opacity:.8">(be honest)</span></div>${chips("human",HUMAN,true)}`))}
+    `<div id="fTurn">`+fld("Why did you turn back or change plan?",chips("turnReasons",TURN,true))+`</div>`+
+    `<div id="fGoOn">`+fld("Why did you go on?",`<div class="small muted" style="margin:-2px 0 8px">Your assessment</div>${chips("reasons",REASONS,true)}<div class="small muted" style="margin:14px 0 8px">Pressures and traps <span style="opacity:.8">(be honest)</span></div>${chips("human",HUMAN,true)}`)+`</div>`)}
   ${sec(7,"Outcome & lessons",
     fld("What happened",chips("outcome",OUTCOME,false))+
     fld("Would you decide the same again?",chips("hindsight",HINDSIGHT,false))+
@@ -332,6 +334,10 @@ function viewForm(id){
     <button type="submit" class="btn primary grow">Save debrief</button>
   </div>
   </form>`;
+}
+function syncPlan(){
+  const p=F.plan, turned=p==="turned"||p==="safer", went=p==="asplanned"||p==="bigger";
+  $("#fTurn").classList.toggle("hidden",went); $("#fGoOn").classList.toggle("hidden",turned);
 }
 function persistDraft(){ if(!F.id) ls.set(DRAFT,F); }
 function bindForm(){
@@ -355,12 +361,14 @@ function bindForm(){
         box.querySelectorAll(".chip").forEach(c=>{const on=String(F[k])===c.dataset.v;c.classList.toggle("on",on);
           if(k==="danger") c.style.background=on?DANGER[c.dataset.v].c:""});
       }
+      if(k==="plan") syncPlan();
       persistDraft();return;
     }
     const wedge=e.target.closest(".rose path");
     if(wedge){const k=wedge.closest("svg").dataset.rose,v=wedge.dataset.v;let cur=arr(F[k]);
       F[k]=cur.includes(v)?cur.filter(x=>x!==v):[...cur,v];redrawRose(k);persistDraft();}
   });
+  syncPlan();
   const clr=$("#clearDraft");
   if(clr) clr.onclick=()=>{ls.del(DRAFT);go("form",null);toast("Cleared")};
   f.addEventListener("submit",e=>{
@@ -389,7 +397,7 @@ function viewDetail(id){
     ["Wind",L(WIND,t.wind)],["Visibility",L(VIS,t.vis)],["Temperature",L(TEMP,t.temp)],["New snow",L(NEWSNOW,t.newsnow)],
     ["Signs",M(SIGNS,t.signs)],
     ["Aspects",arr(t.aspects).join(" ")],["Highest",t.maxElev?t.maxElev+" m":""],["Steepest",L(STEEP,t.steep)],["Traps",M(TRAPS,t.traps)],
-    ["Plan",L(PLAN,t.plan)],["Felt",L(GUT,t.gut)],["Voiced",L(VOICED,t.voiced)],["Reasons",M(REASONS,t.reasons)],["Pulled by",M(HUMAN,t.human)],
+    ["Plan",L(PLAN,t.plan)],["Felt",L(GUT,t.gut)],["Voiced",L(VOICED,t.voiced)],["Turned because",M(TURN,t.turnReasons)],["Reasons",M(REASONS,t.reasons)],["Pulled by",M(HUMAN,t.human)],
     ["Outcome",L(OUTCOME,t.outcome)],["Same again?",L(HINDSIGHT,t.hindsight)]
   ].filter(r=>r[1]);
   const core=inCore(t);
@@ -478,6 +486,13 @@ function analyse(T){
   const hs=T.filter(t=>t.hindsight);
   if(hs.length>=4){const no=hs.filter(t=>t.hindsight==="no").length;
     out.push({tone:no?"info":"good",k:`${pct(hs.length-no,hs.length)}%`,t:`You'd make the same call again on ${hs.length-no} of ${hs.length} tours.`});}
+
+  // 9b. Turnaround reasons
+  const tf={};T.forEach(t=>arr(t.turnReasons).forEach(r=>tf[r]=(tf[r]||0)+1));
+  const ttop=Object.entries(tf).sort((a,b)=>b[1]-a[1]);
+  if(ttop.length&&ttop[0][1]>=2) out.push({tone:"good",k:`${ttop[0][1]}×`,t:`What most often turns you around: “${TURN[ttop[0][0]]}”${ttop[1]&&ttop[1][1]>=2?`, then “${TURN[ttop[1][0]]}”`:""}.`});
+  const soft=T.filter(t=>arr(t.turnReasons).some(r=>r==="gut"||r==="uneasy"));
+  if(soft.length>=2) out.push({tone:"good",k:`${soft.length}`,t:`You turned around on a gut feeling or because someone was uneasy ${soft.length} times.`,d:"Listening to that without needing hard proof is a strong habit."});
 
   // 10. Turnarounds
   const turned=T.filter(t=>t.plan==="turned"||t.plan==="safer").length;
