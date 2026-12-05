@@ -56,17 +56,24 @@ a.app img{width:56px;height:56px;border-radius:14px;flex:none}
       <div class="txt"><div class="name">Tour debrief</div><div class="desc">Avalanche decisions after every ski tour.</div><div class="state"></div></div>
       <span class="chev">›</span>
     </a>
+    <a class="app" href="../sync/" id="syncRow">
+      <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232f6fb0'/%3E%3Cpath d='M20 44h25a9 9 0 0 0 1-18 13 13 0 0 0-25 3 8 8 0 0 0-1 15z' fill='%23fff'/%3E%3C/svg%3E" alt="">
+      <div class="txt"><div class="name">Cloud sync</div><div class="desc">Saves all app data to your private GitHub repo.</div><div class="state" id="syncState"></div></div>
+      <span class="chev">›</span>
+    </a>
   </div>
-  <p class="foot">Each app keeps its own data on this iPhone. Back up from inside each app now and then, Safari can clear data from sites you haven't opened for a few weeks.</p>
+  <p class="foot">Each app keeps its data on this iPhone. With cloud sync on, it's also saved to GitHub and comes back by itself if Safari ever clears this site. Without it, back up from inside each app now and then.</p>
 </main>
 <script>
 // Each app has its own service worker. Registering them all here means one visit
 // to this page with signal makes every app available offline.
 const APPS = [["../sw.js","../"],["../gels/sw.js","../gels/"],["../voice-notes/sw.js","../voice-notes/"],["../debrief/sw.js","../debrief/"]];
+(function(){ let c=null; try{ c=JSON.parse(localStorage.getItem("sync.cfg")); }catch(e){}
+  const s=document.getElementById("syncState"); s.textContent = c&&c.token ? "✓ On" : "Off, tap to set up"; s.classList.toggle("ok", !!(c&&c.token)); })();
 async function markReady(){
   if(!("caches" in window)) return;
   const keys = await caches.keys().catch(()=>[]);
-  document.querySelectorAll("a.app").forEach(a=>{
+  document.querySelectorAll("a.app[data-cache]").forEach(a=>{
     const s = a.querySelector(".state");
     const ok = keys.some(k=>k.startsWith(a.dataset.cache));
     s.textContent = ok ? "✓ Ready offline" : (navigator.onLine ? "Getting ready for offline…" : "Open once with signal to use offline");
