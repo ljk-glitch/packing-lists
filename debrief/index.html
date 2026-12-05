@@ -218,7 +218,7 @@ function render(){
 function badge(t){const d=DANGER[t.danger];return d?`<div class="badge" style="background:${d.c}">${t.danger}${t.dangerSub==="+"?"+":t.dangerSub==="-"?"−":""}</div>`:`<div class="badge na">?</div>`}
 function viewTours(){
   const list=[...tours].sort((a,b)=>(b.date||"").localeCompare(a.date||"")||(b.created||0)-(a.created||0));
-  let h=`<div class="top"><div><h1>Tour debrief</h1><div class="sub">${tours.length?`${tours.length} tour${tours.length>1?"s":""} logged`:"Reflect after every tour"}</div></div></div>`;
+  let h=`<a class="hub-link" href="../apps/" style="display:inline-block;padding:0 0 8px;font-size:14px;font-weight:600;color:inherit;opacity:.6;text-decoration:none">‹ All apps</a><div class="top"><div><h1>Tour debrief</h1><div class="sub">${tours.length?`${tours.length} tour${tours.length>1?"s":""} logged`:"Reflect after every tour"}</div></div></div>`;
   const backup=backupNudge(); if(backup) h+=backup;
   if(!list.length){
     return h+`<div class="empty card"><svg viewBox="0 0 64 64"><path d="M6 52 L26 16 L35 30 L41 22 L58 52 Z" fill="var(--surface2)" stroke="var(--line)" stroke-width="2"/><path d="M26 16 L31 25 L27 23 L23 28 Z" fill="var(--warn)"/></svg>
