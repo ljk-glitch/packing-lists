@@ -440,7 +440,7 @@ function vHome(){
   if(cur && !soon.includes(cur)){ const p=prog(cur);
     if(p.done>0) topH+=`<button class="cont" data-a="list" data-id="${cur.id}"><div style="flex:1"><div class="small muted">Continue packing</div><b>${esc(cur.name)}</b></div><b style="color:var(--orgInk)">${p.done}/${p.mine.length}</b></button>`; }
   return `<div class="wrap">
-  <div class="hero"><h1>Packing lists</h1><p>Pick an activity, choose add-ons, tick it off.</p></div>
+  <div class="hero"><a class="hub-link" href="apps/" style="display:inline-block;padding:0 0 10px;font-size:14px;font-weight:600;color:inherit;opacity:.6;text-decoration:none">‹ All apps</a><h1>Packing lists</h1><p>Pick an activity, choose add-ons, tick it off.</p></div>
   ${topH}
   <div class="acts">${DATA.activities.map((a,i)=>{
     const adds=a.modules.filter(m=>!m.base).length; const n=a.modules.reduce((s,m)=>s+m.items.length,0); const dt=tripDate(a);

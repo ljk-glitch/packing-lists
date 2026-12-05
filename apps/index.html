@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f1ea" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14161a" media="(prefers-color-scheme: dark)">
+<title>My apps</title>
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<style>
+:root{--bg:#f4f1ea;--card:#fffdf8;--ink:#1b1d21;--mute:#6b6f76;--line:#e2ddd2;--ok:#2f8a4e}
+@media (prefers-color-scheme:dark){:root{--bg:#14161a;--card:#1d2026;--ink:#eceae4;--mute:#9aa0a8;--line:#2c3038;--ok:#5cc685}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:560px;margin:0 auto;padding:calc(28px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+h1{font-size:34px;line-height:1.1;margin:0 0 4px;letter-spacing:-.02em}
+.sub{color:var(--mute);margin:0 0 22px;font-size:15px}
+.list{display:grid;gap:12px}
+a.app{display:flex;align-items:center;gap:14px;padding:14px;background:var(--card);border:1px solid var(--line);border-radius:18px;color:inherit;text-decoration:none;min-height:84px}
+a.app:active{transform:scale(.985)}
+a.app img{width:56px;height:56px;border-radius:14px;flex:none}
+.txt{flex:1;min-width:0}
+.name{font-weight:650;font-size:18px}
+.desc{color:var(--mute);font-size:14px;line-height:1.35}
+.chev{color:var(--mute);font-size:26px;line-height:1}
+.state{font-size:12px;color:var(--mute);margin-top:3px}
+.state.ok{color:var(--ok)}
+.foot{color:var(--mute);font-size:13px;margin-top:22px;line-height:1.5}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>My apps</h1>
+  <p class="sub">Bookmark this page. Everything works offline once opened here with signal.</p>
+  <div class="list">
+    <a class="app" href="../" data-cache="packing-">
+      <img src="../icon-192.png" alt="">
+      <div class="txt"><div class="name">Packing lists</div><div class="desc">Pick an activity and add-ons, tick off one list.</div><div class="state"></div></div>
+      <span class="chev">›</span>
+    </a>
+    <a class="app" href="../gels/" data-cache="gel-lab-">
+      <img src="../gels/icon-192.png" alt="">
+      <div class="txt"><div class="name">Gel Lab</div><div class="desc">Gel and drink mix calculator, race fueling plan.</div><div class="state"></div></div>
+      <span class="chev">›</span>
+    </a>
+    <a class="app" href="../voice-notes/" data-cache="race-notes-">
+      <img src="../voice-notes/icon-192.png" alt="">
+      <div class="txt"><div class="name">Race Notes</div><div class="desc">Voice journal, lessons and pre-race briefing.</div><div class="state"></div></div>
+      <span class="chev">›</span>
+    </a>
+    <a class="app" href="../debrief/" data-cache="debrief-">
+      <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f1620'/%3E%3Cpath d='M8 50 L26 18 L34 30 L40 22 L56 50 Z' fill='%23e8eef5'/%3E%3Cpath d='M26 18 L31 27 L27 25 L23 30 Z' fill='%23f2a33a'/%3E%3C/svg%3E" alt="">
+      <div class="txt"><div class="name">Tour debrief</div><div class="desc">Avalanche decisions after every ski tour.</div><div class="state"></div></div>
+      <span class="chev">›</span>
+    </a>
+  </div>
+  <p class="foot">Each app keeps its own data on this iPhone. Back up from inside each app now and then, Safari can clear data from sites you haven't opened for a few weeks.</p>
+</main>
+<script>
+// Each app has its own service worker. Registering them all here means one visit
+// to this page with signal makes every app available offline.
+const APPS = [["../sw.js","../"],["../gels/sw.js","../gels/"],["../voice-notes/sw.js","../voice-notes/"],["../debrief/sw.js","../debrief/"]];
+async function markReady(){
+  if(!("caches" in window)) return;
+  const keys = await caches.keys().catch(()=>[]);
+  document.querySelectorAll("a.app").forEach(a=>{
+    const s = a.querySelector(".state");
+    const ok = keys.some(k=>k.startsWith(a.dataset.cache));
+    s.textContent = ok ? "✓ Ready offline" : (navigator.onLine ? "Getting ready for offline…" : "Open once with signal to use offline");
+    s.classList.toggle("ok", ok);
+  });
+}
+if("serviceWorker" in navigator && location.protocol==="https:"){
+  navigator.serviceWorker.register("sw.js").catch(()=>{});
+  Promise.all(APPS.map(([u,s])=>navigator.serviceWorker.register(u,{scope:s}).then(r=>new Promise(res=>{
+    const w = r.installing || r.waiting; if(!w) return res();
+    w.addEventListener("statechange",()=>{ if(w.state==="activated"||w.state==="redundant") res(); });
+    setTimeout(res, 8000);
+  })).catch(()=>{}))).then(markReady);
+}
+markReady();
+</script>
+</body>
+</html>
