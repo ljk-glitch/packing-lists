@@ -1,0 +1,273 @@
+<?php
+/**
+ * Shortcodes: [tourbook_tours], [tourbook_stats], [tourbook_peaks], [tourbook_highlights].
+ * Use them in a Shortcode block on any page.
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+add_shortcode( 'tourbook_tours', 'tourbook_sc_tours' );
+add_shortcode( 'tourbook_stats', 'tourbook_sc_stats' );
+add_shortcode( 'tourbook_peaks', 'tourbook_sc_peaks' );
+add_shortcode( 'tourbook_highlights', 'tourbook_sc_highlights' );
+
+function tourbook_sc_tours( $atts ) {
+	$a     = shortcode_atts(
+		array(
+			'activity' => '',
+			'year'     => '',
+			'limit'    => -1,
+			'filters'  => 'yes',
+		),
+		$atts,
+		'tourbook_tours'
+	);
+	tourbook_enqueue();
+	$tours = tourbook_tours(
+		array(
+			'activity' => sanitize_text_field( $a['activity'] ),
+			'year'     => tourbook_year_arg( $a['year'] ),
+			'limit'    => (int) $a['limit'],
+		)
+	);
+	if ( ! $tours ) {
+		return '<p class="tb-empty">' . esc_html__( 'No tours published yet.', 'tourbook' ) . '</p>';
+	}
+	$h = '<div class="tb-tours">';
+	if ( 'no' !== $a['filters'] && count( $tours ) > 1 ) {
+		$acts  = array_values( array_unique( array_column( $tours, 'activity' ) ) );
+		$years = array_values( array_unique( array_map( function ( $t ) { return substr( $t['date'], 0, 4 ); }, $tours ) ) );
+		$h    .= '<div class="tb-filters" role="group" aria-label="' . esc_attr__( 'Filter tours', 'tourbook' ) . '">';
+		if ( count( $acts ) > 1 ) {
+			$h .= '<button type="button" class="tb-pill is-on" data-f="activity" data-v="" aria-pressed="true">' . esc_html__( 'All', 'tourbook' ) . '</button>';
+			foreach ( array_keys( tourbook_activities() ) as $k ) {
+				if ( in_array( $k, $acts, true ) ) {
+					$h .= '<button type="button" class="tb-pill" data-f="activity" data-v="' . esc_attr( $k ) . '" aria-pressed="false">' . esc_html( tourbook_activity_plural( $k ) ) . '</button>';
+				}
+			}
+		}
+		if ( count( $years ) > 1 ) {
+			$h .= '<select class="tb-pill tb-year" data-f="year" aria-label="' . esc_attr__( 'Year', 'tourbook' ) . '"><option value="">' . esc_html__( 'All years', 'tourbook' ) . '</option>';
+			foreach ( $years as $y ) {
+				$h .= '<option value="' . esc_attr( $y ) . '">' . esc_html( $y ) . '</option>';
+			}
+			$h .= '</select>';
+		}
+		$h .= '</div>';
+	}
+	$h .= '<div class="tb-grid">';
+	foreach ( $tours as $t ) {
+		$h .= tourbook_card( $t );
+	}
+	$h .= '</div><p class="tb-empty" hidden>' . esc_html__( 'No tours match this filter.', 'tourbook' ) . '</p></div>';
+	return $h;
+}
+
+/** Totals for a list of tours. */
+function tourbook_totals( $tours ) {
+	$vert   = 0;
+	$km     = 0;
+	$high   = 0;
+	$summit = array();
+	foreach ( $tours as $t ) {
+		$vert += $t['vert'];
+		$km   += $t['distance'];
+		if ( ! $t['turned'] ) {
+			$high = max( $high, $t['high'] );
+			foreach ( $t['peaks'] as $p ) {
+				$summit[ $p->term_id ] = 1;
+			}
+		}
+	}
+	return array(
+		'tours'   => count( $tours ),
+		'vert'    => $vert,
+		'km'      => $km,
+		'high'    => $high,
+		'summits' => count( $summit ),
+	);
+}
+
+function tourbook_sc_stats( $atts ) {
+	$a = shortcode_atts( array( 'year' => '' ), $atts, 'tourbook_stats' );
+	tourbook_enqueue();
+	$s = tourbook_totals( tourbook_tours( array( 'year' => tourbook_year_arg( $a['year'] ) ) ) );
+	if ( ! $s['tours'] ) {
+		return '';
+	}
+	$stats = array(
+		array( tourbook_num( $s['tours'] ), _n( 'tour', 'tours', $s['tours'], 'tourbook' ) ),
+		array( tourbook_num( $s['vert'] ) . ' m', __( 'vertical', 'tourbook' ) ),
+		array( tourbook_num( $s['summits'] ), _n( 'summit', 'summits', $s['summits'], 'tourbook' ) ),
+	);
+	if ( $s['high'] ) {
+		$stats[] = array( tourbook_num( $s['high'] ) . ' m', __( 'highest', 'tourbook' ) );
+	} else {
+		$stats[] = array( tourbook_km( $s['km'] ) . ' km', __( 'distance', 'tourbook' ) );
+	}
+	return tourbook_stat_strip( $stats );
+}
+
+/** Peak register rows. */
+function tourbook_peak_rows() {
+	$terms = get_terms(
+		array(
+			'taxonomy'   => 'tour_peak',
+			'hide_empty' => false,
+		)
+	);
+	if ( is_wp_error( $terms ) ) {
+		return array();
+	}
+	$by = array();
+	foreach ( tourbook_tours() as $t ) {
+		foreach ( $t['peaks'] as $p ) {
+			$by[ $p->term_id ][] = $t;
+		}
+	}
+	$rows = array();
+	foreach ( $terms as $term ) {
+		$tours  = isset( $by[ $term->term_id ] ) ? $by[ $term->term_id ] : array();
+		$up     = array_values( array_filter( $tours, function ( $t ) { return ! $t['turned']; } ) );
+		$extra  = (int) get_term_meta( $term->term_id, '_tb_extra', true );
+		$count  = count( $up ) + $extra;
+		if ( ! $count ) {
+			continue;
+		}
+		$height = (int) get_term_meta( $term->term_id, '_tb_height', true );
+		if ( ! $height ) {
+			foreach ( $up as $t ) {
+				$height = max( $height, $t['high'] );
+			}
+		}
+		$region = get_term_meta( $term->term_id, '_tb_region', true );
+		if ( ! $region && $up ) {
+			$region = $up[0]['region'];
+		}
+		$last   = $up ? $up[0]['date'] : (string) get_term_meta( $term->term_id, '_tb_last', true );
+		$rows[] = array(
+			'name'   => $term->name,
+			'height' => $height,
+			'region' => $region,
+			'count'  => $count,
+			'last'   => $last,
+			'url'    => $up ? $up[0]['url'] : '',
+		);
+	}
+	usort(
+		$rows,
+		function ( $a, $b ) {
+			return $b['height'] - $a['height'];
+		}
+	);
+	return $rows;
+}
+
+function tourbook_sc_peaks() {
+	tourbook_enqueue();
+	$rows = tourbook_peak_rows();
+	if ( ! $rows ) {
+		return '<p class="tb-empty">' . esc_html__( 'No summits in the register yet.', 'tourbook' ) . '</p>';
+	}
+	$sum = array_sum( array_column( $rows, 'count' ) );
+	$h   = '<div class="tb-peaks"><p class="tb-lead">' . esc_html(
+		sprintf(
+			/* translators: 1: number of peaks, 2: number of ascents */
+			__( '%1$s summits, %2$s ascents. Linked names have a tour report.', 'tourbook' ),
+			tourbook_num( count( $rows ) ),
+			tourbook_num( $sum )
+		)
+	) . '</p>';
+	$h  .= '<div class="tb-filters"><label>' . esc_html__( 'Sort', 'tourbook' ) . ' <select class="tb-pill tb-sort"><option value="height">' . esc_html__( 'Highest first', 'tourbook' ) . '</option><option value="last">' . esc_html__( 'Most recent', 'tourbook' ) . '</option><option value="count">' . esc_html__( 'Most ascents', 'tourbook' ) . '</option><option value="name">' . esc_html__( 'A–Z', 'tourbook' ) . '</option></select></label></div>';
+	$h  .= '<table class="tb-table"><thead><tr><th>' . esc_html__( 'Peak', 'tourbook' ) . '</th><th class="tb-n">' . esc_html__( 'Height', 'tourbook' ) . '</th><th class="tb-hide-s">' . esc_html__( 'Region', 'tourbook' ) . '</th><th class="tb-n">' . esc_html__( 'Ascents', 'tourbook' ) . '</th><th class="tb-n">' . esc_html__( 'Last', 'tourbook' ) . '</th></tr></thead><tbody>';
+	foreach ( $rows as $r ) {
+		$name = $r['url'] ? '<a href="' . esc_url( $r['url'] ) . '">' . esc_html( $r['name'] ) . '</a>' : esc_html( $r['name'] );
+		$h   .= '<tr data-height="' . esc_attr( $r['height'] ) . '" data-last="' . esc_attr( $r['last'] ) . '" data-count="' . esc_attr( $r['count'] ) . '" data-name="' . esc_attr( remove_accents( strtolower( $r['name'] ) ) ) . '">';
+		$h   .= '<td>' . $name . '</td><td class="tb-n">' . ( $r['height'] ? esc_html( tourbook_num( $r['height'] ) ) . ' m' : '–' ) . '</td><td class="tb-hide-s">' . esc_html( $r['region'] ) . '</td><td class="tb-n">' . esc_html( $r['count'] ) . '</td><td class="tb-n">' . ( $r['last'] ? esc_html( wp_date( 'M Y', strtotime( $r['last'] . ' 12:00' ) ) ) : '–' ) . '</td></tr>';
+	}
+	return $h . '</tbody></table></div>';
+}
+
+function tourbook_sc_highlights( $atts ) {
+	$a     = shortcode_atts( array( 'year' => 'current' ), $atts, 'tourbook_highlights' );
+	$year  = tourbook_year_arg( $a['year'] );
+	$tours = tourbook_tours( array( 'year' => $year ) );
+	if ( ! $tours && $year && 'current' === $a['year'] ) {
+		// Early in the year: fall back to last year.
+		$year  = (string) ( (int) $year - 1 );
+		$tours = tourbook_tours( array( 'year' => $year ) );
+	}
+	tourbook_enqueue();
+	if ( ! $tours ) {
+		return '<p class="tb-empty">' . esc_html__( 'No tours published yet.', 'tourbook' ) . '</p>';
+	}
+	$s     = tourbook_totals( $tours );
+	$count = array();
+	foreach ( $tours as $t ) {
+		$count[ $t['activity'] ] = isset( $count[ $t['activity'] ] ) ? $count[ $t['activity'] ] + 1 : 1;
+	}
+	$parts = array();
+	foreach ( $count as $k => $n ) {
+		$parts[] = $n . ' ' . ( 1 === $n ? tourbook_activities()[ $k ] : tourbook_activity_plural( $k ) );
+	}
+	$h  = '<div class="tb-hl">';
+	$h .= '<h2 class="tb-h">' . esc_html( $year ? sprintf( /* translators: year */ __( 'Season %s', 'tourbook' ), $year ) : __( 'All seasons', 'tourbook' ) ) . '</h2>';
+	$h .= '<p class="tb-lead">' . esc_html( strtolower( implode( ', ', $parts ) ) ) . ' · ' . esc_html( tourbook_num( $s['vert'] ) ) . ' m ' . esc_html__( 'climbed', 'tourbook' ) . ' · ' . esc_html( tourbook_km( $s['km'] ) ) . ' km</p>';
+
+	$pick = function ( $field, $skip_turned ) use ( $tours ) {
+		$best = null;
+		foreach ( $tours as $t ) {
+			if ( ( $skip_turned && $t['turned'] ) || ! $t[ $field ] ) {
+				continue;
+			}
+			if ( ! $best || $t[ $field ] > $best[ $field ] ) {
+				$best = $t;
+			}
+		}
+		return $best;
+	};
+	$top  = array();
+	$seen = array();
+	foreach ( array(
+		array( __( 'Highest', 'tourbook' ), $pick( 'high', true ) ),
+		array( __( 'Most vertical', 'tourbook' ), $pick( 'vert', false ) ),
+		array( __( 'Longest', 'tourbook' ), $pick( 'distance', false ) ),
+	) as $c ) {
+		if ( $c[1] && empty( $seen[ $c[1]['id'] ] ) ) {
+			$top[]                 = $c;
+			$seen[ $c[1]['id'] ]   = 1;
+		}
+	}
+	foreach ( $tours as $t ) {
+		if ( $t['featured'] && empty( $seen[ $t['id'] ] ) ) {
+			$top[]           = array( __( 'Favourite', 'tourbook' ), $t );
+			$seen[ $t['id'] ] = 1;
+		}
+	}
+	if ( $top ) {
+		$h .= '<div class="tb-grid tb-grid-3">';
+		foreach ( $top as $c ) {
+			$h .= tourbook_card( $c[1], $c[0] );
+		}
+		$h .= '</div>';
+	}
+
+	if ( $year ) {
+		$mo = array_fill( 1, 12, array( 0, 0 ) );
+		foreach ( $tours as $t ) {
+			$m                           = (int) substr( $t['date'], 5, 2 );
+			$mo[ $m ][ tourbook_is_winter( $t['activity'] ) ? 0 : 1 ] += $t['vert'];
+		}
+		$max = 1;
+		foreach ( $mo as $v ) {
+			$max = max( $max, $v[0] + $v[1] );
+		}
+		$h .= '<h2 class="tb-h">' . esc_html__( 'Vertical by month', 'tourbook' ) . '</h2><div class="tb-bars">';
+		foreach ( $mo as $m => $v ) {
+			$label = wp_date( 'M', mktime( 12, 0, 0, $m, 15, (int) $year ) );
+			$h    .= '<div class="tb-bar"><span>' . esc_html( $label ) . '</span><span class="tb-track"><i class="tb-w" style="width:' . esc_attr( round( $v[0] / $max * 100, 2 ) ) . '%"></i><i class="tb-s" style="width:' . esc_attr( round( $v[1] / $max * 100, 2 ) ) . '%"></i></span><span>' . esc_html( $v[0] + $v[1] ? tourbook_num( $v[0] + $v[1] ) . ' m' : '' ) . '</span></div>';
+		}
+		$h .= '</div><p class="tb-legend"><span><i class="tb-w"></i>' . esc_html__( 'Winter', 'tourbook' ) . '</span><span><i class="tb-s"></i>' . esc_html__( 'Summer', 'tourbook' ) . '</span></p>';
+	}
+	return $h . '</div>';
+}
