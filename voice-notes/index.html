@@ -231,6 +231,9 @@ audio{width:100%;margin:8px 0}
     <p class="sub" id="sttInfo" style="margin:10px 0 0"></p>
   </div>
 
+  <h2>Dropbox</h2>
+  <div class="card" id="dbxCard"></div>
+
   <h2>Backup</h2>
   <div class="card">
     <div class="kv"><span>Notes</span><span id="stNotes">0</span></div>
@@ -244,7 +247,7 @@ audio{width:100%;margin:8px 0}
       <button class="btn small ghost" id="impBtn">Import…</button>
       <input type="file" id="impFile" accept=".json,application/json" hidden>
     </div>
-    <p class="sub" style="margin:10px 0 0">Everything stays on this iPhone in Safari. Safari can wipe site data for sites you haven't opened in a while, so export a backup after race weekends.</p>
+    <p class="sub" style="margin:10px 0 0">Text syncs through cloud sync, recordings through Dropbox above. Without those, everything stays on this iPhone in Safari, which can wipe data for sites you haven't opened in a while, so export a backup after race weekends.</p>
   </div>
   <p class="sub" style="text-align:center;margin:24px 0">Race Notes · <a href="../" style="color:inherit">Packing Lists</a></p>
 </section>
@@ -468,6 +471,7 @@ async function saveNote(){
   toast("Saved");
   if(cands.length) openLessonPicker(note, cands);
   renderAll();
+  dbxSync();
 }
 
 /* ---------- lesson picker sheet ---------- */
@@ -532,7 +536,7 @@ function openRaceEditor(race){
     await put("races", v);
     S.races = S.races.filter(x=>x.id!==v.id).concat(v).sort((a,b)=>(b.date||"").localeCompare(a.date||""));
     if(!race){ S.raceId = v.id; ls.set("race", v.id); }
-    closeSheet(); renderAll();
+    closeSheet(); renderAll(); dbxSync();
   };
   if(race) $("#rDel").onclick = async () => {
     if(!confirmTap($("#rDel"))) return;
@@ -540,7 +544,7 @@ function openRaceEditor(race){
     for(const n of S.notes.filter(n=>n.raceId===race.id)){ n.raceId=""; await put("notes", n); }
     for(const l of S.lessons.filter(l=>l.raceId===race.id)){ l.raceId=""; await put("lessons", l); }
     if(S.raceId===race.id){ S.raceId=""; ls.set("race",""); }
-    closeSheet(); toast("Race deleted, notes kept"); renderAll();
+    closeSheet(); toast("Race deleted, notes kept"); renderAll(); dbxSync();
   };
 }
 // Two-tap confirm instead of a browser dialog.
@@ -559,7 +563,15 @@ async function openNote(id){
   let audioHtml = "";
   if(n.hasAudio){
     const a = await get("audio", id);
-    if(a?.blob){ S._url = URL.createObjectURL(a.blob); audioHtml = `<audio controls preload="metadata" src="${S._url}"></audio>`; }
+    let blob = a?.blob, why = "";
+    if(!blob && n.dbx?.id){
+      if(!dbxAuth() || dbxAuth().dead) why = "This recording is in Dropbox. Connect Dropbox under More to play it here.";
+      else if(!navigator.onLine) why = "This recording is in Dropbox. It plays here once you have signal.";
+      else { toast("Loading from Dropbox…"); try{ blob = await dbxFetchAudio(n); }catch(e){ why = "Couldn't load from Dropbox: "+e.message; } }
+    } else if(!blob) why = "The recording is on the phone it was made on and hasn't reached Dropbox yet.";
+    if(blob){ S._url = URL.createObjectURL(blob); audioHtml = `<audio controls preload="metadata" src="${S._url}"></audio>`; }
+    else audioHtml = `<p class="sub">🎙 ${esc(why)}</p>`;
+    if(dbxAuth()) audioHtml += `<div class="sub" style="font-size:12px;word-break:break-all;margin-top:-2px">${n.dbx?.path ? "☁︎ Dropbox: "+esc(n.dbx.path) : "☁︎ Waiting to upload to Dropbox"}</div>`;
   }
   openSheet(`
     <div class="row" style="justify-content:space-between;margin-top:4px">
@@ -583,7 +595,7 @@ async function openNote(id){
   let phase = n.phase;
   document.querySelectorAll("#nPhase .chip").forEach(b=>b.onclick=()=>{ phase=b.dataset.p; document.querySelectorAll("#nPhase .chip").forEach(x=>x.setAttribute("aria-pressed", x===b)); });
   const persist = async () => { n.text=$("#nText").value.trim(); n.raceId=$("#nRace").value; n.phase=phase; await put("notes", n);
-    for(const l of S.lessons.filter(l=>l.noteId===n.id)){ l.raceId=n.raceId; await put("lessons", l); } };
+    for(const l of S.lessons.filter(l=>l.noteId===n.id)){ l.raceId=n.raceId; await put("lessons", l); } dbxSync(); };
   $("#nSave").onclick = async () => { await persist(); closeSheet(); renderAll(); toast("Saved"); };
   $("#nFind").onclick = async () => { await persist(); const c = candidates(n.text); closeSheet(); setTimeout(()=> c.length ? openLessonPicker(n,c) : toast("No lesson-like sentences found. Use + Add lesson."), 300); };
   $("#nAdd").onclick = async () => { await persist(); closeSheet(); setTimeout(()=>openLessonPicker(n,[{text:"",cat:"other"}]),300); };
@@ -775,6 +787,7 @@ async function renderMore(){
   $("#stLessons").textContent = S.lessons.length;
   const audio = await all("audio"); const bytes = audio.reduce((s,a)=>s+(a.blob?.size||0),0);
   $("#stAudio").textContent = (bytes/1048576).toFixed(1)+" MB";
+  dbxRender();
   try{ $("#stPersist").textContent = (await navigator.storage?.persisted?.()) ? "Yes" : "Not yet"; }catch(e){ $("#stPersist").textContent="Unknown"; }
 }
 $("#raceList").onclick = e => { const b=e.target.closest("[data-race]"); if(b) openRaceEditor(raceById(b.dataset.race)); };
@@ -816,10 +829,203 @@ $("#impFile").onchange = async e => {
     for(const n of d.notes||[]) await put("notes", n);
     for(const l of d.lessons||[]) await put("lessons", l);
     for(const a of d.audio||[]){ const blob = await (await fetch(a.data)).blob(); await put("audio",{id:a.id, blob}); }
-    await load(); renderAll(); toast(`Imported ${d.notes?.length||0} notes, ${d.lessons?.length||0} lessons`);
+    await load(); renderAll(); dbxSync(); toast(`Imported ${d.notes?.length||0} notes, ${d.lessons?.length||0} lessons`);
   }catch(err){ toast("Import failed: "+err.message); }
   e.target.value="";
 };
+
+/* ---------- Dropbox: audio backup ----------
+   Each recording is uploaded to the user's Dropbox (app folder), named from the app's data:
+   /<Race name> <race date>/<YYYY-MM-DD HHmm> <Pre-race|Post-race|Training|Tour> - <first words>.m4a
+   Sign-in is OAuth with PKCE (no server, no secret). The app key is public by design.
+   Tokens stay on this device (localStorage "dbx.auth", not synced). note.dbx = {id, path, want} syncs with the text,
+   so a new phone can play recordings straight from Dropbox. */
+const DBX_KEY = "";   // Dropbox app key, filled in once the Dropbox app exists (or pasted in More > Dropbox)
+const DBX_PHASE = {before:"Pre-race", after:"Post-race", training:"Training", tour:"Tour"};
+const D = { busy:null, again:false, err:"", lastRun:0 };
+const dbxKey = () => DBX_KEY || ls.get("dbxKey","");
+const dbxAuth = () => { try{ return JSON.parse(localStorage.getItem("dbx.auth")||"null"); }catch(e){ return null; } };
+const dbxSetAuth = a => { try{ a ? localStorage.setItem("dbx.auth", JSON.stringify(a)) : localStorage.removeItem("dbx.auth"); }catch(e){} };
+const dbxRedirect = () => new URL("./", location.href).href.split(/[?#]/)[0];
+const dbxClean = s => String(s||"").replace(/[\u0000-\u001f\/\\:*?"<>|]+/g," ").replace(/\s+/g," ").trim().replace(/[. ]+$/,"");
+function dbxExt(mime){ mime=String(mime||""); return /webm/.test(mime)?"webm":/ogg/.test(mime)?"ogg":/wav/.test(mime)?"wav":"m4a"; }
+function dbxStamp(t){ const d=new Date(t), p=x=>String(x).padStart(2,"0"); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}${p(d.getMinutes())}`; }
+function dbxFolder(raceId){
+  const r = raceById(raceId);
+  return "/" + (r ? (dbxClean(`${r.name}${r.date?" "+r.date:""}`).slice(0,80) || "Race") : "General");
+}
+function dbxTitle(text){
+  const w = String(text||"").replace(/[\r\n]+/g," ").split(/\s+/).filter(Boolean).slice(0,7).join(" ");
+  let t = dbxClean(w.replace(/[.,;!?]+$/,""));
+  if(t.length>48) t = t.slice(0,48).replace(/\s+\S*$/,"");
+  return t;
+}
+/* wanted Dropbox path for every note with audio; same-minute duplicates get (2), (3) */
+function dbxPaths(){
+  const out = new Map(), seen = new Map();
+  for(const n of S.notes.filter(n=>n.hasAudio).sort((a,b)=>a.created-b.created || String(a.id).localeCompare(String(b.id)))){
+    const t = dbxTitle(n.text);
+    const base = `${dbxFolder(n.raceId)}/${dbxStamp(n.created)} ${DBX_PHASE[n.phase]||"Note"}${t?" - "+t:""}`;
+    const k = base.toLowerCase(), c = (seen.get(k)||0)+1; seen.set(k,c);
+    out.set(n.id, `${base}${c>1?` (${c})`:""}.${dbxExt(n.mime)}`);
+  }
+  return out;
+}
+/* Dropbox-API-Arg must be ASCII: escape everything else as \uXXXX */
+const dbxArg = o => JSON.stringify(o).replace(/[\u007f-￿]/g, c => "\\u"+c.charCodeAt(0).toString(16).padStart(4,"0"));
+function b64url(bytes){ let s=""; for(const b of bytes) s+=String.fromCharCode(b); return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""); }
+
+async function dbxConnect(){
+  const key = dbxKey(); if(!key){ toast("Add the Dropbox app key first"); return; }
+  const verifier = b64url(crypto.getRandomValues(new Uint8Array(48)));
+  const challenge = b64url(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier))));
+  const state = b64url(crypto.getRandomValues(new Uint8Array(12)));
+  localStorage.setItem("dbx.pkce", JSON.stringify({verifier, state}));
+  const q = new URLSearchParams({client_id:key, response_type:"code", code_challenge:challenge, code_challenge_method:"S256",
+    token_access_type:"offline", redirect_uri:dbxRedirect(), state});
+  location.href = "https://www.dropbox.com/oauth2/authorize?"+q;
+}
+async function dbxFinishLogin(){
+  const p = new URLSearchParams(location.search);
+  if(!p.has("code") && !p.has("error")) return;
+  history.replaceState(null, "", location.pathname);
+  let pk = null; try{ pk = JSON.parse(localStorage.getItem("dbx.pkce")||"null"); }catch(e){}
+  localStorage.removeItem("dbx.pkce");
+  if(p.has("error")){ toast("Dropbox not connected"); return; }
+  if(!pk || pk.state!==p.get("state")){ toast("Dropbox sign-in expired, try again"); return; }
+  try{
+    const r = await fetch("https://api.dropboxapi.com/oauth2/token", {method:"POST", body:new URLSearchParams({
+      code:p.get("code"), grant_type:"authorization_code", code_verifier:pk.verifier, client_id:dbxKey(), redirect_uri:dbxRedirect()})});
+    const j = await r.json();
+    if(!r.ok || !j.access_token) throw new Error(j.error_description || j.error || r.status);
+    const a = {access:j.access_token, exp:Date.now()+(j.expires_in||14400)*1000, refresh:j.refresh_token, key:dbxKey()};
+    dbxSetAuth(a);
+    try{ const me = await dbxApi("users/get_current_account", null); a.name = me.name?.display_name || ""; a.email = me.email || ""; dbxSetAuth(a); }catch(e){}
+    toast("Dropbox connected");
+    S.view = "more";
+    dbxSync();
+  }catch(e){ toast("Dropbox sign-in failed: "+e.message); }
+}
+async function dbxToken(force){
+  const a = dbxAuth(); if(!a) throw new Error("not connected");
+  if(!force && a.access && a.exp > Date.now()+60000) return a.access;
+  const r = await fetch("https://api.dropboxapi.com/oauth2/token", {method:"POST", body:new URLSearchParams({
+    grant_type:"refresh_token", refresh_token:a.refresh, client_id:a.key||dbxKey()})});
+  const j = await r.json().catch(()=>({}));
+  if(r.status===400 || r.status===401){ a.dead = true; a.access = ""; dbxSetAuth(a); throw new Error("Dropbox sign-in expired, connect again"); }
+  if(!r.ok || !j.access_token) throw new Error("Dropbox token refresh failed ("+r.status+")");
+  a.access = j.access_token; a.exp = Date.now()+(j.expires_in||14400)*1000; dbxSetAuth(a);
+  return a.access;
+}
+async function dbxFetch(url, opt, retried){
+  const tok = await dbxToken(retried);
+  const r = await fetch(url, {...opt, headers:{...opt.headers, Authorization:"Bearer "+tok}});
+  if(r.status===401 && !retried) return dbxFetch(url, opt, true);
+  return r;
+}
+async function dbxErr(r){
+  const t = await r.text().catch(()=> "");
+  let j = null; try{ j = JSON.parse(t); }catch(e){}
+  const e = new Error(j?.error_summary || t.slice(0,120) || "Dropbox error "+r.status); e.status = r.status; e.summary = j?.error_summary || ""; return e;
+}
+async function dbxApi(path, body){
+  const r = await dbxFetch("https://api.dropboxapi.com/2/"+path, body==null ? {method:"POST", headers:{}} :
+    {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)});
+  if(!r.ok) throw await dbxErr(r);
+  return r.json();
+}
+async function dbxUpload(path, blob){
+  const r = await dbxFetch("https://content.dropboxapi.com/2/files/upload", {method:"POST",
+    headers:{"Content-Type":"application/octet-stream", "Dropbox-API-Arg":dbxArg({path, mode:"add", autorename:true, mute:true})}, body:blob});
+  if(!r.ok) throw await dbxErr(r);
+  return r.json();
+}
+async function dbxDownload(ref){
+  const r = await dbxFetch("https://content.dropboxapi.com/2/files/download", {method:"POST", headers:{"Dropbox-API-Arg":dbxArg({path:ref})}});
+  if(!r.ok) throw await dbxErr(r);
+  return r.blob();
+}
+const parentOf = p => p.slice(0, p.lastIndexOf("/")) || "/";
+async function dbxTidy(folder){   // remove a race folder left empty after a rename
+  if(!folder || folder==="/") return;
+  try{ const l = await dbxApi("files/list_folder", {path:folder, limit:1}); if(!l.entries.length) await dbxApi("files/delete_v2", {path:folder}); }catch(e){}
+}
+
+/* bring Dropbox in line with the notes: upload new recordings, rename moved/edited ones */
+function dbxSync(){
+  if(D.busy){ D.again = true; return D.busy; }
+  D.busy = dbxRun().catch(e=>{ D.err = navigator.onLine ? e.message : ""; })
+    .finally(()=>{ D.busy = null; D.lastRun = Date.now(); if(S.view==="more") dbxRender(); if(D.again){ D.again=false; setTimeout(dbxSync, 500); } });
+  return D.busy;
+}
+async function dbxRun(){
+  const a = dbxAuth(); if(!a || a.dead || !navigator.onLine) return;
+  D.err = "";
+  const want = dbxPaths();
+  for(const n of S.notes){
+    const p = want.get(n.id); if(!p) continue;
+    if(n.dbx && n.dbx.want===p) continue;
+    if(n.dbx?.id){
+      try{
+        const m = await dbxApi("files/move_v2", {from_path:n.dbx.id, to_path:p, autorename:true});
+        const old = n.dbx.path;
+        n.dbx = {id:m.metadata.id, path:m.metadata.path_display, want:p}; await put("notes", n);
+        if(parentOf(old).toLowerCase()!==parentOf(p).toLowerCase()) await dbxTidy(parentOf(old));
+        continue;
+      }catch(e){
+        if(!/not_found/.test(e.summary||"")) throw e;   // gone from Dropbox: re-upload below if this phone has the audio
+      }
+    }
+    const rec = await get("audio", n.id);
+    if(!rec?.blob){ if(n.dbx?.id && !n.dbx.lost){ n.dbx = {...n.dbx, lost:true, want:p}; await put("notes", n); } continue; }
+    const m = await dbxUpload(p, rec.blob);
+    n.dbx = {id:m.id, path:m.path_display, want:p}; await put("notes", n);
+    if(S.view==="more") dbxRender();
+  }
+}
+function dbxCounts(){
+  const want = dbxPaths(); let done=0, wait=0;
+  for(const n of S.notes) if(want.has(n.id)){ (n.dbx?.id && n.dbx.want===want.get(n.id)) ? done++ : wait++; }
+  return {done, wait};
+}
+/* play a recording that isn't on this phone yet */
+async function dbxFetchAudio(n){
+  if(!n.dbx?.id || !dbxAuth() || dbxAuth().dead) return null;
+  const blob = await dbxDownload(n.dbx.id);
+  const typed = new Blob([blob], {type: n.mime || "audio/mp4"});
+  await put("audio", {id:n.id, blob:typed});
+  return typed;
+}
+function dbxRender(){
+  const el = $("#dbxCard"); if(!el) return;
+  const a = dbxAuth(), key = dbxKey();
+  const ex = `<p class="sub" style="margin:10px 0 0">Files are named from the race, date and note, for example<br><code style="font-size:12px">Zegama 2026-05-24/2026-05-24 0612 Pre-race - Start easy on the first climb.m4a</code><br>Offline recordings wait and upload when you have signal. Deleting a note here keeps its file in Dropbox.</p>`;
+  if(!key){
+    el.innerHTML = `<p class="sub" style="margin:0 0 8px">Back up every recording to your Dropbox automatically. Paste the app key of your Dropbox app once.</p>
+      <div class="row"><input type="text" id="dbxKeyIn" class="grow" placeholder="Dropbox app key" autocapitalize="off" autocomplete="off" spellcheck="false"><button class="btn small" id="dbxKeySave">Save</button></div>${ex}`;
+    $("#dbxKeySave").onclick = () => { const v=$("#dbxKeyIn").value.trim(); if(!v) return; ls.set("dbxKey", v); dbxRender(); };
+    return;
+  }
+  if(!a || a.dead){
+    el.innerHTML = `${a?.dead?`<p class="sub danger" style="margin:0 0 8px">Dropbox sign-in expired. Connect again, nothing is lost.</p>`:`<p class="sub" style="margin:0 0 8px">Back up every recording to your Dropbox automatically, and play them on a new phone.</p>`}
+      <button class="btn primary" id="dbxGo" style="width:100%">Connect Dropbox</button>${ex}
+      ${DBX_KEY?"":`<p class="sub" style="margin:8px 0 0"><a href="#" id="dbxKeyReset" style="color:inherit">Change app key</a></p>`}`;
+    $("#dbxGo").onclick = dbxConnect;
+    const rk = $("#dbxKeyReset"); if(rk) rk.onclick = e => { e.preventDefault(); ls.set("dbxKey",""); dbxRender(); };
+    return;
+  }
+  const c = dbxCounts();
+  const st = D.busy ? "Uploading…" : D.err ? "⚠︎ "+D.err : !navigator.onLine && c.wait ? "Offline, uploads later" : c.wait ? "Waiting" : "All backed up";
+  el.innerHTML = `<div class="kv"><span>Account</span><span>${esc(a.name||a.email||"Connected")}</span></div>
+    <div class="kv"><span>In Dropbox</span><span>${c.done} recording${c.done===1?"":"s"}</span></div>
+    <div class="kv"><span>Waiting</span><span>${c.wait}</span></div>
+    <div class="kv"><span>Status</span><span${D.err?' class="danger"':""}>${esc(st)}</span></div>
+    <div class="row" style="margin-top:10px"><button class="btn small" id="dbxNow">Upload now</button><button class="btn small ghost" id="dbxOff">Disconnect</button></div>${ex}`;
+  $("#dbxNow").onclick = () => { dbxSync(); dbxRender(); };
+  $("#dbxOff").onclick = () => { if(!confirmTap($("#dbxOff"))) return; setTimeout(()=>{ dbxSetAuth(null); dbxRender(); toast("Dropbox disconnected on this phone"); }, 300); };
+}
+window.addEventListener("online", () => setTimeout(dbxSync, 1500));
+document.addEventListener("visibilitychange", () => { if(document.visibilityState==="visible" && Date.now()-D.lastRun > 30000) dbxSync(); });
 
 /* ---------- nav ---------- */
 function show(v){
@@ -839,8 +1045,10 @@ function renderAll(){
 /* ---------- boot ---------- */
 (async()=>{
   await load();
+  await dbxFinishLogin();
   const draft = ls.get("draft",""); if(draft) $("#noteText").value = draft;
-  renderAll();
+  if(S.view==="more") show("more"); else renderAll();
+  dbxSync();
   try{ navigator.storage?.persist?.(); }catch(e){}
   if("serviceWorker" in navigator && location.protocol==="https:") navigator.serviceWorker.register("sw.js", {scope:"./"}).catch(()=>{});
 })();
