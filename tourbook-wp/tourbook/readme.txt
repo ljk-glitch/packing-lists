@@ -1,0 +1,23 @@
+=== Tour Book ===
+Contributors: ljk
+Requires at least: 6.2
+Tested up to: 6.6
+Requires PHP: 7.4
+Stable tag: 1.0.0
+License: GPLv2 or later
+
+A public tour book for ski tours, trail runs and fastpacking: tour posts, GPX map and elevation profile, peak register, season highlights and an importer for Tour Debrief exports.
+
+== Description ==
+
+* "Tour" post type at /tours/ with public fields: date, activity, subtitle, region, start, distance, vertical, summit / high point, time, avalanche danger, turned back, conditions, GPX track.
+* Tour page: stats strip, your report and gallery, route map (swisstopo in Switzerland, OpenTopoMap elsewhere), elevation profile, facts and conditions, older / newer links.
+* Peaks taxonomy with height, region and earlier ascents for the peak register.
+* Shortcodes: [tourbook_tours], [tourbook_stats], [tourbook_peaks], [tourbook_highlights].
+* Import debriefs: reads a Tour Debrief export and creates drafts with public fields only. Partners, group, decisions, reasons, story and lessons are dropped while reading and never stored.
+
+Styling inherits the theme's fonts and colours. Adjust with custom properties (--tb-winter, --tb-summer, --tb-gap, --tb-radius) in Additional CSS.
+
+== Third-party ==
+
+Leaflet 1.9.4 (BSD-2-Clause), bundled in vendor/leaflet. Map tiles from swisstopo (wmts.geo.admin.ch) and OpenTopoMap load from those services when a tour page with a map is viewed.

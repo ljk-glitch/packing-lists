@@ -1,0 +1,388 @@
+<?php
+/**
+ * Editor: the "Tour details" box, peak fields, list columns and the "Start here" page.
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+add_action(
+	'add_meta_boxes_tour',
+	function () {
+		add_meta_box( 'tourbook-details', __( 'Tour details (public)', 'tourbook' ), 'tourbook_details_box', 'tour', 'normal', 'high' );
+	}
+);
+
+function tourbook_details_box( $post ) {
+	wp_nonce_field( 'tourbook_save', 'tourbook_nonce' );
+	$v = function ( $k ) use ( $post ) {
+		return get_post_meta( $post->ID, '_tb_' . $k, true );
+	};
+	echo '<p class="description">' . esc_html__( 'Everything in this box is shown on the public tour page. Partners, group, decisions and safety notes are never imported from the debrief app; keep them out of the report too.', 'tourbook' ) . '</p>';
+	echo '<div class="tb-grid">';
+	foreach ( tourbook_fields() as $k => $f ) {
+		if ( in_array( $k, array( 'gpx', 'turned', 'featured' ), true ) ) {
+			continue;
+		}
+		$id   = 'tb_' . $k;
+		$wide = in_array( $k, array( 'subtitle', 'conditions' ), true ) ? ' tb-wide' : '';
+		echo '<p class="tb-f' . esc_attr( $wide ) . '"><label for="' . esc_attr( $id ) . '"><strong>' . esc_html( $f['label'] ) . '</strong></label><br>';
+		$val = $v( $k );
+		switch ( $k ) {
+			case 'activity':
+				echo '<select id="' . esc_attr( $id ) . '" name="tb[activity]">';
+				foreach ( tourbook_activities() as $ak => $al ) {
+					echo '<option value="' . esc_attr( $ak ) . '"' . selected( $val ? $val : 'ski', $ak, false ) . '>' . esc_html( $al ) . '</option>';
+				}
+				echo '</select>';
+				break;
+			case 'danger':
+				echo '<select id="' . esc_attr( $id ) . '" name="tb[danger]"><option value="">' . esc_html__( 'Not set', 'tourbook' ) . '</option>';
+				foreach ( tourbook_danger_levels() as $lvl => $d ) {
+					echo '<option value="' . esc_attr( $lvl ) . '"' . selected( (int) $val, $lvl, false ) . '>' . esc_html( $lvl . ' – ' . $d[0] ) . '</option>';
+				}
+				echo '</select>';
+				break;
+			case 'conditions':
+				echo '<textarea id="' . esc_attr( $id ) . '" name="tb[conditions]" rows="3" class="widefat">' . esc_textarea( $val ) . '</textarea>';
+				break;
+			default:
+				$type = 'date' === $f['type'] ? 'date' : ( in_array( $f['type'], array( 'int', 'number' ), true ) ? 'number' : 'text' );
+				$step = 'number' === $f['type'] ? ' step="0.1"' : '';
+				echo '<input type="' . esc_attr( $type ) . '"' . $step . ' id="' . esc_attr( $id ) . '" name="tb[' . esc_attr( $k ) . ']" value="' . esc_attr( $val ) . '" class="widefat">'; // phpcs:ignore WordPress.Security.EscapeOutput
+		}
+		if ( ! empty( $f['help'] ) ) {
+			echo '<span class="description">' . esc_html( $f['help'] ) . '</span>';
+		}
+		echo '</p>';
+	}
+	echo '</div>';
+
+	foreach ( array( 'turned', 'featured' ) as $k ) {
+		$f = tourbook_fields()[ $k ];
+		echo '<p><label><input type="checkbox" name="tb[' . esc_attr( $k ) . ']" value="1"' . checked( (bool) $v( $k ), true, false ) . '> ' . esc_html( $f['label'] ) . '</label></p>';
+	}
+
+	$gpx   = (int) $v( 'gpx' );
+	$name  = $gpx ? basename( (string) get_attached_file( $gpx ) ) : '';
+	$track = tourbook_track( $post->ID );
+	$err   = get_post_meta( $post->ID, '_tb_track_error', true );
+	echo '<div class="tb-gpx"><strong>' . esc_html__( 'GPX track', 'tourbook' ) . '</strong><br>';
+	echo '<input type="hidden" name="tb[gpx]" id="tb_gpx" value="' . esc_attr( $gpx ? $gpx : '' ) . '">';
+	echo '<span id="tb_gpx_name">' . esc_html( $name ? $name : __( 'No track yet', 'tourbook' ) ) . '</span> ';
+	echo '<button type="button" class="button" id="tb_gpx_pick">' . esc_html__( 'Choose or upload GPX', 'tourbook' ) . '</button> ';
+	echo '<button type="button" class="button-link" id="tb_gpx_clear"' . ( $gpx ? '' : ' hidden' ) . '>' . esc_html__( 'Remove', 'tourbook' ) . '</button>';
+	if ( $track ) {
+		/* translators: 1: km, 2: metres up, 3: highest point */
+		echo '<br><span class="description">' . esc_html( sprintf( __( 'Track: %1$s km, %2$s m up, high point %3$s m. Empty fields above are filled from it when you save.', 'tourbook' ), tourbook_km( $track['dist'] ), tourbook_num( $track['gain'] ), tourbook_num( $track['max'] ) ) ) . '</span>';
+	} elseif ( $err ) {
+		echo '<br><span class="description" style="color:#b32d2e">' . esc_html( $err ) . '</span>';
+	} else {
+		echo '<br><span class="description">' . esc_html__( 'Adds a map and an elevation profile. Distance, vertical, high point and time are filled from it if empty. Tip: trim the start and end of the track at home before uploading.', 'tourbook' ) . '</span>';
+	}
+	echo '</div>';
+}
+
+add_action(
+	'save_post_tour',
+	function ( $post_id ) {
+		if ( ! isset( $_POST['tourbook_nonce'] ) || ! wp_verify_nonce( sanitize_key( $_POST['tourbook_nonce'] ), 'tourbook_save' ) ) {
+			return;
+		}
+		if ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) {
+			return;
+		}
+		if ( ! current_user_can( 'edit_post', $post_id ) ) {
+			return;
+		}
+		$in = isset( $_POST['tb'] ) && is_array( $_POST['tb'] ) ? wp_unslash( $_POST['tb'] ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+		tourbook_save_fields( $post_id, $in );
+	}
+);
+
+/** Sanitize and store tour fields from an array (also used by the importer). */
+function tourbook_save_fields( $post_id, $in, $only_given = false ) {
+	foreach ( tourbook_fields() as $k => $f ) {
+		if ( $only_given && ! array_key_exists( $k, $in ) ) {
+			continue;
+		}
+		$raw = isset( $in[ $k ] ) ? $in[ $k ] : '';
+		switch ( $f['type'] ) {
+			case 'bool':
+				$val = empty( $raw ) ? '' : 1;
+				break;
+			case 'int':
+				$val = '' === trim( (string) $raw ) ? '' : (int) round( (float) str_replace( array( "'", '’', ' ' ), '', $raw ) );
+				break;
+			case 'number':
+				$val = '' === trim( (string) $raw ) ? '' : round( (float) str_replace( ',', '.', $raw ), 2 );
+				break;
+			case 'date':
+				$val = preg_match( '/^\d{4}-\d{2}-\d{2}$/', (string) $raw ) ? $raw : '';
+				break;
+			case 'textarea':
+				$val = sanitize_textarea_field( $raw );
+				break;
+			case 'select':
+				$val = array_key_exists( $raw, tourbook_activities() ) ? $raw : 'ski';
+				break;
+			default:
+				$val = sanitize_text_field( $raw );
+		}
+		if ( 'danger' === $k && ( $val < 1 || $val > 5 ) ) {
+			$val = '';
+		}
+		if ( '' === $val ) {
+			delete_post_meta( $post_id, '_tb_' . $k );
+		} else {
+			update_post_meta( $post_id, '_tb_' . $k, $val );
+		}
+	}
+	tourbook_sync_track( $post_id );
+}
+
+/* REST saves (block editor without the meta box, or the API) also refresh the track. */
+add_action(
+	'rest_after_insert_tour',
+	function ( $post ) {
+		tourbook_sync_track( $post->ID );
+	}
+);
+
+add_action(
+	'admin_enqueue_scripts',
+	function ( $hook ) {
+		$screen = get_current_screen();
+		if ( ! $screen || 'tour' !== $screen->post_type ) {
+			return;
+		}
+		if ( in_array( $hook, array( 'post.php', 'post-new.php' ), true ) ) {
+			wp_enqueue_media();
+		}
+		wp_enqueue_script( 'tourbook-admin', TOURBOOK_URL . 'assets/admin.js', array( 'jquery' ), TOURBOOK_VERSION, true );
+		wp_localize_script(
+			'tourbook-admin',
+			'TourbookAdmin',
+			array(
+				'pick'   => __( 'Choose GPX track', 'tourbook' ),
+				'use'    => __( 'Use this track', 'tourbook' ),
+				'none'   => __( 'No track yet', 'tourbook' ),
+			)
+		);
+		wp_add_inline_style( 'common', '.tb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:0 16px}.tb-grid .tb-wide{grid-column:1/-1}.tb-gpx{border-top:1px solid #dcdcde;padding-top:12px;margin-top:8px}.tb-import td,.tb-import th{vertical-align:top}' );
+	}
+);
+
+/* ---------- Peak fields ---------- */
+
+function tourbook_peak_fields() {
+	return array(
+		'height' => array( __( 'Height (m)', 'tourbook' ), 'number', '' ),
+		'region' => array( __( 'Region', 'tourbook' ), 'text', '' ),
+		'extra'  => array( __( 'Earlier ascents', 'tourbook' ), 'number', __( 'Ascents without a tour report here, counted in the register.', 'tourbook' ) ),
+		'last'   => array( __( 'Last ascent (if no report)', 'tourbook' ), 'date', __( 'Used only when no published tour reached this peak.', 'tourbook' ) ),
+	);
+}
+
+add_action(
+	'tour_peak_add_form_fields',
+	function () {
+		wp_nonce_field( 'tourbook_peak', 'tourbook_peak_nonce' );
+		foreach ( tourbook_peak_fields() as $k => $f ) {
+			echo '<div class="form-field"><label for="tb_peak_' . esc_attr( $k ) . '">' . esc_html( $f[0] ) . '</label><input type="' . esc_attr( $f[1] ) . '" id="tb_peak_' . esc_attr( $k ) . '" name="tb_peak[' . esc_attr( $k ) . ']">' . ( $f[2] ? '<p>' . esc_html( $f[2] ) . '</p>' : '' ) . '</div>';
+		}
+	}
+);
+add_action(
+	'tour_peak_edit_form_fields',
+	function ( $term ) {
+		wp_nonce_field( 'tourbook_peak', 'tourbook_peak_nonce' );
+		foreach ( tourbook_peak_fields() as $k => $f ) {
+			echo '<tr class="form-field"><th scope="row"><label for="tb_peak_' . esc_attr( $k ) . '">' . esc_html( $f[0] ) . '</label></th><td><input type="' . esc_attr( $f[1] ) . '" id="tb_peak_' . esc_attr( $k ) . '" name="tb_peak[' . esc_attr( $k ) . ']" value="' . esc_attr( get_term_meta( $term->term_id, '_tb_' . $k, true ) ) . '">' . ( $f[2] ? '<p class="description">' . esc_html( $f[2] ) . '</p>' : '' ) . '</td></tr>';
+		}
+	}
+);
+function tourbook_save_peak( $term_id ) {
+	if ( ! isset( $_POST['tourbook_peak_nonce'] ) || ! wp_verify_nonce( sanitize_key( $_POST['tourbook_peak_nonce'] ), 'tourbook_peak' ) || ! current_user_can( 'manage_categories' ) ) {
+		return;
+	}
+	$in = isset( $_POST['tb_peak'] ) && is_array( $_POST['tb_peak'] ) ? wp_unslash( $_POST['tb_peak'] ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+	foreach ( tourbook_peak_fields() as $k => $f ) {
+		$val = isset( $in[ $k ] ) ? trim( (string) $in[ $k ] ) : '';
+		if ( 'number' === $f[1] && '' !== $val ) {
+			$val = (int) $val;
+		} elseif ( 'date' === $f[1] ) {
+			$val = preg_match( '/^\d{4}-\d{2}-\d{2}$/', $val ) ? $val : '';
+		} else {
+			$val = sanitize_text_field( $val );
+		}
+		if ( '' === $val ) {
+			delete_term_meta( $term_id, '_tb_' . $k );
+		} else {
+			update_term_meta( $term_id, '_tb_' . $k, $val );
+		}
+	}
+}
+add_action( 'created_tour_peak', 'tourbook_save_peak' );
+add_action( 'edited_tour_peak', 'tourbook_save_peak' );
+
+add_filter(
+	'manage_edit-tour_peak_columns',
+	function ( $c ) {
+		$c['tb_height'] = __( 'Height', 'tourbook' );
+		return $c;
+	}
+);
+add_filter(
+	'manage_tour_peak_custom_column',
+	function ( $out, $col, $term_id ) {
+		if ( 'tb_height' === $col ) {
+			$h = get_term_meta( $term_id, '_tb_height', true );
+			return $h ? esc_html( tourbook_num( $h ) . ' m' ) : '–';
+		}
+		return $out;
+	},
+	10,
+	3
+);
+
+/* ---------- Tour list columns ---------- */
+
+add_filter(
+	'manage_tour_posts_columns',
+	function ( $c ) {
+		$new = array();
+		foreach ( $c as $k => $l ) {
+			if ( 'date' === $k ) {
+				$new['tb_date']     = __( 'Tour date', 'tourbook' );
+				$new['tb_activity'] = __( 'Activity', 'tourbook' );
+				$new['tb_vert']     = __( 'Vertical', 'tourbook' );
+				$new['tb_region']   = __( 'Region', 'tourbook' );
+			}
+			$new[ $k ] = $l;
+		}
+		return $new;
+	}
+);
+add_action(
+	'manage_tour_posts_custom_column',
+	function ( $col, $id ) {
+		$a = tourbook_activities();
+		switch ( $col ) {
+			case 'tb_date':
+				$d = tourbook_get( $id, 'date' );
+				echo esc_html( $d ? tourbook_date( $d ) : '–' );
+				break;
+			case 'tb_activity':
+				$k = tourbook_get( $id, 'activity' );
+				echo esc_html( isset( $a[ $k ] ) ? $a[ $k ] : '–' );
+				if ( tourbook_get( $id, 'turned' ) ) {
+					echo ' · ' . esc_html__( 'turned back', 'tourbook' );
+				}
+				break;
+			case 'tb_vert':
+				$v = tourbook_get( $id, 'vert' );
+				echo esc_html( $v ? tourbook_num( $v ) . ' m' : '–' );
+				break;
+			case 'tb_region':
+				echo esc_html( tourbook_get( $id, 'region' ) ? tourbook_get( $id, 'region' ) : '–' );
+				break;
+		}
+	},
+	10,
+	2
+);
+add_filter(
+	'manage_edit-tour_sortable_columns',
+	function ( $c ) {
+		$c['tb_date'] = 'tb_date';
+		return $c;
+	}
+);
+add_action(
+	'pre_get_posts',
+	function ( $q ) {
+		if ( ! is_admin() || ! $q->is_main_query() || 'tour' !== $q->get( 'post_type' ) ) {
+			return;
+		}
+		$orderby = $q->get( 'orderby' );
+		if ( 'tb_date' === $orderby || '' === $orderby ) {
+			$q->set( 'meta_query', array( 'relation' => 'OR', 'tb' => array( 'key' => '_tb_date', 'compare' => 'EXISTS' ), array( 'key' => '_tb_date', 'compare' => 'NOT EXISTS' ) ) );
+			$q->set( 'orderby', array( 'tb' => $q->get( 'order' ) ? $q->get( 'order' ) : 'DESC' ) );
+		}
+	}
+);
+
+/* ---------- Start here page ---------- */
+
+add_action(
+	'admin_menu',
+	function () {
+		add_submenu_page( 'edit.php?post_type=tour', __( 'Start here', 'tourbook' ), __( 'Start here', 'tourbook' ), 'edit_pages', 'tourbook-start', 'tourbook_start_page' );
+	}
+);
+
+function tourbook_default_pages() {
+	return array(
+		'tours'      => array( __( 'Tour book', 'tourbook' ), "[tourbook_stats]\n\n[tourbook_tours]" ),
+		'peaks'      => array( __( 'Peak register', 'tourbook' ), '[tourbook_peaks]' ),
+		'highlights' => array( __( 'Highlights', 'tourbook' ), '[tourbook_highlights year="current"]' ),
+	);
+}
+
+function tourbook_start_page() {
+	$made = array();
+	if ( isset( $_POST['tourbook_make_pages'] ) && check_admin_referer( 'tourbook_pages' ) && current_user_can( 'publish_pages' ) ) {
+		$want = isset( $_POST['pages'] ) ? array_map( 'sanitize_key', (array) wp_unslash( $_POST['pages'] ) ) : array();
+		foreach ( tourbook_default_pages() as $key => $p ) {
+			if ( ! in_array( $key, $want, true ) ) {
+				continue;
+			}
+			$id = wp_insert_post(
+				array(
+					'post_type'    => 'page',
+					'post_status'  => 'draft',
+					'post_title'   => $p[0],
+					'post_name'    => 'tours' === $key ? 'tour-book' : $key,
+					'post_content' => '<!-- wp:shortcode -->' . "\n" . str_replace( "\n\n", "\n<!-- /wp:shortcode -->\n\n<!-- wp:shortcode -->\n", $p[1] ) . "\n" . '<!-- /wp:shortcode -->',
+				)
+			);
+			if ( $id && ! is_wp_error( $id ) ) {
+				$made[] = $id;
+			}
+		}
+	}
+	echo '<div class="wrap"><h1>' . esc_html__( 'Tour book: start here', 'tourbook' ) . '</h1>';
+	if ( $made ) {
+		echo '<div class="notice notice-success"><p>' . esc_html__( 'Pages created as drafts. Open each one, check it in Preview, then publish and add it to your menu (Appearance → Menus or Editor → Navigation).', 'tourbook' ) . '</p><ul>';
+		foreach ( $made as $id ) {
+			echo '<li><a href="' . esc_url( get_edit_post_link( $id ) ) . '">' . esc_html( get_the_title( $id ) ) . '</a></li>';
+		}
+		echo '</ul></div>';
+	}
+	echo '<ol style="max-width:760px;font-size:14px;line-height:1.6">';
+	echo '<li>' . wp_kses_post( sprintf( __( '<a href="%s">Import debriefs</a> from the Tour Debrief app (Export backup .json). Pick the tours you want; each becomes a <strong>draft</strong> with only public fields.', 'tourbook' ), esc_url( admin_url( 'edit.php?post_type=tour&page=tourbook-import' ) ) ) ) . '</li>';
+	echo '<li>' . esc_html__( 'Open a draft, write the report, add a gallery of photos and a featured image, attach the GPX track, then publish.', 'tourbook' ) . '</li>';
+	echo '<li>' . esc_html__( 'Create the overview pages below and add them to your menu.', 'tourbook' ) . '</li>';
+	echo '</ol>';
+	echo '<form method="post">';
+	wp_nonce_field( 'tourbook_pages' );
+	echo '<h2>' . esc_html__( 'Overview pages', 'tourbook' ) . '</h2>';
+	foreach ( tourbook_default_pages() as $key => $p ) {
+		echo '<p><label><input type="checkbox" name="pages[]" value="' . esc_attr( $key ) . '" checked> <strong>' . esc_html( $p[0] ) . '</strong> <code>' . esc_html( str_replace( "\n\n", ' ', $p[1] ) ) . '</code></label></p>';
+	}
+	submit_button( __( 'Create pages as drafts', 'tourbook' ), 'primary', 'tourbook_make_pages' );
+	echo '</form>';
+	echo '<h2>' . esc_html__( 'Shortcodes', 'tourbook' ) . '</h2><table class="widefat striped" style="max-width:900px"><tbody>';
+	$rows = array(
+		'[tourbook_tours]'                         => __( 'Tour cards with activity and year filters. Options: activity="ski,run", year="2026", limit="6", filters="no".', 'tourbook' ),
+		'[tourbook_stats]'                         => __( 'Totals: tours, vertical, summits, highest point. Option: year="current" or year="2026".', 'tourbook' ),
+		'[tourbook_peaks]'                         => __( 'Peak register: every summit, height, region, ascents, last ascent; sortable.', 'tourbook' ),
+		'[tourbook_highlights year="current"]'     => __( 'Season highlights: highest, biggest day, longest, your "Show in highlights" tours and vertical by month.', 'tourbook' ),
+	);
+	foreach ( $rows as $code => $desc ) {
+		echo '<tr><td><code>' . esc_html( $code ) . '</code></td><td>' . esc_html( $desc ) . '</td></tr>';
+	}
+	echo '</tbody></table>';
+	echo '<p>' . wp_kses_post( sprintf( __( 'All published tours are also listed at <a href="%s">%s</a>.', 'tourbook' ), esc_url( get_post_type_archive_link( 'tour' ) ), esc_html( get_post_type_archive_link( 'tour' ) ) ) ) . '</p>';
+	echo '</div>';
+}

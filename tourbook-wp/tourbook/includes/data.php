@@ -1,0 +1,191 @@
+<?php
+/**
+ * Vocabulary, field definitions and small helpers shared by the whole plugin.
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+/** Activity key => label. */
+function tourbook_activities() {
+	return apply_filters(
+		'tourbook_activities',
+		array(
+			'ski'      => __( 'Ski tour', 'tourbook' ),
+			'run'      => __( 'Trail run', 'tourbook' ),
+			'fastpack' => __( 'Fastpacking', 'tourbook' ),
+			'hike'     => __( 'Hike / alpine', 'tourbook' ),
+		)
+	);
+}
+
+/** Plural labels for filter buttons. */
+function tourbook_activity_plural( $key ) {
+	$p = array(
+		'ski'      => __( 'Ski tours', 'tourbook' ),
+		'run'      => __( 'Trail runs', 'tourbook' ),
+		'fastpack' => __( 'Fastpacking', 'tourbook' ),
+		'hike'     => __( 'Hikes', 'tourbook' ),
+	);
+	if ( isset( $p[ $key ] ) ) {
+		return $p[ $key ];
+	}
+	$a = tourbook_activities();
+	return isset( $a[ $key ] ) ? $a[ $key ] : $key;
+}
+
+/** Winter activities get the blue accent, everything else the red one. */
+function tourbook_is_winter( $activity ) {
+	return in_array( $activity, apply_filters( 'tourbook_winter_activities', array( 'ski' ) ), true );
+}
+
+/** SLF avalanche danger levels: level => [name, colour]. */
+function tourbook_danger_levels() {
+	return array(
+		1 => array( __( 'Low', 'tourbook' ), '#ccff66' ),
+		2 => array( __( 'Moderate', 'tourbook' ), '#ffff00' ),
+		3 => array( __( 'Considerable', 'tourbook' ), '#ff9900' ),
+		4 => array( __( 'High', 'tourbook' ), '#ff0000' ),
+		5 => array( __( 'Very high', 'tourbook' ), '#a60000' ),
+	);
+}
+
+/**
+ * Public tour fields stored as post meta (key without the "_tb_" prefix).
+ * type: text | date | number | int | bool | textarea | select
+ */
+function tourbook_fields() {
+	return array(
+		'date'       => array( 'label' => __( 'Date', 'tourbook' ), 'type' => 'date' ),
+		'activity'   => array( 'label' => __( 'Activity', 'tourbook' ), 'type' => 'select' ),
+		'subtitle'   => array( 'label' => __( 'Subtitle', 'tourbook' ), 'type' => 'text', 'help' => __( 'One line under the title, e.g. "First turns of the season above Maloja".', 'tourbook' ) ),
+		'region'     => array( 'label' => __( 'Region', 'tourbook' ), 'type' => 'text', 'help' => __( 'SLF warning region, e.g. "Oberengadin".', 'tourbook' ) ),
+		'start'      => array( 'label' => __( 'Start', 'tourbook' ), 'type' => 'text', 'help' => __( 'e.g. "Maloja, 1815 m".', 'tourbook' ) ),
+		'distance'   => array( 'label' => __( 'Distance (km)', 'tourbook' ), 'type' => 'number' ),
+		'vert'       => array( 'label' => __( 'Vertical (m)', 'tourbook' ), 'type' => 'int' ),
+		'high'       => array( 'label' => __( 'Summit / high point (m)', 'tourbook' ), 'type' => 'int' ),
+		'time'       => array( 'label' => __( 'Time', 'tourbook' ), 'type' => 'text', 'help' => __( 'e.g. "3:40" or "2 days".', 'tourbook' ) ),
+		'danger'     => array( 'label' => __( 'Avalanche danger', 'tourbook' ), 'type' => 'int' ),
+		'turned'     => array( 'label' => __( 'Turned back before the summit', 'tourbook' ), 'type' => 'bool' ),
+		'featured'   => array( 'label' => __( 'Show in highlights', 'tourbook' ), 'type' => 'bool' ),
+		'conditions' => array( 'label' => __( 'Conditions', 'tourbook' ), 'type' => 'textarea', 'help' => __( 'Snow, weather, trail. Public.', 'tourbook' ) ),
+		'gpx'        => array( 'label' => __( 'GPX track', 'tourbook' ), 'type' => 'int' ),
+	);
+}
+
+/** Read one public field of a tour. */
+function tourbook_get( $post_id, $key ) {
+	return get_post_meta( $post_id, '_tb_' . $key, true );
+}
+
+/** All fields of a tour as an array, numbers cast. */
+function tourbook_tour( $post ) {
+	$post = get_post( $post );
+	$t    = array(
+		'id'    => $post->ID,
+		'title' => get_the_title( $post ),
+		'url'   => get_permalink( $post ),
+	);
+	foreach ( tourbook_fields() as $k => $f ) {
+		$v = tourbook_get( $post->ID, $k );
+		if ( 'int' === $f['type'] ) {
+			$v = '' === $v ? 0 : (int) $v;
+		} elseif ( 'number' === $f['type'] ) {
+			$v = '' === $v ? 0 : (float) $v;
+		} elseif ( 'bool' === $f['type'] ) {
+			$v = (bool) $v;
+		}
+		$t[ $k ] = $v;
+	}
+	if ( ! $t['date'] ) {
+		$t['date'] = get_the_date( 'Y-m-d', $post );
+	}
+	if ( ! $t['activity'] ) {
+		$t['activity'] = 'ski';
+	}
+	$peaks      = get_the_terms( $post, 'tour_peak' );
+	$t['peaks'] = is_array( $peaks ) ? $peaks : array();
+	return $t;
+}
+
+/**
+ * Published tours, newest first, as arrays.
+ *
+ * @param array $args activity, year, limit.
+ */
+function tourbook_tours( $args = array() ) {
+	$args = wp_parse_args(
+		$args,
+		array(
+			'activity' => '',
+			'year'     => '',
+			'limit'    => -1,
+		)
+	);
+	$meta = array();
+	if ( $args['activity'] ) {
+		$meta[] = array(
+			'key'     => '_tb_activity',
+			'value'   => array_map( 'trim', explode( ',', $args['activity'] ) ),
+			'compare' => 'IN',
+		);
+	}
+	if ( $args['year'] ) {
+		$meta[] = array(
+			'key'     => '_tb_date',
+			'value'   => array( $args['year'] . '-01-01', $args['year'] . '-12-31' ),
+			'compare' => 'BETWEEN',
+			'type'    => 'DATE',
+		);
+	}
+	$q    = new WP_Query(
+		array(
+			'post_type'      => 'tour',
+			'post_status'    => 'publish',
+			'posts_per_page' => (int) $args['limit'],
+			'meta_query'     => $meta, // phpcs:ignore WordPress.DB.SlowDBQuery
+			'no_found_rows'  => true,
+		)
+	);
+	$out = array_map( 'tourbook_tour', $q->posts );
+	usort(
+		$out,
+		function ( $a, $b ) {
+			return strcmp( $b['date'], $a['date'] );
+		}
+	);
+	return $out;
+}
+
+/** Resolve year="current" / "all" / 2026. */
+function tourbook_year_arg( $year ) {
+	$year = strtolower( trim( (string) $year ) );
+	if ( '' === $year || 'all' === $year ) {
+		return '';
+	}
+	if ( 'current' === $year ) {
+		return wp_date( 'Y' );
+	}
+	return preg_match( '/^\d{4}$/', $year ) ? $year : '';
+}
+
+/** Swiss number format: 1’730. */
+function tourbook_num( $n, $dec = 0 ) {
+	return number_format_i18n( (float) $n, $dec );
+}
+
+/** Kilometres: one decimal unless whole. */
+function tourbook_km( $km ) {
+	$km = (float) $km;
+	return tourbook_num( $km, abs( $km - round( $km ) ) < 0.05 ? 0 : 1 );
+}
+
+/** Date in the site's date format. */
+function tourbook_date( $ymd ) {
+	$ts = strtotime( $ymd . ' 12:00:00' );
+	return $ts ? date_i18n( get_option( 'date_format' ), $ts ) : '';
+}
+
+/** Name of the main peak of a tour (first assigned peak term, else title). */
+function tourbook_peak_name( $t ) {
+	return ! empty( $t['peaks'] ) ? $t['peaks'][0]->name : $t['title'];
+}

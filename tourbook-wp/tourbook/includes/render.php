@@ -1,0 +1,282 @@
+<?php
+/**
+ * Front end: assets, the tour page (stats, report, map, profile, facts) and shared bits (cards, profile SVG).
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+function tourbook_enqueue( $map = false ) {
+	$deps = array();
+	if ( $map ) {
+		wp_enqueue_style( 'tourbook-leaflet', TOURBOOK_URL . 'vendor/leaflet/leaflet.css', array(), '1.9.4' );
+		wp_register_script( 'tourbook-leaflet', TOURBOOK_URL . 'vendor/leaflet/leaflet.js', array(), '1.9.4', true );
+		$deps[] = 'tourbook-leaflet';
+	}
+	wp_enqueue_style( 'tourbook', TOURBOOK_URL . 'assets/tourbook.css', array(), TOURBOOK_VERSION );
+	if ( ! wp_script_is( 'tourbook', 'enqueued' ) ) {
+		wp_enqueue_script( 'tourbook', TOURBOOK_URL . 'assets/tourbook.js', $deps, TOURBOOK_VERSION, true );
+	}
+}
+
+add_action(
+	'wp_enqueue_scripts',
+	function () {
+		if ( is_singular( 'tour' ) ) {
+			tourbook_enqueue( (bool) tourbook_track( get_queried_object_id() ) );
+		} elseif ( is_post_type_archive( 'tour' ) || is_tax( 'tour_peak' ) ) {
+			tourbook_enqueue();
+		}
+	}
+);
+
+/** Wrap the tour report with stats on top and route / conditions below. */
+add_filter(
+	'the_content',
+	function ( $content ) {
+		if ( ! is_singular( 'tour' ) || ! in_the_loop() || ! is_main_query() || get_the_ID() !== get_queried_object_id() ) {
+			return $content;
+		}
+		$t = tourbook_tour( get_the_ID() );
+		return tourbook_tour_head( $t ) . '<div class="tb-report">' . $content . '</div>' . tourbook_tour_foot( $t );
+	},
+	20
+);
+
+/** Short card summary on archives (when the theme prints excerpts). */
+add_filter(
+	'get_the_excerpt',
+	function ( $excerpt, $post ) {
+		if ( is_admin() || 'tour' !== get_post_type( $post ) || has_excerpt( $post ) ) {
+			return $excerpt;
+		}
+		$t = tourbook_tour( $post );
+		return wp_strip_all_tags( tourbook_meta_line( $t ) ) . ( $t['subtitle'] ? '. ' . $t['subtitle'] : '' );
+	},
+	20,
+	2
+);
+
+function tourbook_label( $t ) {
+	$a = tourbook_activities();
+	return isset( $a[ $t['activity'] ] ) ? $a[ $t['activity'] ] : $t['activity'];
+}
+
+function tourbook_meta_line( $t, $with_region = true ) {
+	$bits = array( esc_html( tourbook_date( $t['date'] ) ) );
+	if ( $with_region && $t['region'] ) {
+		$bits[] = esc_html( $t['region'] );
+	}
+	if ( $t['vert'] ) {
+		$bits[] = '↑ ' . tourbook_num( $t['vert'] ) . ' m';
+	}
+	if ( $t['distance'] ) {
+		$bits[] = tourbook_km( $t['distance'] ) . ' km';
+	}
+	return '<span>' . implode( '</span><span>', $bits ) . '</span>';
+}
+
+function tourbook_badges( $t ) {
+	$h = '<span class="tb-tag tb-' . ( tourbook_is_winter( $t['activity'] ) ? 'winter' : 'summer' ) . '">' . esc_html( tourbook_label( $t ) ) . '</span>';
+	if ( $t['turned'] ) {
+		$h .= '<span class="tb-tag tb-turned">' . esc_html__( 'Turned back', 'tourbook' ) . '</span>';
+	}
+	return $h;
+}
+
+/** Stats strip and subtitle shown above the report. */
+function tourbook_tour_head( $t ) {
+	$h = '<div class="tb-tour-head">';
+	$h .= '<p class="tb-kicker">' . tourbook_badges( $t ) . '<span class="tb-when">' . esc_html( tourbook_date( $t['date'] ) ) . '</span></p>';
+	if ( $t['subtitle'] ) {
+		$h .= '<p class="tb-sub">' . esc_html( $t['subtitle'] ) . '</p>';
+	}
+	$stats = array();
+	if ( $t['vert'] ) {
+		$stats[] = array( tourbook_num( $t['vert'] ) . ' m', __( 'vertical', 'tourbook' ) );
+	}
+	if ( $t['distance'] ) {
+		$stats[] = array( tourbook_km( $t['distance'] ) . ' km', __( 'distance', 'tourbook' ) );
+	}
+	if ( $t['time'] ) {
+		$stats[] = array( $t['time'], __( 'time', 'tourbook' ) );
+	}
+	if ( $t['high'] ) {
+		$stats[] = array( tourbook_num( $t['high'] ) . ' m', $t['turned'] ? __( 'high point', 'tourbook' ) : __( 'summit', 'tourbook' ) );
+	}
+	if ( $stats ) {
+		$h .= tourbook_stat_strip( $stats );
+	}
+	return $h . '</div>';
+}
+
+function tourbook_stat_strip( $stats ) {
+	$h = '<div class="tb-stats">';
+	foreach ( $stats as $s ) {
+		$h .= '<div><b>' . esc_html( $s[0] ) . '</b><span>' . esc_html( $s[1] ) . '</span></div>';
+	}
+	return $h . '</div>';
+}
+
+/** Map, profile, facts, conditions and previous / next links below the report. */
+function tourbook_tour_foot( $t ) {
+	$track = tourbook_track( $t['id'] );
+	$h     = '<div class="tb-tour-foot">';
+	if ( $track ) {
+		$h .= '<h2 class="tb-h">' . esc_html__( 'Route', 'tourbook' ) . '</h2>';
+		if ( ! empty( $track['line'] ) && apply_filters( 'tourbook_show_map', true, $t ) ) {
+			$h .= '<div class="tb-map" data-line="' . esc_attr( wp_json_encode( $track['line'] ) ) . '" data-winter="' . ( tourbook_is_winter( $t['activity'] ) ? '1' : '0' ) . '" role="img" aria-label="' . esc_attr__( 'Map of the route', 'tourbook' ) . '"></div>';
+		}
+		if ( ! empty( $track['profile'] ) ) {
+			$h .= tourbook_profile_svg( $track['profile'] );
+		}
+	}
+
+	$rows = array();
+	if ( $t['start'] ) {
+		$rows[] = array( __( 'Start', 'tourbook' ), esc_html( $t['start'] ) );
+	}
+	if ( $t['peaks'] ) {
+		$links = array();
+		foreach ( $t['peaks'] as $p ) {
+			$ht      = (int) get_term_meta( $p->term_id, '_tb_height', true );
+			$links[] = '<a href="' . esc_url( get_term_link( $p ) ) . '">' . esc_html( $p->name ) . '</a>' . ( $ht ? ' ' . esc_html( tourbook_num( $ht ) ) . ' m' : '' );
+		}
+		$rows[] = array( $t['turned'] ? __( 'Goal', 'tourbook' ) : _n( 'Summit', 'Summits', count( $links ), 'tourbook' ), implode( ', ', $links ) );
+	}
+	if ( $t['region'] ) {
+		$rows[] = array( __( 'Region', 'tourbook' ), esc_html( $t['region'] ) );
+	}
+	$levels = tourbook_danger_levels();
+	if ( $t['danger'] && isset( $levels[ $t['danger'] ] ) ) {
+		$rows[] = array( __( 'Avalanche danger', 'tourbook' ), tourbook_danger_chip( $t['danger'] ) );
+	}
+	$rows[] = array( __( 'Activity', 'tourbook' ), esc_html( tourbook_label( $t ) ) );
+
+	$h .= '<div class="tb-facts"><div><h2 class="tb-h">' . esc_html__( 'Facts', 'tourbook' ) . '</h2><dl>';
+	foreach ( $rows as $r ) {
+		$h .= '<dt>' . esc_html( $r[0] ) . '</dt><dd>' . $r[1] . '</dd>';
+	}
+	$h .= '</dl></div>';
+	if ( $t['conditions'] ) {
+		$h .= '<div><h2 class="tb-h">' . esc_html__( 'Conditions', 'tourbook' ) . '</h2><p>' . nl2br( esc_html( $t['conditions'] ) ) . '</p>';
+		if ( $t['danger'] ) {
+			$h .= '<p class="tb-note">' . wp_kses_post( __( 'Danger level from the SLF bulletin on the day. Current bulletin: <a href="https://whiterisk.ch">whiterisk.ch</a> / <a href="https://www.slf.ch">slf.ch</a>.', 'tourbook' ) ) . '</p>';
+		}
+		$h .= '</div>';
+	}
+	$h .= '</div>';
+
+	$h .= tourbook_pager( $t );
+	return $h . '</div>';
+}
+
+function tourbook_danger_chip( $level ) {
+	$l = tourbook_danger_levels();
+	if ( ! isset( $l[ $level ] ) ) {
+		return '';
+	}
+	return '<span class="tb-danger"><i style="background:' . esc_attr( $l[ $level ][1] ) . '"></i>' . esc_html( $level . ' ' . $l[ $level ][0] ) . '</span>';
+}
+
+/** Older / newer tour by tour date. */
+function tourbook_pager( $t ) {
+	$all = tourbook_tours();
+	$i   = null;
+	foreach ( $all as $k => $x ) {
+		if ( $x['id'] === $t['id'] ) {
+			$i = $k;
+		}
+	}
+	if ( null === $i ) {
+		return '';
+	}
+	$older = isset( $all[ $i + 1 ] ) ? $all[ $i + 1 ] : null;
+	$newer = $i > 0 ? $all[ $i - 1 ] : null;
+	$h     = '<nav class="tb-pager" aria-label="' . esc_attr__( 'More tours', 'tourbook' ) . '">';
+	$h    .= $older ? '<a href="' . esc_url( $older['url'] ) . '">← ' . esc_html( $older['title'] ) . '</a>' : '<span></span>';
+	$h    .= $newer ? '<a href="' . esc_url( $newer['url'] ) . '">' . esc_html( $newer['title'] ) . ' →</a>' : '';
+	return $h . '</nav>';
+}
+
+/** Elevation profile as an inline SVG (no JavaScript needed). */
+function tourbook_profile_svg( $profile ) {
+	$w    = 800;
+	$hgt  = 220;
+	$pl   = 4;
+	$pr   = 12;
+	$pt   = 22;
+	$pb   = 26;
+	$km   = end( $profile )[0];
+	$eles = array_column( $profile, 1 );
+	$mn   = min( $eles );
+	$mx   = max( $eles );
+	if ( $km <= 0 ) {
+		return '';
+	}
+	$span = max( 100, $mx - $mn );
+	$lo   = floor( ( $mn - $span * 0.08 ) / 100 ) * 100;
+	$hi   = ceil( ( $mx + $span * 0.08 ) / 100 ) * 100;
+	$x    = function ( $d ) use ( $km, $w, $pl, $pr ) {
+		return round( $pl + $d / $km * ( $w - $pl - $pr ), 1 );
+	};
+	$y    = function ( $e ) use ( $lo, $hi, $hgt, $pt, $pb ) {
+		return round( $hgt - $pb - ( $e - $lo ) / ( $hi - $lo ) * ( $hgt - $pt - $pb ), 1 );
+	};
+	$pts  = array();
+	$top  = $profile[0];
+	foreach ( $profile as $p ) {
+		$pts[] = $x( $p[0] ) . ',' . $y( $p[1] );
+		if ( $p[1] > $top[1] ) {
+			$top = $p;
+		}
+	}
+	$line = implode( ' ', $pts );
+	$base = $hgt - $pb;
+	$step = ( $hi - $lo ) > 1200 ? 500 : ( ( $hi - $lo ) > 500 ? 200 : 100 );
+	$grid = '';
+	$lbl  = '';
+	$lb   = function ( $vx, $vy, $cls, $text ) use ( $w, $hgt ) {
+		return '<span class="tb-lb ' . $cls . '" style="left:' . round( $vx / $w * 100, 2 ) . '%;top:' . round( $vy / $hgt * 100, 2 ) . '%">' . esc_html( $text ) . '</span>';
+	};
+	for ( $e = ceil( $lo / $step ) * $step; $e <= $hi; $e += $step ) {
+		$grid .= '<line x1="' . $pl . '" x2="' . ( $w - $pr ) . '" y1="' . $y( $e ) . '" y2="' . $y( $e ) . '" class="tb-gl"/>';
+		$lbl  .= $lb( $pl, $y( $e ), 'tb-lb-y', tourbook_num( $e ) );
+	}
+	$kstep = $km > 40 ? 10 : ( $km > 16 ? 5 : ( $km > 6 ? 2 : 1 ) );
+	for ( $d = 0; $d <= $km + 0.001; $d += $kstep ) {
+		$lbl .= $lb( $x( $d ), $hgt - 4, 0 === $d ? 'tb-lb-x tb-lb-x0' : 'tb-lb-x', $d . ( 0 === $d ? ' km' : '' ) );
+	}
+	$data = wp_json_encode( $profile );
+	return '<figure class="tb-profile"><div class="tb-pbox"><svg viewBox="0 0 ' . $w . ' ' . $hgt . '" preserveAspectRatio="none" role="img" aria-label="' . esc_attr(
+		sprintf(
+			/* translators: 1: lowest, 2: highest elevation, 3: km */
+			__( 'Elevation profile from %1$s m to %2$s m over %3$s km', 'tourbook' ),
+			tourbook_num( $mn ),
+			tourbook_num( $mx ),
+			tourbook_km( $km )
+		)
+	) . '" data-profile="' . esc_attr( $data ) . '" data-x0="' . $pl . '" data-x1="' . ( $w - $pr ) . '" data-lo="' . $lo . '" data-hi="' . $hi . '" data-pt="' . $pt . '" data-pb="' . $pb . '">'
+		. $grid
+		. '<polygon class="tb-area" points="' . $x( 0 ) . ',' . $base . ' ' . $line . ' ' . $x( $km ) . ',' . $base . '"/>'
+		. '<polyline class="tb-line" points="' . $line . '"/>'
+		. '<circle class="tb-top" cx="' . $x( $top[0] ) . '" cy="' . $y( $top[1] ) . '" r="4"/>'
+		. '<g class="tb-hover" hidden><line y1="' . $pt . '" y2="' . $base . '"/><circle r="4"/></g>'
+		. '</svg>' . $lbl . $lb( $x( $top[0] ), $y( $top[1] ) - 6, 'tb-lb-top', tourbook_num( $top[1] ) . ' m' ) . '</div><figcaption class="tb-readout" aria-live="polite"></figcaption></figure>';
+}
+
+/** One tour card: featured image, badges, title, meta line. */
+function tourbook_card( $t, $label = '' ) {
+	$img = get_the_post_thumbnail( $t['id'], 'large', array( 'loading' => 'lazy', 'sizes' => '(max-width: 700px) 100vw, 50vw' ) );
+	if ( ! $img ) {
+		$img = '<span class="tb-noimg" aria-hidden="true"></span>';
+	}
+	$year = substr( $t['date'], 0, 4 );
+	$h    = '<a class="tb-card" href="' . esc_url( $t['url'] ) . '" data-activity="' . esc_attr( $t['activity'] ) . '" data-year="' . esc_attr( $year ) . '">';
+	$h   .= '<span class="tb-ph">' . $img . '<span class="tb-badges">' . ( $label ? '<span class="tb-tag">' . esc_html( $label ) . '</span>' : tourbook_badges( $t ) ) . '</span></span>';
+	$h   .= '<span class="tb-bd"><span class="tb-title">' . esc_html( $t['title'] ) . '</span>';
+	if ( $t['subtitle'] ) {
+		$h .= '<span class="tb-cardsub">' . esc_html( $t['subtitle'] ) . '</span>';
+	}
+	$h .= '<span class="tb-meta">' . tourbook_meta_line( $t ) . '</span></span></a>';
+	return $h;
+}
