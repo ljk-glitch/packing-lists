@@ -161,6 +161,7 @@ const GROUP={"1":"Solo","2":"2","3":"3","4":"4","5":"5+"};
 const PLAN={asplanned:"As planned",safer:"Changed to safer",turned:"Turned back",bigger:"Went bigger"};
 const GUT={"1":"Relaxed","2":"Fine","3":"Unsure","4":"Uneasy","5":"Scared"};
 const VOICED={yes:"Yes",no:"No, kept quiet",nothing:"Had none"};
+const REASONS={felt:"Felt fine",tests:"Snow tests were good",nosigns:"No signs of instability",bulletin:"Bulletin was favourable",terrain:"Low-consequence terrain",spacing:"Good spacing / one at a time",stable:"Stable weather",known:"Knew current conditions",group:"Group agreed"};
 const HUMAN={familiar:"Familiar terrain",acceptance:"Wanted to impress",commit:"Committed to the plan",expert:"Trusted the leader",tracks:"Tracks / powder fever",social:"Other groups there",time:"Time pressure",tired:"Fatigue"};
 const OUTCOME={none:"Nothing happened",minor:"Small sign / slough",close:"Close call",caught:"Caught / involved"};
 const HINDSIGHT={yes:"Yes",mostly:"Mostly",no:"No"};
@@ -257,7 +258,7 @@ function backupNudge(){
 /* ---------- form ---------- */
 let F={}; // working copy
 function blank(){return{id:null,date:today(),name:"",region:"",group:"",partners:"",danger:null,dangerSub:"",problems:[],coreAspects:[],coreElev:"",
-  wind:"",vis:"",temp:"",newsnow:"",signs:[],aspects:[],maxElev:"",steep:"",traps:[],plan:"",keyDecision:"",gut:"",voiced:"",human:[],outcome:"",story:"",hindsight:"",lesson:""}}
+  wind:"",vis:"",temp:"",newsnow:"",signs:[],aspects:[],maxElev:"",steep:"",traps:[],plan:"",keyDecision:"",gut:"",voiced:"",human:[],reasons:[],outcome:"",story:"",hindsight:"",lesson:""}}
 function chips(key,opts,multi,extraCls=""){
   return `<div class="chips" data-key="${key}" data-multi="${multi?1:0}">`+Object.entries(opts).map(([v,l])=>{
     const on=multi?arr(F[key]).includes(v):String(F[key])===v;
@@ -319,7 +320,7 @@ function viewForm(id){
     fld("Key decision point",`<textarea name="keyDecision" placeholder="Where did you stop and decide? What tipped it?">${esc(F.keyDecision)}</textarea>`)+
     fld("How did it feel in the moment?",chips("gut",GUT,false))+
     fld("Did you voice concerns?",chips("voiced",VOICED,false))+
-    fld("What pulled you along?",chips("human",HUMAN,true),"be honest"))}
+    fld("Why did you go on?",`<div class="small muted" style="margin:-2px 0 8px">Your assessment</div>${chips("reasons",REASONS,true)}<div class="small muted" style="margin:14px 0 8px">Pressures and traps <span style="opacity:.8">(be honest)</span></div>${chips("human",HUMAN,true)}`))}
   ${sec(7,"Outcome & lessons",
     fld("What happened",chips("outcome",OUTCOME,false))+
     fld("Would you decide the same again?",chips("hindsight",HINDSIGHT,false))+
@@ -388,7 +389,7 @@ function viewDetail(id){
     ["Wind",L(WIND,t.wind)],["Visibility",L(VIS,t.vis)],["Temperature",L(TEMP,t.temp)],["New snow",L(NEWSNOW,t.newsnow)],
     ["Signs",M(SIGNS,t.signs)],
     ["Aspects",arr(t.aspects).join(" ")],["Highest",t.maxElev?t.maxElev+" m":""],["Steepest",L(STEEP,t.steep)],["Traps",M(TRAPS,t.traps)],
-    ["Plan",L(PLAN,t.plan)],["Felt",L(GUT,t.gut)],["Voiced",L(VOICED,t.voiced)],["Pulled by",M(HUMAN,t.human)],
+    ["Plan",L(PLAN,t.plan)],["Felt",L(GUT,t.gut)],["Voiced",L(VOICED,t.voiced)],["Reasons",M(REASONS,t.reasons)],["Pulled by",M(HUMAN,t.human)],
     ["Outcome",L(OUTCOME,t.outcome)],["Same again?",L(HINDSIGHT,t.hindsight)]
   ].filter(r=>r[1]);
   const core=inCore(t);
@@ -452,6 +453,15 @@ function analyse(T){
   const top=Object.entries(hf).sort((a,b)=>b[1]-a[1]);
   if(top.length&&top[0][1]>=2) out.push({tone:"info",k:`${top[0][1]}×`,t:`Your most common pull: “${HUMAN[top[0][0]]}”${top[1]&&top[1][1]>=2?`, then “${HUMAN[top[1][0]]}”`:""}.`,d:"Naming it in the moment is the best way to weaken it."});
 
+  // 7b. Assessment reasons
+  const rf={};T.forEach(t=>arr(t.reasons).forEach(r=>rf[r]=(rf[r]||0)+1));
+  const rtop=Object.entries(rf).sort((a,b)=>b[1]-a[1]);
+  if(rtop.length&&rtop[0][1]>=2) out.push({tone:"info",k:`${rtop[0][1]}×`,t:`Your most common reason to go on: “${REASONS[rtop[0][0]]}”${rtop[1]&&rtop[1][1]>=2?`, then “${REASONS[rtop[1][0]]}”`:""}.`});
+  const feltOnly=T.filter(t=>arr(t.reasons).length&&arr(t.reasons).every(r=>r==="felt"||r==="group"));
+  if(feltOnly.length>=2) out.push({tone:"warn",k:`${feltOnly.length}`,t:`On ${feltOnly.length} tours your only reasons to continue were a feeling or group agreement, with no observation or test behind them.`,d:"Feeling fine is real information, but it's the easiest one to fool."});
+  const contra=T.filter(t=>hadSigns(t)&&arr(t.reasons).some(r=>r==="nosigns"||r==="felt"));
+  if(contra.length) out.push({tone:"warn",k:`${contra.length}`,t:`On ${contra.length} tour${contra.length>1?"s":""} you logged warning signs but gave “felt fine” or “no signs” as a reason to go on.`,d:"Worth a second look: what did you see, and how did you explain it away?"});
+
   // 8. Close calls: what they share
   const cc=T.filter(t=>t.outcome==="close"||t.outcome==="caught");
   if(cc.length>=2){
@@ -459,6 +469,7 @@ function analyse(T){
     const share=(fn,label)=>{const k=cc.filter(fn).length;if(k>=Math.max(2,Math.ceil(cc.length*.6)))common.push(`${label} (${k}/${cc.length})`)};
     Object.entries(PROBLEMS).forEach(([p,l])=>share(t=>arr(t.problems).includes(p),l.toLowerCase()));
     Object.entries(HUMAN).forEach(([p,l])=>share(t=>arr(t.human).includes(p),"“"+l.toLowerCase()+"”"));
+    Object.entries(REASONS).forEach(([p,l])=>share(t=>arr(t.reasons).includes(p),"“"+l.toLowerCase()+"”"));
     share(hadSigns,"warning signs seen"); share(t=>Number(t.group)>=4,"groups of 4+"); share(t=>t.voiced==="no","concerns not voiced"); share(steep35,"35°+ slopes");
     out.push({tone:"bad",k:`${cc.length}`,t:`${cc.length} close calls so far.${common.length?" They have in common: "+common.join(", ")+".":" No single common factor yet."}`});
   }
