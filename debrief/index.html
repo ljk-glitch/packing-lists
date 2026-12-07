@@ -772,7 +772,7 @@ async function nolioGet(path,params){
   return j;
 }
 const NOLIO_XC=["spt_60FFcXVtSoasCgj","spt_8Wkfia7SvLrqmHc","spt_R2d5EkFA0al5mZB"]; // XC classic, skate, double poling
-const isTourish=w=>w.sport===NOLIO_SKI||(NOLIO_XC.includes(w.sport)&&w.elevation_gain&&w.elevation_gain.value>=500);
+const isTourish=w=>w.sport===NOLIO_SKI||(NOLIO_XC.includes(w.sport)&&w.elevation_gain&&w.elevation_gain.value>=600);
 async function nolioRecent(days){ // every sport: the watch may log a tour as XC skiing until it's changed in Nolio
   const from=new Date(Date.now()-days*864e5);
   const j=await nolioGet("real/trainings/",{date_from:isoDay(from),limit:100,
@@ -880,7 +880,7 @@ function downloadGpx(id){
 function nolioCard(){
   const k=nolioKey();
   return `<h2>Nolio</h2><div class="card stack">
-    ${k?`<div>Connected with key ending <b>…${esc(k.slice(-4))}</b>. New ski mountaineering workouts (and XC ski ones with 500 m+ of climbing) show up on the Tours tab, ready to debrief, with distance, gain, high point, region and GPS track filled in.</div>
+    ${k?`<div>Connected with key ending <b>…${esc(k.slice(-4))}</b>. New ski mountaineering workouts (and XC ski ones with 600 m+ of climbing) show up on the Tours tab, ready to debrief, with distance, gain, high point, region and GPS track filled in.</div>
       <div class="row"><button class="btn grow" onclick="testNolio()">Check now</button><button class="btn danger" onclick="setNolio('')">Remove key</button></div>`
     :`<div class="small muted">Paste a Nolio API key to fill debriefs from your watch: in Nolio open Settings, Personal application, and create an API key that can read your trainings. It stays on this device and is never synced.</div>
       <input type="password" id="nolioKeyIn" placeholder="nolio_sk_…" autocomplete="off" style="min-height:44px;padding:10px 13px;border-radius:12px;border:1px solid var(--line);background:var(--surface2)">
