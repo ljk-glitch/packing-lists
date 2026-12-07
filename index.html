@@ -184,7 +184,7 @@ pre.ex{background:var(--card);padding:10px 12px;border-radius:10px;overflow-x:au
 
 <script>
 {
-const SEED_VER = 6;
+const SEED_VER = 7;
 const DEFAULT_CATS = ["Ski & ascent","Avalanche & safety","Technical","Rope & rescue","Planning & navigation","Clothing","Food & personal","Hut","Repair","Fuel","Gear","Health & care","Personal","Overnight","Other"];
 const COLORS = ["#0b4f8a","#e2541c","#11795a","#6b3fa0","#a8325e","#2f6f7e"];
 const uid = () => Math.random().toString(36).slice(2,9);
@@ -198,7 +198,7 @@ function seed(){
   const base={id:uid(),name:"Base",base:true,includes:[],items:[
     I("Skis",0,"Adret 78 for tight couloirs, Ubac 89 for less tight steeps, Bent 100 otherwise",C),
     I("Skins",0,"Glue checked; skin savers if overnight",C),
-    I("Ski crampons (Harscheisen)",0,"Must fit the binding width",C),
+    I("Ski crampons (Harscheisen)",1,"Must fit the binding width",C),
     I("Touring boots",0,"Walk/ski lock checked",C),
     I("Poles",0,"",C),
     I("Ski straps x2–3",0,"Repairs, A-frame carry, splint",C),
@@ -366,7 +366,7 @@ function load(k){ try{ const v=localStorage.getItem(k); return v?JSON.parse(v):n
 function store(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){ canSave=false; } }
 let DATA = load("pk.data");
 if(!DATA || !Array.isArray(DATA.activities) || (!DATA.edited && (DATA.seed||0) < SEED_VER)) DATA = seed();
-else if((DATA.seed||0) < SEED_VER){ const sd=seed(); sd.activities.forEach(a=>{ if(!DATA.activities.some(x=>keyOf(x.name)===keyOf(a.name))) DATA.activities.push(a); }); DATA.seed=SEED_VER; }
+else if((DATA.seed||0) < SEED_VER){ const sd=seed(); sd.activities.forEach(a=>{ if(!DATA.activities.some(x=>keyOf(x.name)===keyOf(a.name))) DATA.activities.push(a); }); if((DATA.seed||0) < 7) DATA.activities.forEach(a=>a.modules.forEach(m=>m.items.forEach(i=>{ if(keyOf(i.name)==="ski crampons (harscheisen)") i.opt=true; }))); DATA.seed=SEED_VER; }
 let TRIP = load("pk.trip") || {cur:null,on:{},ticks:{},hide:false};
 const saveData = () => { DATA.edited = true; store("pk.data", DATA); };
 const saveTrip = () => store("pk.trip", TRIP);
@@ -721,8 +721,9 @@ document.addEventListener("click", async e=>{
       if(on.has(id)) on.delete(id); else if(!inc) on.add(id); else { toast("Switch off the add-on that includes it first"); break; }
       TRIP.on[act.id]=[...on]; saveTrip(); render(); break; }
     case "start": TRIP.cur=id; saveTrip(); go({v:"list",id}); break;
-    case "tick": { const was=prog(act); const t=ticks(act); const k=b.dataset.k; if(t[k]) delete t[k]; else t[k]=1; saveTrip(); keepScroll();
-      const now=prog(act); if(now.mine.length && now.done===now.mine.length && was.done<was.mine.length) confetti(); break; }
+    case "tick": { const was=prog(act); const wasOk=was.mine.filter(i=>!i.opt).every(i=>was.t[i.key]); const t=ticks(act); const k=b.dataset.k; if(t[k]) delete t[k]; else t[k]=1; saveTrip(); keepScroll();
+      const need=q=>q.mine.filter(i=>!i.opt), ok=q=>need(q).every(i=>q.t[i.key]);
+      const now=prog(act); if(need(now).length && ok(now) && !wasOk) confetti(); break; }
     case "share": openSheet({k:"share"}); break;
     case "split": { const sp=splits(act); const k=b.dataset.k; const nx={"":"me",me:"p",p:""}[sp[k]||""]; if(nx) sp[k]=nx; else delete sp[k]; saveTrip(); renderSheet(); keepScroll(); break; }
     case "sharecopy": { const txt=shareText(act); try{ await navigator.clipboard.writeText(txt); toast("List copied. Paste it into a message."); }catch(_){ await saveFile(`${slug(act.name)}-gear-split.txt`, txt, "Saved the list as a text file"); } break; }
