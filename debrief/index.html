@@ -131,6 +131,8 @@ textarea.notes{min-height:200px}
 .toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;font-size:14px;z-index:50;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.show{opacity:1}
 .hidden{display:none!important}
+.summer .ski{display:none!important}
+.summer .sect .num{display:none}
 </style>
 <script src="../sync.js" data-app="debrief"></script>
 </head>
@@ -225,7 +227,7 @@ function render(){
 }
 
 /* ---------- tours list ---------- */
-function badge(t){const d=DANGER[t.danger];return d?`<div class="badge" style="background:${d.c}">${t.danger}${t.dangerSub==="+"?"+":t.dangerSub==="-"?"−":""}</div>`:`<div class="badge na">?</div>`}
+function badge(t){if(t.kind==="run")return `<div class="badge na" title="Run / hike">🏃</div>`;const d=DANGER[t.danger];return d?`<div class="badge" style="background:${d.c}">${t.danger}${t.dangerSub==="+"?"+":t.dangerSub==="-"?"−":""}</div>`:`<div class="badge na">?</div>`}
 function viewTours(){
   const list=[...tours].sort((a,b)=>(b.date||"").localeCompare(a.date||"")||(b.created||0)-(a.created||0));
   let h=`<a class="hub-link" href="../apps/" style="display:inline-block;padding:0 0 8px;font-size:14px;font-weight:600;color:inherit;opacity:.6;text-decoration:none">‹ All apps</a><div class="top"><div><h1>Tour debrief</h1><div class="sub">${tours.length?`${tours.length} tour${tours.length>1?"s":""} logged`:"Reflect after every tour"}</div></div></div>`;
@@ -267,7 +269,7 @@ function backupNudge(){
 /* ---------- form ---------- */
 let F={}; // working copy
 function blank(){return{id:null,date:today(),name:"",region:"",group:"",partners:"",danger:null,dangerSub:"",problems:[],coreAspects:[],coreElev:"",
-  wind:"",vis:"",temp:"",newsnow:"",signs:[],aspects:[],maxElev:"",dist:"",gain:"",steep:"",traps:[],plan:"",keyDecision:"",gut:"",voiced:"",human:[],reasons:[],turnReasons:[],outcome:"",story:"",hindsight:"",lesson:"",dur:"",nolio:"",startCity:"",trk:null}}
+  wind:"",vis:"",temp:"",newsnow:"",signs:[],aspects:[],maxElev:"",dist:"",gain:"",steep:"",traps:[],plan:"",keyDecision:"",gut:"",voiced:"",human:[],reasons:[],turnReasons:[],outcome:"",story:"",hindsight:"",lesson:"",dur:"",nolio:"",startCity:"",trk:null,kind:""}}
 function chips(key,opts,multi,extraCls=""){
   return `<div class="chips" data-key="${key}" data-multi="${multi?1:0}">`+Object.entries(opts).map(([v,l])=>{
     const on=multi?arr(F[key]).includes(v):String(F[key])===v;
@@ -298,12 +300,13 @@ function viewForm(id,keep){
   else if(existing) F=JSON.parse(JSON.stringify(Object.assign(blank(),existing)));
   else { const d=ls.get(DRAFT,null); F=d&&!d.id?Object.assign(blank(),d):blank(); }
   const regions=[...new Set(tours.map(t=>t.region).filter(Boolean))];
-  const sec=(n,title,body)=>`<section class="sect"><h3><span class="num">${n}</span>${title}</h3>${body}</section>`;
+  const sec=(n,title,body,ski)=>`<section class="sect${ski?" ski":""}"><h3><span class="num">${n}</span>${title}</h3>${body}</section>`;
   const fld=(label,body,hint)=>`<div class="field"><span class="flabel">${label}${hint?`<span class="hint">${hint}</span>`:""}</span>${body}</div>`;
   return `<div class="top"><div><h1>${existing?"Edit debrief":"New debrief"}</h1><div class="sub">Only the tour name is required. Skip anything you don't know.</div></div></div>
-  <form id="f" autocomplete="off">
+  <form id="f" autocomplete="off" class="${F.kind==="run"?"summer":""}">
   ${sec(1,"The tour",
     (nolioKey()?`<div class="field"><button type="button" class="btn block" onclick="pickNolio()">${F.nolio?"↻ Refill from Nolio":"Fill from Nolio"}</button><div id="nolioPick" class="stack hidden" style="margin-top:8px"></div></div>`:"")+
+    fld("Type",chips("kind",{"":"⛷️ Ski tour",run:"🏃 Run / hike"},false))+
     fld("Tour",`<input type="text" name="name" placeholder="e.g. Piz Belvair from Chamues-ch" value="${esc(F.name)}">`)+
     fld("Date",`<input type="date" name="date" value="${esc(F.date)}">`)+
     fld("Region",regionSelect(regions),"SLF warning region")+
@@ -313,33 +316,31 @@ function viewForm(id,keep){
     fld("Danger level",dangerChips()+`<div style="margin-top:8px">${chips("dangerSub",{"-":"low end (−)","=":"middle (=)","+":"high end (+)"},false)}</div>`)+
     fld("Avalanche problems",chips("problems",PROBLEMS,true))+
     fld("Core zone aspects",rosePick("coreAspects","core","Tap the aspects the bulletin flagged as most critical."))+
-    fld("Core zone above",`<input type="number" inputmode="numeric" name="coreElev" placeholder="e.g. 2200" value="${esc(F.coreElev)}">`,"metres"))}
+    fld("Core zone above",`<input type="number" inputmode="numeric" name="coreElev" placeholder="e.g. 2200" value="${esc(F.coreElev)}">`,"metres"),1)}
   ${sec(3,"Weather & snow",
     fld("Wind",chips("wind",WIND,false))+
     fld("Visibility",chips("vis",VIS,false))+
     fld("Temperature",chips("temp",TEMP,false))+
-    fld("New snow (last 3 days)",chips("newsnow",NEWSNOW,false)))}
+    fld("New snow (last 3 days)",chips("newsnow",NEWSNOW,false)),1)}
   ${sec(4,"What you saw",
-    fld("Signs of instability",chips("signs",SIGNS,true)))}
+    fld("Signs of instability",chips("signs",SIGNS,true)),1)}
   ${sec(5,"Where you went",
-    fld("Aspects you skied",rosePick("aspects","on","Tap every aspect you spent time on, up or down."))+
+    `<div class="ski">${fld("Aspects you skied",rosePick("aspects","on","Tap every aspect you spent time on, up or down."))}</div>`+
     `<div class="row" style="gap:10px"><div class="grow">${fld("Distance",`<input type="number" inputmode="decimal" step="0.1" name="dist" placeholder="km" value="${esc(F.dist)}">`,"km")}</div>
      <div class="grow">${fld("Elevation gain",`<input type="number" inputmode="numeric" name="gain" placeholder="m" value="${esc(F.gain)}">`,"m")}</div></div>`+
     `<div class="row" style="gap:10px"><div class="grow">${fld("Highest point",`<input type="number" inputmode="numeric" name="maxElev" placeholder="e.g. 2822" value="${esc(F.maxElev)}">`,"m")}</div>
      <div class="grow">${fld("Duration",`<input type="text" inputmode="numeric" name="dur" placeholder="h:mm" value="${esc(F.dur)}">`,"h:mm")}</div></div>`+
     (F.trk?`<div class="note row" style="margin-bottom:14px"><span class="grow">📍 GPS track attached${F.nolio?" from Nolio":""}</span><button type="button" class="btn ghost small" onclick="dropTrack()">Remove</button></div>`:"")+
-    fld("Steepest slope",chips("steep",STEEP,false))+
-    fld("Terrain traps",chips("traps",TRAPS,true)))}
+    `<div class="ski">${fld("Steepest slope",chips("steep",STEEP,false))+fld("Terrain traps",chips("traps",TRAPS,true))}</div>`)}
   ${sec(6,"Decisions",
     fld("Compared to the plan",chips("plan",PLAN,false))+
     fld("Key decision point",`<textarea name="keyDecision" placeholder="Where did you stop and decide? What tipped it?">${esc(F.keyDecision)}</textarea>`)+
     fld("How did it feel in the moment?",chips("gut",GUT,false))+
     fld("Did you voice concerns?",chips("voiced",VOICED,false))+
     `<div id="fTurn">`+fld("Why did you turn back or change plan?",chips("turnReasons",TURN,true))+`</div>`+
-    `<div id="fGoOn">`+fld("Why did you go on?",`<div class="small muted" style="margin:-2px 0 8px">Your assessment</div>${chips("reasons",REASONS,true)}<div class="small muted" style="margin:14px 0 8px">Pressures and traps <span style="opacity:.8">(be honest)</span></div>${chips("human",HUMAN,true)}`)+`</div>`)}
+    `<div id="fGoOn">`+fld("Why did you go on?",`<div class="small muted" style="margin:-2px 0 8px">Your assessment</div>${chips("reasons",REASONS,true)}<div class="small muted" style="margin:14px 0 8px">Pressures and traps <span style="opacity:.8">(be honest)</span></div>${chips("human",HUMAN,true)}`)+`</div>`,1)}
   ${sec(7,"Outcome & lessons",
-    fld("What happened",chips("outcome",OUTCOME,false))+
-    fld("Would you decide the same again?",chips("hindsight",HINDSIGHT,false))+
+    `<div class="ski">${fld("What happened",chips("outcome",OUTCOME,false))+fld("Would you decide the same again?",chips("hindsight",HINDSIGHT,false))}</div>`+
     fld("One lesson",`<input type="text" name="lesson" placeholder="The one thing to take to the next tour" value="${esc(F.lesson)}">`))}
   ${sec(8,"Notes",
     `<div class="field"><textarea name="story" class="notes" placeholder="Anything in your own words: snow tests, conversations, route details, what you'd tell a friend going there next week…">${esc(F.story)}</textarea></div>`)}
@@ -389,6 +390,7 @@ function bindForm(){
           if(k==="danger") c.style.background=on?DANGER[c.dataset.v].c:""});
       }
       if(k==="plan") syncPlan();
+      if(k==="kind") f.classList.toggle("summer",F.kind==="run");
       persistDraft();return;
     }
     const wedge=e.target.closest(".rose path");
@@ -577,11 +579,13 @@ function regionStats(T){
 function viewPatterns(){
   const seasons=[...new Set(tours.filter(t=>t.date).map(t=>seasonOf(t.date)))].sort((a,b)=>b-a);
   if(pFilter!=="all"&&!seasons.includes(Number(pFilter))) pFilter="all";
-  const T=pFilter==="all"?tours:tours.filter(t=>t.date&&seasonOf(t.date)===Number(pFilter));
+  let T=pFilter==="all"?tours:tours.filter(t=>t.date&&seasonOf(t.date)===Number(pFilter));
   let h=`<div class="top"><div><h1>Your patterns</h1><div class="sub">What your own debriefs say about how you decide</div></div></div>`;
   if(seasons.length>1) h+=`<div class="seg" style="margin-bottom:14px"><button class="${pFilter==="all"?"on":""}" onclick="pFilter='all';render()">All</button>${seasons.slice(0,3).map(s=>`<button class="${String(pFilter)===String(s)?"on":""}" onclick="pFilter='${s}';render()">${seasonLabel(s)}</button>`).join("")}</div>`;
   h+=mileage(T);
   h+=regionStats(T);
+  const runs=T.length; T=T.filter(t=>t.kind!=="run"); // decisions below are about avalanche terrain
+  if(runs>T.length) h+=`<div class="small muted" style="margin-top:8px">Vertical and regions include ${runs-T.length} run${runs-T.length>1?"s":""} or hike${runs-T.length>1?"s":""}; the rest of this page is ski tours only.</div>`;
   if(T.length<3){
     return h+`<div class="empty card"><h3>Patterns need a few tours</h3><p class="muted">Log at least 3 debriefs and this page starts showing how your decisions line up with conditions. ${T.length?`You have ${T.length} so far.`:""}</p><button class="btn primary" onclick="go('form',null)">Debrief a tour</button></div>`;
   }
@@ -772,7 +776,25 @@ async function nolioGet(path,params){
   return j;
 }
 const NOLIO_XC=["spt_60FFcXVtSoasCgj","spt_8Wkfia7SvLrqmHc","spt_R2d5EkFA0al5mZB"]; // XC classic, skate, double poling
-const isTourish=w=>w.sport===NOLIO_SKI||(NOLIO_XC.includes(w.sport)&&w.elevation_gain&&w.elevation_gain.value>=600);
+const NOLIO_RUN={"spt_kNYHjuEzDJRiYC":"Run","spt_YprHS7jgV5vdsz0":"Trail run","spt_H5vx5Of2XbeazSo":"Hike"}; // treadmill never
+const NHI="nolio.hi"; let nHi=ls.get(NHI,{}); // high point per run, from its FIT file (device only)
+const gainOf=w=>w.elevation_gain?w.elevation_gain.value:0, kmOf=w=>(w.total_distance||w.distance)?(w.total_distance||w.distance).value:0;
+// Ski: every ski mountaineering workout, XC ski from 600 m up (the watch has no skimo mode).
+// Runs and hikes: the big ones only, 1000 m+ climbing, 25 km+, or a high point above 2000 m (peak bagging).
+const isTourish=w=>w.sport===NOLIO_SKI||(NOLIO_XC.includes(w.sport)&&gainOf(w)>=600)||
+  (!!NOLIO_RUN[w.sport]&&(gainOf(w)>=1000||kmOf(w)>=25||(nHi[w.id]||0)>2000));
+const needsHi=w=>!!NOLIO_RUN[w.sport]&&!isTourish(w)&&gainOf(w)>=300&&!(w.id in nHi);
+async function fitHigh(id){ // high point of one workout, from its FIT file
+  const d=await nolioGet("real/trainings/"+encodeURIComponent(id)+"/"); if(!d.file_url) return 0;
+  const raw=parseFit(await (await fetch(d.file_url)).arrayBuffer()); return trackStats(raw).hi||0;
+}
+async function nolioCandidates(){
+  const all=await nolioRecent(30);
+  for(const w of all.filter(needsHi).slice(0,6)){try{nHi[w.id]=await fitHigh(w.id)}catch(e){}}
+  const keep=new Set(all.map(w=>w.id)); for(const k in nHi) if(!keep.has(k)) delete nHi[k];
+  ls.set(NHI,nHi);
+  return all.filter(isTourish);
+}
 async function nolioRecent(days){ // every sport: the watch may log a tour as XC skiing until it's changed in Nolio
   const from=new Date(Date.now()-days*864e5);
   const j=await nolioGet("real/trainings/",{date_from:isoDay(from),limit:100,
@@ -783,7 +805,7 @@ async function checkNolio(force){
   if(!nolioKey()||nBusy||!navigator.onLine) return;
   if(!force&&Date.now()-(nCache.at||0)<10*60e3) return;
   nBusy=true;
-  try{ nCache={at:Date.now(),list:(await nolioRecent(30)).filter(isTourish)}; ls.set(NCACHE,nCache); if(view.name==="tours") render(); }
+  try{ nCache={at:Date.now(),list:await nolioCandidates()}; ls.set(NCACHE,nCache); if(view.name==="tours") render(); }
   catch(e){ if(force) toast(e.status===401?"Nolio key not accepted":"Could not reach Nolio"); }
   finally{ nBusy=false; }
 }
@@ -794,17 +816,17 @@ function nolioPending(){
   return arr(nCache.list).filter(w=>isTourish(w)&&!used.has(w.id)&&!skip.has(w.id));
 }
 function skipNolio(id){const s=nSkip();ls.set(NSKIP,{skip:id==="all"?[...new Set([...s,...nolioPending().map(w=>w.id)])]:[...s,id].slice(-300)});render()}
-const wLine=w=>[fmtDate(w.date_start),w.sport!==NOLIO_SKI&&NOLIO_XC.includes(w.sport)?"logged as XC ski":"",w.start_city?String(w.start_city).replace(/, CH$/,""):"",w.distance?fmtKm(w.distance.value)+" km":"",w.elevation_gain?"↑"+fmtM(w.elevation_gain.value)+" m":""].filter(Boolean).join(" · ");
+const wLine=w=>[fmtDate(w.date_start),NOLIO_XC.includes(w.sport)?"logged as XC ski":NOLIO_RUN[w.sport]||"",w.start_city?String(w.start_city).replace(/, CH$/,""):"",w.distance?fmtKm(w.distance.value)+" km":"",w.elevation_gain?"↑"+fmtM(w.elevation_gain.value)+" m":""].filter(Boolean).join(" · ");
 function nolioBanner(){
   const p=nolioPending(); if(!p.length) return "";
-  return `<div class="card stack" style="margin-bottom:12px;border-left:4px solid var(--accent)"><div class="row"><b class="grow">New ski tour${p.length>1?"s":""} in Nolio</b>${p.length>1?`<button class="btn ghost small" onclick="skipNolio('all')">Skip all</button>`:""}</div>`+
+  return `<div class="card stack" style="margin-bottom:12px;border-left:4px solid var(--accent)"><div class="row"><b class="grow">New tour${p.length>1?"s":""} in Nolio</b>${p.length>1?`<button class="btn ghost small" onclick="skipNolio('all')">Skip all</button>`:""}</div>`+
     p.slice(0,3).map(w=>`<div class="row"><div class="grow" style="min-width:0"><div class="ellipsis">${esc(w.name||"Ski tour")}</div><div class="small muted ellipsis">${esc(wLine(w))}</div></div>
-      <button class="btn ghost" aria-label="Skip" onclick="skipNolio('${esc(w.id)}')">✕</button><button class="btn primary" onclick="debriefNolio('${esc(w.id)}')">Debrief</button></div>`).join("")+`</div>`;
+      <button class="btn ghost" aria-label="Skip" onclick="skipNolio('${esc(w.id)}')">✕</button><button class="btn primary" onclick="debriefNolio('${esc(w.id)}')">Debrief</button></div>`).join("")+(p.length>3?`<div class="small muted">+ ${p.length-3} more, they show up here once you've done these</div>`:"")+`</div>`;
 }
 // Everything the debrief can take from one Nolio workout, track included
 async function nolioPatch(id){
   const w=await nolioGet("real/trainings/"+encodeURIComponent(id)+"/");
-  const P={nolio:w.id,date:w.date_start||"",nolioName:w.name||"",startCity:w.start_city||""};
+  const P={nolio:w.id,kind:NOLIO_RUN[w.sport]?"run":"",date:w.date_start||"",nolioName:w.name||"",startCity:w.start_city||""};
   if(w.total_distance||w.distance) P.dist=String(Math.round((w.total_distance||w.distance).value*10)/10);
   if(w.elevation_gain) P.gain=String(Math.round(w.elevation_gain.value));
   if(w.total_duration||w.duration) P.dur=fmtDur((w.total_duration||w.duration).value);
@@ -827,6 +849,7 @@ async function nolioPatch(id){
 function applyPatch(T,P){ // measured values win; your own words stay
   for(const k of ["nolio","date","dist","gain","dur","maxElev","trk","startCity"]) if(P[k]!=null&&P[k]!=="") T[k]=P[k];
   if(!String(T.name||"").trim()&&P.nolioName) T.name=P.nolioName;
+  if(P.kind!=null) T.kind=P.kind;
   if(!T.region&&P.region) T.region=P.region;
   return T;
 }
@@ -880,7 +903,7 @@ function downloadGpx(id){
 function nolioCard(){
   const k=nolioKey();
   return `<h2>Nolio</h2><div class="card stack">
-    ${k?`<div>Connected with key ending <b>…${esc(k.slice(-4))}</b>. New ski mountaineering workouts (and XC ski ones with 600 m+ of climbing) show up on the Tours tab, ready to debrief, with distance, gain, high point, region and GPS track filled in.</div>
+    ${k?`<div>Connected with key ending <b>…${esc(k.slice(-4))}</b>. New ski mountaineering workouts (XC ski from 600 m of climbing) and big runs or hikes (1000 m+, 25 km+, or above 2000 m) show up on the Tours tab, ready to debrief, with distance, gain, high point, region and GPS track filled in.</div>
       <div class="row"><button class="btn grow" onclick="testNolio()">Check now</button><button class="btn danger" onclick="setNolio('')">Remove key</button></div>`
     :`<div class="small muted">Paste a Nolio API key to fill debriefs from your watch: in Nolio open Settings, Personal application, and create an API key that can read your trainings. It stays on this device and is never synced.</div>
       <input type="password" id="nolioKeyIn" placeholder="nolio_sk_…" autocomplete="off" style="min-height:44px;padding:10px 13px;border-radius:12px;border:1px solid var(--line);background:var(--surface2)">
@@ -895,8 +918,8 @@ async function setNolio(k){
   render();
 }
 async function testNolio(first){
-  try{const l=(await nolioRecent(30)).filter(isTourish);nCache={at:Date.now(),list:l};ls.set(NCACHE,nCache);
-    toast(`Nolio connected: ${l.length} ski tour${l.length===1?"":"s"} in the last 30 days`);}
+  try{const l=await nolioCandidates();nCache={at:Date.now(),list:l};ls.set(NCACHE,nCache);
+    toast(`Nolio connected: ${l.length} tour${l.length===1?"":"s"} in the last 30 days`);}
   catch(e){toast(e.status===401||e.status===403?"Nolio did not accept this key":"Could not reach Nolio");if(first&&e.status===401){try{localStorage.removeItem(NKEY)}catch(_){}}}
   render();
 }
