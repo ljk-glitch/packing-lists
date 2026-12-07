@@ -519,8 +519,8 @@ function confetti(){
   const r=window.devicePixelRatio||1, W=c.width=innerWidth*r, H=c.height=innerHeight*r, x=c.getContext("2d");
   const cols=["#ff5a1f","#0b4f8a","#11795a","#ffd23f","#5aa6e8","#e8452c"];
   const mk=()=>({x:W/2+(Math.random()-.5)*W*.6,y:H*.85,vx:(Math.random()-.5)*W*.024,vy:-(Math.random()*.022+.016)*H,s:(Math.random()*16+18)*r,a:Math.random()*6,va:(Math.random()-.5)*.3,c:cols[Math.random()*cols.length|0]});
-  const P=Array.from({length:320},mk); const DUR=11000, g=H*.00035, t0=performance.now(); let second=false, third=false;
-  const f=now=>{ const el=now-t0; if(!second && el>1200){ second=true; for(let i=0;i<220;i++) P.push(mk()); } if(!third && el>3500){ third=true; for(let i=0;i<220;i++) P.push(mk()); }
+  const P=Array.from({length:540},mk); const DUR=11000, g=H*.00035, t0=performance.now();
+  const f=now=>{ const el=now-t0; 
     x.clearRect(0,0,W,H); x.globalAlpha=el<DUR-2000?1:Math.max(0,(DUR-el)/2000);
     for(const p of P){ p.vy=Math.min(p.vy+g,H*.005); p.vx*=.99; p.x+=p.vx+Math.sin(el/300+p.a)*r*.8; p.y+=p.vy; p.a+=p.va; x.save(); x.translate(p.x,p.y); x.rotate(p.a); x.fillStyle=p.c; x.fillRect(-p.s/2,-p.s/4,p.s,p.s/2); x.restore(); }
     if(el<DUR) requestAnimationFrame(f); else c.remove(); };
