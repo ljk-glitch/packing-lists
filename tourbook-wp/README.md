@@ -14,7 +14,7 @@ Automatic import (v1.1, `includes/auto.php`): Tour book → Settings takes a rea
 for `ljk-glitch/app-data`. Daily WP-cron (and "Check now") reads `debrief.json` (cloud-sync format,
 `data["avy.tours.v1"]`) and creates drafts for unseen debrief ids, with activity from `kind` and the GPS track
 (`trk`, decoded to a GPX attachment). Ids once imported are remembered in option `tourbook_seen`, so a binned
-draft is not recreated. Route start/end is trimmed (default 200 m) on the map and in generated GPX files.
+draft is not recreated. Route start/end is trimmed (default 200 m) on the map and in generated GPX files for summer activities only; ski tours show the whole route (Loris, 2026-12-08).
 
 Privacy rule: the importer (`includes/import.php`, `tourbook_debrief_public()`) only keeps date, name, region,
 danger, avalanche problems, weather/snow, high point, distance, vertical, duration, start town, activity, GPS track and "turned back". Everything else in a

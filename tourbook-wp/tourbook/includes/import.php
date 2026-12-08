@@ -194,7 +194,7 @@ function tourbook_attach_track( $post_id, $trk, $title ) {
 		return 0;
 	}
 	// Leave out the first and last metres (privacy setting) from the public file as well.
-	$trim = max( 0, (int) get_option( 'tourbook_trim_m', 200 ) ) / 1000;
+	$trim = tourbook_trim_m( $post_id ) / 1000;
 	if ( $trim ) {
 		$cum = array( 0.0 );
 		for ( $i = 1, $n = count( $pts ); $i < $n; $i++ ) {
