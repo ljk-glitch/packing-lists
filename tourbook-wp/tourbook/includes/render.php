@@ -91,7 +91,13 @@ function tourbook_meta_line( $t, $with_region = true ) {
 function tourbook_badges( $t ) {
 	$h = '<span class="tb-tag tb-' . ( tourbook_is_winter( $t['activity'] ) ? 'winter' : 'summer' ) . '">' . esc_html( tourbook_label( $t ) ) . '</span>';
 	if ( $t['turned'] ) {
-		$h .= '<span class="tb-tag tb-turned">' . esc_html__( 'Turned back', 'tourbook' ) . '</span>';
+		$label = __( 'Turned back', 'tourbook' );
+		if ( ! empty( $t['peaks'] ) ) {
+			$first = reset( $t['peaks'] );
+			/* translators: %s: name of the summit reached before turning back */
+			$label = sprintf( __( 'Turned back after reaching %s', 'tourbook' ), is_object( $first ) ? $first->name : (string) $first );
+		}
+		$h .= '<span class="tb-tag tb-turned">' . esc_html( $label ) . '</span>';
 	}
 	return $h;
 }

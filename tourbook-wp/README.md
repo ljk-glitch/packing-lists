@@ -33,6 +33,12 @@ is used. Elementor could not be installed in cloud tests (wordpress.org blocked)
 
 Manual edits (v1.3.3): any save by a person (meta box, block editor REST, Elementor page settings "Tour details") sets `_tb_edited`; the daily import then never touches that tour. Elementor page-settings values are written to the tour meta and removed from `_elementor_page_settings`.
 
+Tour details in Elementor (v1.3.5): Elementor drops any page setting equal to its control default when it saves, so a toggle
+switched back to its starting value was lost. Controls now have fixed defaults; the tour's real values are merged into
+`_elementor_page_settings` on read (get_post_metadata filter), and the hidden `tb_rev` key marks a full save, where a
+missing key means "default". `assets/elementor-editor.js` saves a Tour details change at once and reloads the preview.
+The turned-back badge reads "Turned back after reaching <first summit>" when the tour has summits.
+
 Privacy rule: the importer (`includes/import.php`, `tourbook_debrief_public()`) only keeps date, name, region,
 danger, avalanche problems, weather/snow, high point, distance, vertical, duration, start town, activity, GPS track and "turned back". Everything else in a
 debrief is dropped while reading. Keep it that way when adding fields.

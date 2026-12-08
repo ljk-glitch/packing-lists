@@ -284,6 +284,75 @@ add_action(
 
 /* ---------- Tour details inside Elementor (page settings, gear icon) ---------- */
 
+/*
+ * Elementor leaves out of a save every setting that equals its control default.
+ * So the controls get fixed defaults, and the real values of the tour are put into
+ * the page settings Elementor loads. A missing key then always means "default".
+ * tb_rev is never equal to its default, so it tells a full save from a partial one.
+ */
+function tourbook_el_defaults() {
+	return array(
+		'date'       => '',
+		'activity'   => 'ski',
+		'subtitle'   => '',
+		'region'     => '',
+		'start'      => '',
+		'distance'   => '',
+		'vert'       => '',
+		'high'       => '',
+		'time'       => '',
+		'danger'     => '',
+		'turned'     => '',
+		'goal'       => '',
+		'peaks'      => '',
+		'featured'   => '',
+		'conditions' => '',
+	);
+}
+
+/** The tour's current values, as Elementor page settings (tb_*). */
+function tourbook_el_values( $id ) {
+	$out = array( 'tb_rev' => '1' );
+	foreach ( tourbook_el_defaults() as $k => $def ) {
+		$v = (string) get_post_meta( $id, '_tb_' . $k, true );
+		if ( 'danger' === $k ) {
+			$sub = (string) get_post_meta( $id, '_tb_danger_sub', true );
+			$v   = (int) $v ? (int) $v . ( in_array( $sub, array( '-', '+' ), true ) ? $sub : '' ) : '';
+		} elseif ( 'turned' === $k || 'featured' === $k ) {
+			$v = $v ? 'yes' : '';
+		} elseif ( 'peaks' === $k ) {
+			$names = wp_get_post_terms( $id, 'tour_peak', array( 'fields' => 'names' ) );
+			$v     = is_wp_error( $names ) ? '' : implode( ', ', $names );
+		} elseif ( 'activity' === $k && '' === $v ) {
+			$v = 'ski';
+		}
+		$out[ 'tb_' . $k ] = $v;
+	}
+	$thumb            = (int) get_post_thumbnail_id( $id );
+	$out['tb_image'] = array(
+		'id'  => $thumb ? $thumb : '',
+		'url' => $thumb ? (string) wp_get_attachment_image_url( $thumb, 'large' ) : '',
+	);
+	return $out;
+}
+
+add_filter(
+	'get_post_metadata',
+	function ( $value, $id, $key, $single ) {
+		static $busy = false;
+		if ( '_elementor_page_settings' !== $key || $busy || null !== $value || 'tour' !== get_post_type( $id ) ) {
+			return $value;
+		}
+		$busy = true;
+		$ps   = get_post_meta( $id, '_elementor_page_settings', true );
+		$ps   = array_merge( is_array( $ps ) ? $ps : array(), tourbook_el_values( $id ) );
+		$busy = false;
+		return array( $ps );
+	},
+	10,
+	4
+);
+
 add_action(
 	'elementor/documents/register_controls',
 	function ( $document ) {
@@ -295,9 +364,7 @@ add_action(
 			return;
 		}
 		$cm  = '\Elementor\Controls_Manager';
-		$val = function ( $k ) use ( $id ) {
-			return (string) get_post_meta( $id, '_tb_' . $k, true );
-		};
+		$def = tourbook_el_defaults();
 		$document->start_controls_section(
 			'tourbook_details',
 			array(
@@ -305,24 +372,24 @@ add_action(
 				'tab'   => $cm::TAB_SETTINGS,
 			)
 		);
-		$document->add_control( 'tb_note', array( 'type' => $cm::RAW_HTML, 'raw' => esc_html__( 'Shown on the tour page. Click Update, then reload the preview to see changes.', 'tourbook' ) ) );
-		$thumb = (int) get_post_thumbnail_id( $id );
+		$document->add_control( 'tb_note', array( 'type' => $cm::RAW_HTML, 'raw' => esc_html__( 'Shown on the tour page. A change here is saved right away and the preview reloads.', 'tourbook' ) ) );
+		$document->add_control( 'tb_rev', array( 'type' => $cm::HIDDEN, 'default' => '' ) );
 		$document->add_control(
 			'tb_image',
 			array(
 				'label'   => __( 'Featured image (big photo, cards)', 'tourbook' ),
 				'type'    => $cm::MEDIA,
 				'default' => array(
-					'id'  => $thumb,
-					'url' => $thumb ? (string) wp_get_attachment_image_url( $thumb, 'large' ) : '',
+					'id'  => '',
+					'url' => '',
 				),
 			)
 		);
-		$text = function ( $k, $label, $type = 'TEXT' ) use ( $document, $cm, $val ) {
-			$document->add_control( 'tb_' . $k, array( 'label' => $label, 'type' => constant( $cm . '::' . $type ), 'default' => $val( $k ) ) );
+		$text = function ( $k, $label, $type = 'TEXT' ) use ( $document, $cm, $def ) {
+			$document->add_control( 'tb_' . $k, array( 'label' => $label, 'type' => constant( $cm . '::' . $type ), 'default' => $def[ $k ] ) );
 		};
 		$text( 'date', __( 'Date (YYYY-MM-DD)', 'tourbook' ) );
-		$document->add_control( 'tb_activity', array( 'label' => __( 'Activity', 'tourbook' ), 'type' => $cm::SELECT, 'options' => tourbook_activities(), 'default' => $val( 'activity' ) ? $val( 'activity' ) : 'ski' ) );
+		$document->add_control( 'tb_activity', array( 'label' => __( 'Activity', 'tourbook' ), 'type' => $cm::SELECT, 'options' => tourbook_activities(), 'default' => $def['activity'] ) );
 		$text( 'subtitle', __( 'Subtitle', 'tourbook' ) );
 		$text( 'region', __( 'Region', 'tourbook' ) );
 		$text( 'start', __( 'Start', 'tourbook' ) );
@@ -336,13 +403,11 @@ add_action(
 				$dang[ $lvl . $sub ] = tourbook_danger_text( $lvl, $sub ) . ' – ' . $d[0];
 			}
 		}
-		$cur = (int) $val( 'danger' ) ? (int) $val( 'danger' ) . ( in_array( $val( 'danger_sub' ), array( '-', '+' ), true ) ? $val( 'danger_sub' ) : '' ) : '';
-		$document->add_control( 'tb_danger', array( 'label' => __( 'Avalanche danger', 'tourbook' ), 'type' => $cm::SELECT, 'options' => $dang, 'default' => $cur ) );
-		$document->add_control( 'tb_turned', array( 'label' => __( 'Turned back', 'tourbook' ), 'type' => $cm::SWITCHER, 'return_value' => 'yes', 'default' => $val( 'turned' ) ? 'yes' : '' ) );
+		$document->add_control( 'tb_danger', array( 'label' => __( 'Avalanche danger', 'tourbook' ), 'type' => $cm::SELECT, 'options' => $dang, 'default' => $def['danger'] ) );
+		$document->add_control( 'tb_turned', array( 'label' => __( 'Turned back', 'tourbook' ), 'type' => $cm::SWITCHER, 'return_value' => 'yes', 'default' => $def['turned'] ) );
 		$text( 'goal', __( 'Goal not reached', 'tourbook' ) );
-		$names = wp_get_post_terms( $id, 'tour_peak', array( 'fields' => 'names' ) );
-		$document->add_control( 'tb_peaks', array( 'label' => __( 'Summits reached (comma separated)', 'tourbook' ), 'type' => $cm::TEXT, 'default' => is_wp_error( $names ) ? '' : implode( ', ', $names ) ) );
-		$document->add_control( 'tb_featured', array( 'label' => __( 'Show in highlights', 'tourbook' ), 'type' => $cm::SWITCHER, 'return_value' => 'yes', 'default' => $val( 'featured' ) ? 'yes' : '' ) );
+		$text( 'peaks', __( 'Summits reached (comma separated)', 'tourbook' ) );
+		$document->add_control( 'tb_featured', array( 'label' => __( 'Show in highlights', 'tourbook' ), 'type' => $cm::SWITCHER, 'return_value' => 'yes', 'default' => $def['featured'] ) );
 		$text( 'conditions', __( 'Conditions', 'tourbook' ), 'TEXTAREA' );
 		$document->end_controls_section();
 	}
@@ -358,51 +423,101 @@ add_action(
 		if ( 'tour' !== get_post_type( $id ) || ! current_user_can( 'edit_post', $id ) ) {
 			return;
 		}
-		$s  = $data['settings'];
+		$s    = $data['settings'];
+		$full = ! empty( $s['tb_rev'] );
+		$has  = function ( $k ) use ( $s, $full ) {
+			return $full || array_key_exists( 'tb_' . $k, $s );
+		};
+		$get  = function ( $k ) use ( $s ) {
+			$def = tourbook_el_defaults();
+			return array_key_exists( 'tb_' . $k, $s ) ? $s[ 'tb_' . $k ] : ( isset( $def[ $k ] ) ? $def[ $k ] : '' );
+		};
 		$in = array();
 		foreach ( array( 'date', 'activity', 'subtitle', 'region', 'start', 'distance', 'vert', 'high', 'time', 'danger', 'goal', 'conditions' ) as $k ) {
-			if ( array_key_exists( 'tb_' . $k, $s ) ) {
-				$in[ $k ] = $s[ 'tb_' . $k ];
+			if ( $has( $k ) ) {
+				$in[ $k ] = (string) $get( $k );
 			}
 		}
 		foreach ( array( 'turned', 'featured' ) as $k ) {
-			if ( array_key_exists( 'tb_' . $k, $s ) ) {
-				$in[ $k ] = 'yes' === $s[ 'tb_' . $k ] ? 1 : '';
+			if ( $has( $k ) ) {
+				$in[ $k ] = 'yes' === $get( $k ) ? 1 : '';
 			}
 		}
 		if ( isset( $in['danger'] ) && '' === $in['danger'] ) {
 			$in['danger_sub'] = '';
 		}
+		$before = array();
+		foreach ( array_keys( $in ) as $k ) {
+			$before[ $k ] = (string) get_post_meta( $id, '_tb_' . $k, true );
+		}
 		if ( $in ) {
 			tourbook_save_fields( $id, $in, true );
-			update_post_meta( $id, '_tb_edited', 1 );
 		}
-		if ( array_key_exists( 'tb_image', $s ) && is_array( $s['tb_image'] ) ) {
-			$img = isset( $s['tb_image']['id'] ) ? absint( $s['tb_image']['id'] ) : 0;
+		$changed = false;
+		foreach ( array_keys( $in ) as $k ) {
+			if ( (string) get_post_meta( $id, '_tb_' . $k, true ) !== $before[ $k ] ) {
+				$changed = true;
+			}
+		}
+		if ( $has( 'image' ) ) {
+			$im  = $get( 'image' );
+			$img = is_array( $im ) && isset( $im['id'] ) ? absint( $im['id'] ) : 0;
 			if ( $img && wp_attachment_is_image( $img ) ) {
-				set_post_thumbnail( $id, $img );
-			} elseif ( empty( $s['tb_image']['url'] ) ) {
+				if ( (int) get_post_thumbnail_id( $id ) !== $img ) {
+					set_post_thumbnail( $id, $img );
+				}
+			} elseif ( is_array( $im ) && empty( $im['url'] ) && has_post_thumbnail( $id ) ) {
 				delete_post_thumbnail( $id );
 			}
 		}
-		if ( array_key_exists( 'tb_peaks', $s ) ) {
-			$names = array_filter( array_map( 'trim', explode( ',', (string) $s['tb_peaks'] ) ) );
-			wp_set_object_terms( $id, array_map( 'sanitize_text_field', $names ), 'tour_peak' );
-			update_post_meta( $id, '_tb_peaks_src', 'manual' );
+		if ( $has( 'peaks' ) ) {
+			$names = array_values( array_filter( array_map( 'trim', explode( ',', (string) $get( 'peaks' ) ) ) ) );
+			$old   = wp_get_post_terms( $id, 'tour_peak', array( 'fields' => 'names' ) );
+			$old   = is_wp_error( $old ) ? array() : $old;
+			$a     = $names;
+			$b     = $old;
+			sort( $a );
+			sort( $b );
+			if ( $a !== $b ) {
+				wp_set_object_terms( $id, array_map( 'sanitize_text_field', $names ), 'tour_peak' );
+				update_post_meta( $id, '_tb_peaks_src', 'manual' );
+				$changed = true;
+			}
 		}
-		// Keep the values only in the tour fields, so the WordPress screen and Elementor never disagree.
+		if ( $changed ) {
+			update_post_meta( $id, '_tb_edited', 1 );
+		}
+		// The values live only in the tour fields, so the WordPress screen and Elementor never disagree.
 		$ps = get_post_meta( $id, '_elementor_page_settings', true );
 		if ( is_array( $ps ) ) {
-			foreach ( array_keys( $ps ) as $k ) {
-				if ( 0 === strpos( $k, 'tb_' ) ) {
-					unset( $ps[ $k ] );
-				}
+			$raw = array_filter(
+				$ps,
+				function ( $k ) {
+					return 0 !== strpos( $k, 'tb_' );
+				},
+				ARRAY_FILTER_USE_KEY
+			);
+			if ( $raw ) {
+				update_post_meta( $id, '_elementor_page_settings', $raw );
+			} else {
+				delete_post_meta( $id, '_elementor_page_settings' );
 			}
-			update_post_meta( $id, '_elementor_page_settings', $ps );
 		}
 	},
 	10,
 	2
+);
+
+/* In the editor: save a Tour details change at once and reload the preview, so the widgets show it. */
+add_action(
+	'elementor/editor/after_enqueue_scripts',
+	function () {
+		$id = isset( $_GET['post'] ) ? absint( $_GET['post'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification
+		if ( ! $id || 'tour' !== get_post_type( $id ) ) {
+			return;
+		}
+		wp_enqueue_script( 'tourbook-el-editor', TOURBOOK_URL . 'assets/elementor-editor.js', array( 'elementor-editor' ), TOURBOOK_VERSION, true );
+	}
 );
 
 /* A photo picked in the Tour header widget also becomes the featured image, when the tour has none. */
