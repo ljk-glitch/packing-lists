@@ -18,6 +18,11 @@ function tourbook_details_box( $post ) {
 		return get_post_meta( $post->ID, '_tb_' . $k, true );
 	};
 	echo '<p class="description">' . esc_html__( 'Everything in this box is shown on the public tour page. Partners, group, decisions and safety notes are never imported from the debrief app; keep them out of the report too.', 'tourbook' ) . '</p>';
+	if ( get_post_meta( $post->ID, '_tb_debrief_id', true ) ) {
+		echo '<p class="description">' . ( get_post_meta( $post->ID, '_tb_edited', true )
+			? esc_html__( 'Imported from your debriefs. You have edited this tour, so the daily import no longer changes it.', 'tourbook' )
+			: esc_html__( 'Imported from your debriefs. Until you save it yourself, the daily import fills in empty fields (e.g. a track added later). After your first save it is all yours.', 'tourbook' ) ) . '</p>';
+	}
 	echo '<div class="tb-grid">';
 	foreach ( tourbook_fields() as $k => $f ) {
 		if ( in_array( $k, array( 'gpx', 'turned', 'featured', 'danger_sub' ), true ) ) {
@@ -101,6 +106,7 @@ add_action(
 		}
 		$in = isset( $_POST['tb'] ) && is_array( $_POST['tb'] ) ? wp_unslash( $_POST['tb'] ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
 		tourbook_save_fields( $post_id, $in );
+		update_post_meta( $post_id, '_tb_edited', 1 );
 	}
 );
 
@@ -159,6 +165,7 @@ add_action(
 	'rest_after_insert_tour',
 	function ( $post ) {
 		tourbook_sync_track( $post->ID );
+		update_post_meta( $post->ID, '_tb_edited', 1 ); // Saved by you in the editor: the import leaves it alone now.
 	}
 );
 

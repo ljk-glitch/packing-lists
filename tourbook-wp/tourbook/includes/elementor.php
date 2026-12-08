@@ -281,3 +281,106 @@ add_action(
 		exit;
 	}
 );
+
+/* ---------- Tour details inside Elementor (page settings, gear icon) ---------- */
+
+add_action(
+	'elementor/documents/register_controls',
+	function ( $document ) {
+		if ( ! method_exists( $document, 'get_main_id' ) ) {
+			return;
+		}
+		$id = (int) $document->get_main_id();
+		if ( ! $id || 'tour' !== get_post_type( $id ) ) {
+			return;
+		}
+		$cm  = '\Elementor\Controls_Manager';
+		$val = function ( $k ) use ( $id ) {
+			return (string) get_post_meta( $id, '_tb_' . $k, true );
+		};
+		$document->start_controls_section(
+			'tourbook_details',
+			array(
+				'label' => __( 'Tour details', 'tourbook' ),
+				'tab'   => $cm::TAB_SETTINGS,
+			)
+		);
+		$document->add_control( 'tb_note', array( 'type' => $cm::RAW_HTML, 'raw' => esc_html__( 'Shown on the tour page. Click Update, then reload the preview to see changes.', 'tourbook' ) ) );
+		$text = function ( $k, $label, $type = 'TEXT' ) use ( $document, $cm, $val ) {
+			$document->add_control( 'tb_' . $k, array( 'label' => $label, 'type' => constant( $cm . '::' . $type ), 'default' => $val( $k ) ) );
+		};
+		$text( 'date', __( 'Date (YYYY-MM-DD)', 'tourbook' ) );
+		$document->add_control( 'tb_activity', array( 'label' => __( 'Activity', 'tourbook' ), 'type' => $cm::SELECT, 'options' => tourbook_activities(), 'default' => $val( 'activity' ) ? $val( 'activity' ) : 'ski' ) );
+		$text( 'subtitle', __( 'Subtitle', 'tourbook' ) );
+		$text( 'region', __( 'Region', 'tourbook' ) );
+		$text( 'start', __( 'Start', 'tourbook' ) );
+		$text( 'distance', __( 'Distance (km)', 'tourbook' ) );
+		$text( 'vert', __( 'Vertical (m)', 'tourbook' ) );
+		$text( 'high', __( 'Summit / high point (m)', 'tourbook' ) );
+		$text( 'time', __( 'Time', 'tourbook' ) );
+		$dang = array( '' => __( 'Not set', 'tourbook' ) );
+		foreach ( tourbook_danger_levels() as $lvl => $d ) {
+			foreach ( array( '-', '', '+' ) as $sub ) {
+				$dang[ $lvl . $sub ] = tourbook_danger_text( $lvl, $sub ) . ' – ' . $d[0];
+			}
+		}
+		$cur = (int) $val( 'danger' ) ? (int) $val( 'danger' ) . ( in_array( $val( 'danger_sub' ), array( '-', '+' ), true ) ? $val( 'danger_sub' ) : '' ) : '';
+		$document->add_control( 'tb_danger', array( 'label' => __( 'Avalanche danger', 'tourbook' ), 'type' => $cm::SELECT, 'options' => $dang, 'default' => $cur ) );
+		$document->add_control( 'tb_turned', array( 'label' => __( 'Turned back', 'tourbook' ), 'type' => $cm::SWITCHER, 'return_value' => 'yes', 'default' => $val( 'turned' ) ? 'yes' : '' ) );
+		$text( 'goal', __( 'Goal not reached', 'tourbook' ) );
+		$names = wp_get_post_terms( $id, 'tour_peak', array( 'fields' => 'names' ) );
+		$document->add_control( 'tb_peaks', array( 'label' => __( 'Summits reached (comma separated)', 'tourbook' ), 'type' => $cm::TEXT, 'default' => is_wp_error( $names ) ? '' : implode( ', ', $names ) ) );
+		$document->add_control( 'tb_featured', array( 'label' => __( 'Show in highlights', 'tourbook' ), 'type' => $cm::SWITCHER, 'return_value' => 'yes', 'default' => $val( 'featured' ) ? 'yes' : '' ) );
+		$text( 'conditions', __( 'Conditions', 'tourbook' ), 'TEXTAREA' );
+		$document->end_controls_section();
+	}
+);
+
+add_action(
+	'elementor/document/after_save',
+	function ( $document, $data ) {
+		if ( ! method_exists( $document, 'get_main_id' ) || empty( $data['settings'] ) || ! is_array( $data['settings'] ) ) {
+			return;
+		}
+		$id = (int) $document->get_main_id();
+		if ( 'tour' !== get_post_type( $id ) || ! current_user_can( 'edit_post', $id ) ) {
+			return;
+		}
+		$s  = $data['settings'];
+		$in = array();
+		foreach ( array( 'date', 'activity', 'subtitle', 'region', 'start', 'distance', 'vert', 'high', 'time', 'danger', 'goal', 'conditions' ) as $k ) {
+			if ( array_key_exists( 'tb_' . $k, $s ) ) {
+				$in[ $k ] = $s[ 'tb_' . $k ];
+			}
+		}
+		foreach ( array( 'turned', 'featured' ) as $k ) {
+			if ( array_key_exists( 'tb_' . $k, $s ) ) {
+				$in[ $k ] = 'yes' === $s[ 'tb_' . $k ] ? 1 : '';
+			}
+		}
+		if ( isset( $in['danger'] ) && '' === $in['danger'] ) {
+			$in['danger_sub'] = '';
+		}
+		if ( $in ) {
+			tourbook_save_fields( $id, $in, true );
+			update_post_meta( $id, '_tb_edited', 1 );
+		}
+		if ( array_key_exists( 'tb_peaks', $s ) ) {
+			$names = array_filter( array_map( 'trim', explode( ',', (string) $s['tb_peaks'] ) ) );
+			wp_set_object_terms( $id, array_map( 'sanitize_text_field', $names ), 'tour_peak' );
+			update_post_meta( $id, '_tb_peaks_src', 'manual' );
+		}
+		// Keep the values only in the tour fields, so the WordPress screen and Elementor never disagree.
+		$ps = get_post_meta( $id, '_elementor_page_settings', true );
+		if ( is_array( $ps ) ) {
+			foreach ( array_keys( $ps ) as $k ) {
+				if ( 0 === strpos( $k, 'tb_' ) ) {
+					unset( $ps[ $k ] );
+				}
+			}
+			update_post_meta( $id, '_elementor_page_settings', $ps );
+		}
+	},
+	10,
+	2
+);
