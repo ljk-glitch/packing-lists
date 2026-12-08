@@ -66,6 +66,7 @@ function tourbook_fields() {
 		'time'       => array( 'label' => __( 'Time', 'tourbook' ), 'type' => 'text', 'help' => __( 'e.g. "3:40" or "2 days".', 'tourbook' ) ),
 		'danger'     => array( 'label' => __( 'Avalanche danger', 'tourbook' ), 'type' => 'int' ),
 		'turned'     => array( 'label' => __( 'Turned back before the summit', 'tourbook' ), 'type' => 'bool' ),
+		'goal'       => array( 'label' => __( 'Goal not reached', 'tourbook' ), 'type' => 'text', 'help' => __( 'Only when you turned back: the peak you were aiming for. Summits you did reach go in Peaks.', 'tourbook' ) ),
 		'featured'   => array( 'label' => __( 'Show in highlights', 'tourbook' ), 'type' => 'bool' ),
 		'conditions' => array( 'label' => __( 'Conditions', 'tourbook' ), 'type' => 'textarea', 'help' => __( 'Snow, weather, trail. Public.', 'tourbook' ) ),
 		'gpx'        => array( 'label' => __( 'GPX track', 'tourbook' ), 'type' => 'int' ),

@@ -74,9 +74,9 @@ function tourbook_totals( $tours ) {
 		$km   += $t['distance'];
 		if ( ! $t['turned'] ) {
 			$high = max( $high, $t['high'] );
-			foreach ( $t['peaks'] as $p ) {
-				$summit[ $p->term_id ] = 1;
-			}
+		}
+		foreach ( $t['peaks'] as $p ) {
+			$summit[ $p->term_id ] = 1;
 		}
 	}
 	return array(
@@ -128,7 +128,7 @@ function tourbook_peak_rows() {
 	$rows = array();
 	foreach ( $terms as $term ) {
 		$tours  = isset( $by[ $term->term_id ] ) ? $by[ $term->term_id ] : array();
-		$up     = array_values( array_filter( $tours, function ( $t ) { return ! $t['turned']; } ) );
+		$up     = $tours; // Peak terms are summits reached, also on a day that turned back from a bigger goal.
 		$extra  = (int) get_term_meta( $term->term_id, '_tb_extra', true );
 		$count  = count( $up ) + $extra;
 		if ( ! $count ) {
@@ -137,7 +137,9 @@ function tourbook_peak_rows() {
 		$height = (int) get_term_meta( $term->term_id, '_tb_height', true );
 		if ( ! $height ) {
 			foreach ( $up as $t ) {
-				$height = max( $height, $t['high'] );
+				if ( ! $t['turned'] && 1 === count( $t['peaks'] ) ) {
+					$height = max( $height, $t['high'] );
+				}
 			}
 		}
 		$region = get_term_meta( $term->term_id, '_tb_region', true );

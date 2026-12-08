@@ -148,11 +148,26 @@ function tourbook_run_auto_import() {
 /** Fill fields that are still empty in a draft (e.g. the track was added in the app later). */
 function tourbook_fill_draft( $pid, $t ) {
 	$changed = false;
-	foreach ( array( 'region', 'start', 'distance', 'vert', 'high', 'time', 'danger', 'conditions' ) as $k ) {
+	foreach ( array( 'region', 'start', 'distance', 'vert', 'high', 'time', 'danger', 'conditions', 'goal' ) as $k ) {
 		if ( '' !== (string) $t[ $k ] && '' === (string) get_post_meta( $pid, '_tb_' . $k, true ) ) {
 			tourbook_save_fields( $pid, array( $k => $t[ $k ] ), true );
 			$changed = true;
 		}
+	}
+	if ( '' === trim( (string) get_post_field( 'post_content', $pid ) ) ) {
+		wp_update_post( array( 'ID' => $pid, 'post_content' => tourbook_template_markup() ) );
+		$changed = true;
+	}
+	$has   = wp_get_object_terms( $pid, 'tour_peak', array( 'fields' => 'ids' ) );
+	$guess = 'title' === get_post_meta( $pid, '_tb_peaks_src', true );
+	if ( ( ! $has || ( $guess && $t['peaks'] ) ) && tourbook_assign_peaks( $pid, $t ) ) {
+		$changed = true;
+	}
+	// A goal that the track shows as reached is no longer a goal.
+	$goal = (string) get_post_meta( $pid, '_tb_goal', true );
+	if ( '' !== $goal && in_array( strtolower( $goal ), array_map( 'strtolower', array_column( $t['peaks'], 0 ) ), true ) ) {
+		delete_post_meta( $pid, '_tb_goal' );
+		$changed = true;
 	}
 	if ( ! empty( $t['trk'] ) && ! get_post_meta( $pid, '_tb_gpx', true ) && tourbook_attach_track( $pid, $t['trk'], $t['title'] ) ) {
 		$changed = true;

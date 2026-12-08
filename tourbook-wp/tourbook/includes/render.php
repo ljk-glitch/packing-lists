@@ -101,7 +101,7 @@ function tourbook_tour_head( $t ) {
 		$stats[] = array( $t['time'], __( 'time', 'tourbook' ) );
 	}
 	if ( $t['high'] ) {
-		$stats[] = array( tourbook_num( $t['high'] ) . ' m', ( $t['turned'] || ! $t['peaks'] ) ? __( 'high point', 'tourbook' ) : __( 'summit', 'tourbook' ) );
+		$stats[] = array( tourbook_num( $t['high'] ) . ' m', $t['peaks'] ? __( 'summit', 'tourbook' ) : __( 'high point', 'tourbook' ) );
 	}
 	if ( $stats ) {
 		$h .= tourbook_stat_strip( $stats );
@@ -141,7 +141,10 @@ function tourbook_tour_foot( $t ) {
 			$ht      = (int) get_term_meta( $p->term_id, '_tb_height', true );
 			$links[] = '<a href="' . esc_url( get_term_link( $p ) ) . '">' . esc_html( $p->name ) . '</a>' . ( $ht ? ' ' . esc_html( tourbook_num( $ht ) ) . ' m' : '' );
 		}
-		$rows[] = array( $t['turned'] ? __( 'Goal', 'tourbook' ) : _n( 'Summit', 'Summits', count( $links ), 'tourbook' ), implode( ', ', $links ) );
+		$rows[] = array( _n( 'Summit', 'Summits', count( $links ), 'tourbook' ), implode( ', ', $links ) );
+	}
+	if ( $t['turned'] && $t['goal'] ) {
+		$rows[] = array( __( 'Goal', 'tourbook' ), esc_html( $t['goal'] ) . ' <span class="tb-muted">(' . esc_html__( 'not reached', 'tourbook' ) . ')</span>' );
 	}
 	if ( $t['region'] ) {
 		$rows[] = array( __( 'Region', 'tourbook' ), esc_html( $t['region'] ) );

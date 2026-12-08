@@ -16,6 +16,12 @@ for `ljk-glitch/app-data`. Daily WP-cron (and "Check now") reads `debrief.json` 
 (`trk`, decoded to a GPX attachment). Ids once imported are remembered in option `tourbook_seen`, so a binned
 draft is not recreated. Route start/end is trimmed (default 200 m) on the map and in generated GPX files for summer activities only; ski tours show the whole route (Loris, 2026-12-08).
 
+Peaks (v1.2): peak terms are summits reached. The importer uses the debrief's `peaks` ([{n,e}], found on the
+GPS track by the debrief app), else for non-turned ski tours a name cleaned from the title ("X from Y", "X + Y").
+Turned-back tours without summits get a `goal` field ("Goal: X (not reached)"), from `peakNear` or the title.
+Title guesses (`_tb_peaks_src`=title) are replaced on a later check once the debrief has track summits.
+New drafts get a fixed block layout (`tourbook_template_blocks()`): intro, 1-column gallery, report, 2-column gallery.
+
 Privacy rule: the importer (`includes/import.php`, `tourbook_debrief_public()`) only keeps date, name, region,
 danger, avalanche problems, weather/snow, high point, distance, vertical, duration, start town, activity, GPS track and "turned back". Everything else in a
 debrief is dropped while reading. Keep it that way when adding fields.

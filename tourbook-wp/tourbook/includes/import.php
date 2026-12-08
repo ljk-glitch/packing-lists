@@ -102,7 +102,24 @@ function tourbook_debrief_public( $d ) {
 			'p'  => $d['trk']['p'],
 		);
 	}
+	// Summits found along the GPS track in the debrief app ({n: name, e: elevation}).
+	$peaks = array();
+	if ( isset( $d['peaks'] ) && is_array( $d['peaks'] ) ) {
+		foreach ( $d['peaks'] as $pk ) {
+			if ( is_array( $pk ) && isset( $pk['n'] ) && is_scalar( $pk['n'] ) && '' !== trim( (string) $pk['n'] ) ) {
+				$e       = isset( $pk['e'] ) && is_numeric( $pk['e'] ) ? (int) $pk['e'] : 0;
+				$peaks[] = array( sanitize_text_field( substr( (string) $pk['n'], 0, 80 ) ), $e > 0 && $e < 9000 ? $e : 0 );
+			}
+		}
+	}
+	$turned = 'turned' === $s( 'plan' );
+	$goal   = '';
+	if ( $turned && ! $peaks ) {
+		$goal = isset( $d['peakNear']['n'] ) && is_scalar( $d['peakNear']['n'] ) ? sanitize_text_field( (string) $d['peakNear']['n'] ) : tourbook_peak_from_title( $name );
+	}
 	return array(
+		'peaks'      => $peaks,
+		'goal'       => $goal,
 		'activity'   => $run ? 'run' : 'ski',
 		'time'       => preg_match( '/^\d{1,3}:\d{2}$/', $s( 'dur' ) ) ? $s( 'dur' ) : '',
 		'start'      => sanitize_text_field( $s( 'startCity' ) ),
@@ -115,9 +132,47 @@ function tourbook_debrief_public( $d ) {
 		'high'       => $high > 0 && $high < 9000 ? $high : '',
 		'distance'   => $num( $s( 'dist' ) ) ? round( $num( $s( 'dist' ) ), 1 ) : '',
 		'vert'       => $num( $s( 'gain' ) ) ? (int) round( $num( $s( 'gain' ) ) ) : '',
-		'turned'     => 'turned' === $s( 'plan' ) ? 1 : '',
+		'turned'     => $turned ? 1 : '',
 		'conditions' => implode( ' ', $cond ),
 	);
+}
+
+/** "Pizzo Lucendro + Couloirs" → "Pizzo Lucendro", "Strela from Davos" → "Strela". */
+function tourbook_peak_from_title( $title ) {
+	$n = preg_replace( '/\s+(\+|&|from|via|by|von|ab|über|ueber|da|dal|depuis|par)\s.*$/iu', '', trim( (string) $title ) );
+	return sanitize_text_field( trim( $n, " \t-–" ) );
+}
+
+/** Put the summits of a debrief on a tour: detected summits, else (not turned back) the tour name. */
+function tourbook_assign_peaks( $post_id, $t ) {
+	$list = $t['peaks'];
+	if ( ! $list && ! $t['turned'] && 'ski' === tourbook_get( $post_id, 'activity' ) ) {
+		$list = array( array( tourbook_peak_from_title( $t['title'] ), (int) $t['high'] ) );
+	}
+	$ids = array();
+	foreach ( $list as $pk ) {
+		if ( '' === $pk[0] ) {
+			continue;
+		}
+		$term = term_exists( $pk[0], 'tour_peak' );
+		if ( ! $term ) {
+			$term = wp_insert_term( $pk[0], 'tour_peak' );
+		}
+		if ( is_wp_error( $term ) || ! $term ) {
+			continue;
+		}
+		$tid = (int) $term['term_id'];
+		if ( $pk[1] && ! get_term_meta( $tid, '_tb_height', true ) ) {
+			update_term_meta( $tid, '_tb_height', $pk[1] );
+		}
+		$ids[] = $tid;
+	}
+	if ( $ids ) {
+		wp_set_object_terms( $post_id, $ids, 'tour_peak' );
+		// Remember where they came from: a guess from the title may be replaced by summits found on the track later.
+		update_post_meta( $post_id, '_tb_peaks_src', $t['peaks'] ? 'track' : 'title' );
+	}
+	return (bool) $ids;
 }
 
 /**
@@ -250,8 +305,9 @@ function tourbook_create_from_debrief( $t, $activity = null, $peaks = true ) {
 	$id = wp_insert_post(
 		array(
 			'post_type'   => 'tour',
-			'post_status' => 'draft',
-			'post_title'  => $t['title'],
+			'post_status'  => 'draft',
+			'post_title'   => $t['title'],
+			'post_content' => tourbook_template_markup(),
 		),
 		true
 	);
@@ -262,7 +318,7 @@ function tourbook_create_from_debrief( $t, $activity = null, $peaks = true ) {
 	if ( $activity && array_key_exists( $activity, tourbook_activities() ) ) {
 		$fields['activity'] = $activity;
 	}
-	unset( $fields['title'], $fields['debrief_id'], $fields['trk'] );
+	unset( $fields['title'], $fields['debrief_id'], $fields['trk'], $fields['peaks'] );
 	tourbook_save_fields( $id, $fields, true );
 	if ( $t['debrief_id'] ) {
 		update_post_meta( $id, '_tb_debrief_id', $t['debrief_id'] );
@@ -271,17 +327,8 @@ function tourbook_create_from_debrief( $t, $activity = null, $peaks = true ) {
 	if ( ! empty( $t['trk'] ) ) {
 		tourbook_attach_track( $id, $t['trk'], $t['title'] );
 	}
-	if ( $peaks && ! $t['turned'] && 'ski' === $fields['activity'] ) {
-		$term = term_exists( $t['title'], 'tour_peak' );
-		if ( ! $term ) {
-			$term = wp_insert_term( $t['title'], 'tour_peak' );
-			if ( ! is_wp_error( $term ) && $t['high'] ) {
-				update_term_meta( $term['term_id'], '_tb_height', $t['high'] );
-			}
-		}
-		if ( ! is_wp_error( $term ) ) {
-			wp_set_object_terms( $id, array( (int) $term['term_id'] ), 'tour_peak' );
-		}
+	if ( $peaks ) {
+		tourbook_assign_peaks( $id, $t );
 	}
 	return $id;
 }
@@ -386,7 +433,7 @@ function tourbook_import_page() {
 		foreach ( $list as $i => $t ) {
 			$have = $t['debrief_id'] && isset( $done[ $t['debrief_id'] ] ) ? $done[ $t['debrief_id'] ] : 0;
 			echo '<tr><th class="check-column">' . ( $have ? '' : '<input type="checkbox" name="pick[]" value="' . esc_attr( $i ) . '">' ) . '</th>';
-			echo '<td>' . esc_html( tourbook_date( $t['date'] ) ) . '</td><td><strong>' . esc_html( $t['title'] ) . '</strong>' . ( $t['turned'] ? ' <em>' . esc_html__( '(turned back)', 'tourbook' ) . '</em>' : '' ) . '<br>' . esc_html( tourbook_activities()[ $t['activity'] ] ) . ( $t['trk'] ? ' · ' . esc_html__( 'GPS track', 'tourbook' ) : '' );
+			echo '<td>' . esc_html( tourbook_date( $t['date'] ) ) . '</td><td><strong>' . esc_html( $t['title'] ) . '</strong>' . ( $t['turned'] ? ' <em>' . esc_html__( '(turned back)', 'tourbook' ) . '</em>' : '' ) . '<br>' . esc_html( tourbook_activities()[ $t['activity'] ] ) . ( $t['trk'] ? ' · ' . esc_html__( 'GPS track', 'tourbook' ) : '' ) . ( $t['peaks'] ? '<br>' . esc_html__( 'Summits:', 'tourbook' ) . ' ' . esc_html( implode( ', ', array_column( $t['peaks'], 0 ) ) ) : '' ) . ( $t['goal'] ? '<br>' . esc_html__( 'Goal:', 'tourbook' ) . ' ' . esc_html( $t['goal'] ) : '' );
 			if ( $have ) {
 				echo '<br><a href="' . esc_url( get_edit_post_link( $have ) ) . '">' . esc_html__( 'Already imported', 'tourbook' ) . '</a>';
 			}
@@ -400,7 +447,7 @@ function tourbook_import_page() {
 			echo '<option value="' . esc_attr( $k ) . '">' . esc_html( $l ) . '</option>';
 		}
 		echo '</select></label></p>';
-		echo '<p><label><input type="checkbox" name="peaks" value="1" checked> ' . esc_html__( 'Add each tour name to the peak register (skipped for turned-back tours). You can rename or merge peaks later under Tour book → Peaks.', 'tourbook' ) . '</label></p>';
+		echo '<p><label><input type="checkbox" name="peaks" value="1" checked> ' . esc_html__( 'Add summits to the peak register: the ones the debrief app found on the GPS track, otherwise the tour name. You can rename or merge peaks later under Tour book → Peaks.', 'tourbook' ) . '</label></p>';
 		submit_button( __( 'Create drafts', 'tourbook' ), 'primary', 'tourbook_create' );
 		echo '</form><script>document.getElementById("tb-all").addEventListener("change",function(e){document.querySelectorAll(".tb-import input[name=\'pick[]\']").forEach(function(c){c.checked=e.target.checked})});</script>';
 	} else {

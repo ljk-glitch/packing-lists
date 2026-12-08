@@ -129,3 +129,13 @@ select.tb-pill { padding-right: 34px; appearance: none; -webkit-appearance: none
 .tb-legend i { display: inline-block; width: 12px; height: 12px; margin-right: 6px; vertical-align: -1px; }
 
 @media (prefers-reduced-motion: reduce) { .tb-ph img { transition: none; } }
+.tb-muted { color: var(--tb-muted); font-weight: 400; }
+
+/* Tour post layout (block template) */
+.tb-report .tb-intro { font-size: clamp(1.15em, 3.6vw, 1.45em); font-weight: 700; line-height: 1.45; text-align: center; color: var(--tb-muted); max-width: 34em; margin: 0 auto 1.4em; }
+.tb-report p:empty, .tb-report .wp-block-gallery:empty { display: none; }
+.tb-report figure { margin-inline: 0; }
+.tb-report .wp-block-gallery.tb-photos { gap: var(--tb-gap); margin: 1.6em 0; }
+.tb-report .wp-block-gallery.tb-photos.columns-1 .wp-block-image { width: 100% !important; }
+.tb-report .wp-block-gallery.tb-photos img { width: 100%; height: auto; }
+@media (max-width: 600px) { .tb-report .wp-block-gallery.tb-photos .wp-block-image { width: 100% !important; } }

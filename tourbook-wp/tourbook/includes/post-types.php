@@ -5,6 +5,34 @@
 
 defined( 'ABSPATH' ) || exit;
 
+/**
+ * The fixed layout of every tour post: a short intro, big stacked photos, the report, then more photos.
+ * Stats, map, profile and facts are added around it automatically.
+ */
+function tourbook_template_blocks() {
+	return array(
+		array( 'core/paragraph', array( 'className' => 'tb-intro', 'placeholder' => __( 'one or two lines about the day (shown big, like the intro on your photo site)', 'tourbook' ) ) ),
+		array( 'core/gallery', array( 'columns' => 1, 'linkTo' => 'none', 'sizeSlug' => 'large', 'className' => 'tb-photos' ) ),
+		array( 'core/paragraph', array( 'placeholder' => __( 'Write the report: the way up, the snow or the trail, the views, the way down…', 'tourbook' ) ) ),
+		array( 'core/gallery', array( 'columns' => 2, 'linkTo' => 'none', 'sizeSlug' => 'large', 'className' => 'tb-photos' ) ),
+	);
+}
+
+/** The same layout as saved block markup, for drafts created by the importer. */
+function tourbook_template_markup() {
+	$out = '';
+	foreach ( tourbook_template_blocks() as $b ) {
+		$attrs = $b[1];
+		$cls   = isset( $attrs['className'] ) ? $attrs['className'] : '';
+		if ( 'core/paragraph' === $b[0] ) {
+			$out .= '<!-- wp:paragraph ' . wp_json_encode( $attrs, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ) . " -->\n<p" . ( $cls ? ' class="' . esc_attr( $cls ) . '"' : '' ) . "></p>\n<!-- /wp:paragraph -->\n\n";
+		} else {
+			$out .= '<!-- wp:gallery ' . wp_json_encode( $attrs, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ) . " -->\n" . '<figure class="wp-block-gallery has-nested-images columns-' . (int) $attrs['columns'] . ' is-cropped ' . esc_attr( $cls ) . "\"></figure>\n<!-- /wp:gallery -->\n\n";
+		}
+	}
+	return trim( $out );
+}
+
 function tourbook_register_types() {
 	register_post_type(
 		'tour',
@@ -30,10 +58,7 @@ function tourbook_register_types() {
 			'menu_icon'     => 'dashicons-location-alt',
 			'menu_position' => 6,
 			'supports'      => array( 'title', 'editor', 'thumbnail', 'excerpt', 'revisions', 'custom-fields' ),
-			'template'      => array(
-				array( 'core/paragraph', array( 'placeholder' => __( 'Write the report: how the day went, the views, the snow…', 'tourbook' ) ) ),
-				array( 'core/gallery', array() ),
-			),
+			'template'      => tourbook_template_blocks(),
 		)
 	);
 
