@@ -34,7 +34,7 @@ function tourbook_photos_featured( $post_id ) {
 /** Photo layouts for the Tour photos widget. */
 function tourbook_photo_layouts() {
 	return array(
-		'mosaic' => __( 'Mosaic (portrait and landscape mixed)', 'tourbook' ),
+		'mosaic' => __( 'Mosaic (two columns, like your photo site)', 'tourbook' ),
 		'stack'  => __( 'Big photos, one under the other', 'tourbook' ),
 		'pairs'  => __( 'Two side by side', 'tourbook' ),
 	);

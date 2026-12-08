@@ -186,12 +186,13 @@ select.tb-pill { padding-right: 34px; appearance: none; -webkit-appearance: none
 .tb-gal img { display: block; width: 100%; height: auto; }
 .tb-stack { display: grid; gap: var(--tb-gap, 8px); }
 .tb-pairs { display: grid; gap: var(--tb-gap, 8px); grid-template-columns: 1fr 1fr; }
-.tb-mosaic, .single-tour .elementor-widget-image-gallery .gallery { display: flex !important; flex-wrap: wrap; align-items: flex-start; gap: 6px; --tb-row: 160px; }
-.tb-mosaic::after, .single-tour .elementor-widget-image-gallery .gallery::after { content: ""; flex-grow: 1000000; }
-.tb-mosaic .tb-gi, .single-tour .elementor-widget-image-gallery .gallery-item { flex: 1 1 calc(var(--tb-ar, 1.5) * var(--tb-row)); flex-grow: var(--tb-ar, 1.5); width: auto !important; max-width: none !important; margin: 0 !important; padding: 0 !important; }
+/* Mosaic = masonry like pics.loriskaufmann.ch: equal columns, each photo keeps its height. */
+.tb-mosaic, .single-tour .elementor-widget-image-gallery .gallery { display: block !important; column-count: 2; column-gap: 10px; --tb-row: 0; }
+.tb-mosaic .tb-gi, .single-tour .elementor-widget-image-gallery .gallery-item { display: block !important; break-inside: avoid; page-break-inside: avoid; width: auto !important; max-width: none !important; float: none !important; margin: 0 0 10px !important; padding: 0 !important; }
 .single-tour .elementor-widget-image-gallery .gallery br { display: none; }
-.tb-mosaic img, .single-tour .elementor-widget-image-gallery .gallery-item img { display: block; width: 100% !important; height: auto !important; max-width: none !important; border: 0 !important; border-radius: 0 !important; }
-@media (max-width: 600px) { .tb-mosaic, .single-tour .elementor-widget-image-gallery .gallery { --tb-row: 105px; gap: 4px; } }
+.single-tour .elementor-widget-image-gallery .gallery-icon { margin: 0 !important; }
+.tb-mosaic img, .single-tour .elementor-widget-image-gallery .gallery-item img { display: block; width: 100% !important; height: auto !important; max-width: none !important; max-height: none !important; object-fit: initial !important; border: 0 !important; border-radius: 0 !important; }
+@media (max-width: 600px) { .tb-mosaic, .single-tour .elementor-widget-image-gallery .gallery { column-count: 1; } }
 /* Captions: small, quiet, under the photo; no theme box or overlay. */
 .tb-gal figcaption, .single-tour .elementor-widget-image-gallery .gallery-caption, .tb-report .tb-photos figcaption {
 	position: static !important; background: none !important; box-shadow: none !important; transform: none !important;
