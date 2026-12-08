@@ -131,6 +131,8 @@ textarea.notes{min-height:200px}
 .toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;font-size:14px;z-index:50;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.show{opacity:1}
 .hidden{display:none!important}
+.summer .ski{display:none!important}
+.summer .sect .num{display:none}
 </style>
 <script src="../sync.js" data-app="debrief"></script>
 </head>
@@ -164,7 +166,7 @@ const GUT={"1":"Relaxed","2":"Fine","3":"Unsure","4":"Uneasy","5":"Scared"};
 const VOICED={yes:"Yes",no:"No, kept quiet",nothing:"Had none"};
 const REASONS={felt:"Felt fine",tests:"Snow tests were good",nosigns:"No signs of instability",bulletin:"Bulletin was favourable",terrain:"Low-consequence terrain",spacing:"Good spacing / one at a time",stable:"Stable weather",known:"Knew current conditions",group:"Group agreed"};
 const TURN={signs:"Signs of instability",tests:"Poor snow test results",wind:"Wind loading",warming:"Warming / wet snow",worse:"Worse than expected",vis:"Poor visibility",time:"Time / turnaround time",tired:"Fatigue",uneasy:"Someone in the group uneasy",gut:"Gut feeling",terrain:"Terrain too exposed",bulletin:"Bulletin / core zone"};
-const SLF_REGIONS=[["Waadtland & Freiburg", ["Préalpes vaudoises", "Pays-d'Enhaut", "Aigle - Leysin", "Bex - Villars", "Jaun", "Gruyère", "Vouvry", "Monthey - Val d'Illiez"]], ["Berner Oberland", ["Westliche Berner Voralpen", "Östliche Berner Voralpen", "Hohgant", "Niedersimmental", "Gstaad", "Wildhorn", "Lenk", "Iffigen", "Adelboden", "Engstligen", "Obersimmental", "Kandersteg", "Blüemlisalp", "Lauterbrunnen", "Jungfrau - Schilthorn", "Brienz - Interlaken", "Grindelwald", "Schreckhorn", "Hasliberg - Rosenlaui", "Guttannen", "Gadmertal", "Grimselpass"]], ["Zentralschweiz", ["Pilatus", "Schwarzenberg", "Glaubenberg", "Engelberg", "Melchtal", "Gersau", "Rothenthurm", "Ybrig", "Stoos", "Bisistal"]], ["Uri", ["Schächental", "Uri Rotstock", "Meiental", "Maderanertal", "Nördliches Urseren", "Südliches Urseren"]], ["Glarus", ["Glarus Nord", "Glarus Süd-Grosstal", "Glarus Süd-Sernftal", "Glarus Mitte"]], ["St. Gallen & Appenzell", ["Appenzeller Alpen", "Toggenburg", "Alpstein - Alvier", "Flumserberg", "Sarganserland", "Liechtenstein"]], ["Unterwallis", ["Emosson", "Génépi", "Val d'Entremont - Val Ferret", "Conthey - Fully", "Martigny - Verbier", "Haut Val de Bagnes", "Montana", "Val d'Hérens", "Arolla", "Val d'Anniviers", "Mountet"]], ["Oberwallis", ["Leukerbad - Lötschental", "Turtmanntal", "Konkordiagebiet", "Riederalp", "Leuk", "Untere Vispertäler", "Zermatt", "Saas Fee", "Monte Rosa", "Mattmark", "Nördliches Simplongebiet", "Südliches Simplongebiet", "Reckingen", "Binntal", "Nördliches Obergoms", "Südliches Obergoms"]], ["Nordbünden", ["Nördliches Prättigau", "Südliches Prättigau", "Westliche Silvretta", "Calanda", "Schanfigg", "Davos", "Flims"]], ["Mittelbünden", ["Nördliches Tujetsch", "Südliches Tujetsch", "Obersaxen - Safiental", "Val Sumvitg", "Zervreila", "Domleschg - Lenzerheide", "Schams", "Rheinwald", "Albulatal", "Savognin", "Avers", "Bivio"]], ["Engadin", ["Corvatsch", "Bernina", "Zuoz", "St. Moritz", "Val Chamuera", "Samnaun", "Östliche Silvretta", "Sur Tasna", "Val Suot", "Val dal Spöl", "Val S-charl"]], ["Bündner Südtäler", ["Val Bregaglia", "Alta Valposchiavo", "Bassa Valposchiavo", "Val Müstair"]], ["Tessin & Moesano", ["Val Bedretto", "Alta Leventina", "Val Blenio", "Alta Valle Maggia", "Bassa Leventina", "Bassa Valle Maggia", "Riviera", "Luganese", "Alto Moesano", "Basso Moesano"]], ["Jura", ["Saint-Cergue", "Vallée de Joux", "Yverdon - Bevaix", "Val de Travers", "Val de Ruz - Colombier", "Bienne - Neuchâtel", "Vallon de Saint-Imier"]]];
+const SLF_REGIONS=[["Waadtland & Freiburg", ["Préalpes vaudoises", "Pays-d'Enhaut", "Aigle - Leysin", "Bex - Villars", "Jaun", "Gruyère", "Vouvry", "Monthey - Val d'Illiez"]], ["Berner Oberland", ["Westliche Berner Voralpen", "Östliche Berner Voralpen", "Hohgant", "Niedersimmental", "Gstaad", "Wildhorn", "Lenk", "Iffigen", "Adelboden", "Engstligen", "Obersimmental", "Kandersteg", "Blüemlisalp", "Lauterbrunnen", "Jungfrau - Schilthorn", "Brienz - Interlaken", "Grindelwald", "Schreckhorn", "Hasliberg - Rosenlaui", "Guttannen", "Gadmertal", "Grimselpass"]], ["Zentralschweiz", ["Pilatus", "Schwarzenberg", "Glaubenberg", "Engelberg", "Melchtal", "Gersau", "Rothenthurm", "Ybrig", "Stoos", "Bisistal"]], ["Uri", ["Schächental", "Uri Rotstock", "Meiental", "Maderanertal", "Nördliches Urseren", "Südliches Urseren"]], ["Glarus", ["Glarus Nord", "Glarus Süd-Grosstal", "Glarus Süd-Sernftal", "Glarus Mitte"]], ["St. Gallen & Appenzell", ["Appenzeller Alpen", "Toggenburg", "Alpstein - Alvier", "Flumserberg", "Sarganserland", "Liechtenstein"]], ["Unterwallis", ["Emosson", "Génépi", "Val d'Entremont - Val Ferret", "Conthey - Fully", "Martigny - Verbier", "Haut Val de Bagnes", "Montana", "Val d'Hérens", "Arolla", "Val d'Anniviers", "Mountet"]], ["Oberwallis", ["Leukerbad - Lötschental", "Turtmanntal", "Konkordiagebiet", "Riederalp", "Leuk", "Untere Vispertäler", "Zermatt", "Saas Fee", "Monte Rosa", "Mattmark", "Nördliches Simplongebiet", "Südliches Simplongebiet", "Reckingen", "Binntal", "Nördliches Obergoms", "Südliches Obergoms"]], ["Nordbünden", ["Nördliches Prättigau", "Südliches Prättigau", "Westliche Silvretta", "Calanda", "Schanfigg", "Davos", "Flims"]], ["Surselva", ["Nördliches Tujetsch", "Südliches Tujetsch", "Val Sumvitg", "Obersaxen - Safiental", "Zervreila"]], ["Mittelbünden", ["Domleschg - Lenzerheide", "Schams", "Rheinwald", "Albulatal", "Savognin", "Avers", "Bivio"]], ["Engadin", ["Corvatsch", "Bernina", "Zuoz", "St. Moritz", "Val Chamuera", "Samnaun", "Östliche Silvretta", "Sur Tasna", "Val Suot", "Val dal Spöl", "Val S-charl"]], ["Bündner Südtäler", ["Val Bregaglia", "Alta Valposchiavo", "Bassa Valposchiavo", "Val Müstair"]], ["Tessin & Moesano", ["Val Bedretto", "Alta Leventina", "Val Blenio", "Alta Valle Maggia", "Bassa Leventina", "Bassa Valle Maggia", "Riviera", "Luganese", "Alto Moesano", "Basso Moesano"]], ["Jura", ["Saint-Cergue", "Vallée de Joux", "Yverdon - Bevaix", "Val de Travers", "Val de Ruz - Colombier", "Bienne - Neuchâtel", "Vallon de Saint-Imier"]]];
 const REGION_RENAMED={"Vaud Prealps": "Préalpes vaudoises", "Pays d'Enhaut": "Pays-d'Enhaut", "Western Bernese Prealps": "Westliche Berner Voralpen", "Eastern Bernese Prealps": "Östliche Berner Voralpen", "Grimsel Pass": "Grimselpass", "Northern Urseren": "Nördliches Urseren", "Southern Urseren": "Südliches Urseren", "Northern Glarus": "Glarus Nord", "Southern Glarus-Grosstal": "Glarus Süd-Grosstal", "Southern Glarus-Sernftal": "Glarus Süd-Sernftal", "Central Glarus": "Glarus Mitte", "Appenzell Alps": "Appenzeller Alpen", "Konkordia region": "Konkordiagebiet", "Lower Visp valleys": "Untere Vispertäler", "Northern Simplon region": "Nördliches Simplongebiet", "Southern Simplon region": "Südliches Simplongebiet", "Northern Obergoms": "Nördliches Obergoms", "Southern Obergoms": "Südliches Obergoms", "Northern Prättigau": "Nördliches Prättigau", "Southern Prättigau": "Südliches Prättigau", "Western Silvretta": "Westliche Silvretta", "Eastern Silvretta": "Östliche Silvretta", "Northern Tujetsch": "Nördliches Tujetsch", "Southern Tujetsch": "Südliches Tujetsch", "Obersaxen - Safien Valley": "Obersaxen - Safiental", "Upper Valle Leventina": "Alta Leventina", "Lower Valle Leventina": "Bassa Leventina", "Upper Valle Maggia": "Alta Valle Maggia", "Lower Valle Maggia": "Bassa Valle Maggia", "Lugano area": "Luganese", "Upper Val Poschiavo": "Alta Valposchiavo", "Lower Val Poschiavo": "Bassa Valposchiavo"};
 const HUMAN={familiar:"Familiar terrain",acceptance:"Wanted to impress",commit:"Committed to the plan",expert:"Trusted the leader",tracks:"Tracks / powder fever",social:"Other groups there",time:"Time pressure",tired:"Fatigue"};
 const OUTCOME={none:"Nothing happened",minor:"Small sign / slough",close:"Close call",caught:"Caught / involved"};
@@ -218,18 +220,19 @@ function render(){
   document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.tab===view.name));
   const app=$("#app");
   if(view.name==="tours") app.innerHTML=viewTours();
-  else if(view.name==="form") { app.innerHTML=viewForm(view.arg); bindForm(); }
+  else if(view.name==="form") { app.innerHTML=viewForm(view.arg,view.keep); bindForm(); }
   else if(view.name==="detail") app.innerHTML=viewDetail(view.arg);
   else if(view.name==="patterns") app.innerHTML=viewPatterns();
   else if(view.name==="data") app.innerHTML=viewData();
 }
 
 /* ---------- tours list ---------- */
-function badge(t){const d=DANGER[t.danger];return d?`<div class="badge" style="background:${d.c}">${t.danger}${t.dangerSub==="+"?"+":t.dangerSub==="-"?"−":""}</div>`:`<div class="badge na">?</div>`}
+function badge(t){if(t.kind==="run")return `<div class="badge na" title="Run / hike">🏃</div>`;const d=DANGER[t.danger];return d?`<div class="badge" style="background:${d.c}">${t.danger}${t.dangerSub==="+"?"+":t.dangerSub==="-"?"−":""}</div>`:`<div class="badge na">?</div>`}
 function viewTours(){
   const list=[...tours].sort((a,b)=>(b.date||"").localeCompare(a.date||"")||(b.created||0)-(a.created||0));
   let h=`<a class="hub-link" href="../apps/" style="display:inline-block;padding:0 0 8px;font-size:14px;font-weight:600;color:inherit;opacity:.6;text-decoration:none">‹ All apps</a><div class="top"><div><h1>Tour debrief</h1><div class="sub">${tours.length?`${tours.length} tour${tours.length>1?"s":""} logged`:"Reflect after every tour"}</div></div></div>`;
   const backup=backupNudge(); if(backup) h+=backup;
+  h+=nolioBanner();
   if(!list.length){
     return h+`<div class="empty card"><svg viewBox="0 0 64 64"><path d="M6 52 L26 16 L35 30 L41 22 L58 52 Z" fill="var(--surface2)" stroke="var(--line)" stroke-width="2"/><path d="M26 16 L31 25 L27 23 L23 28 Z" fill="var(--warn)"/></svg>
       <h3 style="margin-top:10px">No debriefs yet</h3><p class="muted">After a tour, take three minutes: what did the bulletin say, what did you see, what did you decide, and why.</p>
@@ -266,7 +269,7 @@ function backupNudge(){
 /* ---------- form ---------- */
 let F={}; // working copy
 function blank(){return{id:null,date:today(),name:"",region:"",group:"",partners:"",danger:null,dangerSub:"",problems:[],coreAspects:[],coreElev:"",
-  wind:"",vis:"",temp:"",newsnow:"",signs:[],aspects:[],maxElev:"",dist:"",gain:"",steep:"",traps:[],plan:"",keyDecision:"",gut:"",voiced:"",human:[],reasons:[],turnReasons:[],outcome:"",story:"",hindsight:"",lesson:""}}
+  wind:"",vis:"",temp:"",newsnow:"",signs:[],aspects:[],maxElev:"",dist:"",gain:"",steep:"",traps:[],plan:"",keyDecision:"",gut:"",voiced:"",human:[],reasons:[],turnReasons:[],outcome:"",story:"",hindsight:"",lesson:"",dur:"",nolio:"",startCity:"",trk:null,kind:""}}
 function chips(key,opts,multi,extraCls=""){
   return `<div class="chips" data-key="${key}" data-multi="${multi?1:0}">`+Object.entries(opts).map(([v,l])=>{
     const on=multi?arr(F[key]).includes(v):String(F[key])===v;
@@ -291,16 +294,19 @@ function rose(key,cls){
 function rosePick(key,cls,caption){
   return `<div class="rosepick">${rose(key,cls)}<div class="small muted">${caption}<div style="margin-top:10px"><button type="button" class="btn ghost small" data-roseall="${key}">All aspects</button></div></div></div>`;
 }
-function viewForm(id){
+function viewForm(id,keep){
   const existing=id&&tours.find(t=>t.id===id);
-  if(existing) F=JSON.parse(JSON.stringify(Object.assign(blank(),existing)));
+  if(keep){}
+  else if(existing) F=JSON.parse(JSON.stringify(Object.assign(blank(),existing)));
   else { const d=ls.get(DRAFT,null); F=d&&!d.id?Object.assign(blank(),d):blank(); }
   const regions=[...new Set(tours.map(t=>t.region).filter(Boolean))];
-  const sec=(n,title,body)=>`<section class="sect"><h3><span class="num">${n}</span>${title}</h3>${body}</section>`;
+  const sec=(n,title,body,ski)=>`<section class="sect${ski?" ski":""}"><h3><span class="num">${n}</span>${title}</h3>${body}</section>`;
   const fld=(label,body,hint)=>`<div class="field"><span class="flabel">${label}${hint?`<span class="hint">${hint}</span>`:""}</span>${body}</div>`;
   return `<div class="top"><div><h1>${existing?"Edit debrief":"New debrief"}</h1><div class="sub">Only the tour name is required. Skip anything you don't know.</div></div></div>
-  <form id="f" autocomplete="off">
+  <form id="f" autocomplete="off" class="${F.kind==="run"?"summer":""}">
   ${sec(1,"The tour",
+    (nolioKey()?`<div class="field"><button type="button" class="btn block" onclick="pickNolio()">${F.nolio?"↻ Refill from Nolio":"Fill from Nolio"}</button><div id="nolioPick" class="stack hidden" style="margin-top:8px"></div></div>`:"")+
+    fld("Type",chips("kind",{"":"⛷️ Ski tour",run:"🏃 Run / hike"},false))+
     fld("Tour",`<input type="text" name="name" placeholder="e.g. Piz Belvair from Chamues-ch" value="${esc(F.name)}">`)+
     fld("Date",`<input type="date" name="date" value="${esc(F.date)}">`)+
     fld("Region",regionSelect(regions),"SLF warning region")+
@@ -310,31 +316,31 @@ function viewForm(id){
     fld("Danger level",dangerChips()+`<div style="margin-top:8px">${chips("dangerSub",{"-":"low end (−)","=":"middle (=)","+":"high end (+)"},false)}</div>`)+
     fld("Avalanche problems",chips("problems",PROBLEMS,true))+
     fld("Core zone aspects",rosePick("coreAspects","core","Tap the aspects the bulletin flagged as most critical."))+
-    fld("Core zone above",`<input type="number" inputmode="numeric" name="coreElev" placeholder="e.g. 2200" value="${esc(F.coreElev)}">`,"metres"))}
+    fld("Core zone above",`<input type="number" inputmode="numeric" name="coreElev" placeholder="e.g. 2200" value="${esc(F.coreElev)}">`,"metres"),1)}
   ${sec(3,"Weather & snow",
     fld("Wind",chips("wind",WIND,false))+
     fld("Visibility",chips("vis",VIS,false))+
     fld("Temperature",chips("temp",TEMP,false))+
-    fld("New snow (last 3 days)",chips("newsnow",NEWSNOW,false)))}
+    fld("New snow (last 3 days)",chips("newsnow",NEWSNOW,false)),1)}
   ${sec(4,"What you saw",
-    fld("Signs of instability",chips("signs",SIGNS,true)))}
+    fld("Signs of instability",chips("signs",SIGNS,true)),1)}
   ${sec(5,"Where you went",
-    fld("Aspects you skied",rosePick("aspects","on","Tap every aspect you spent time on, up or down."))+
+    `<div class="ski">${fld("Aspects you skied",rosePick("aspects","on","Tap every aspect you spent time on, up or down."))}</div>`+
     `<div class="row" style="gap:10px"><div class="grow">${fld("Distance",`<input type="number" inputmode="decimal" step="0.1" name="dist" placeholder="km" value="${esc(F.dist)}">`,"km")}</div>
      <div class="grow">${fld("Elevation gain",`<input type="number" inputmode="numeric" name="gain" placeholder="m" value="${esc(F.gain)}">`,"m")}</div></div>`+
-    fld("Highest point",`<input type="number" inputmode="numeric" name="maxElev" placeholder="e.g. 2822" value="${esc(F.maxElev)}">`,"metres")+
-    fld("Steepest slope",chips("steep",STEEP,false))+
-    fld("Terrain traps",chips("traps",TRAPS,true)))}
+    `<div class="row" style="gap:10px"><div class="grow">${fld("Highest point",`<input type="number" inputmode="numeric" name="maxElev" placeholder="e.g. 2822" value="${esc(F.maxElev)}">`,"m")}</div>
+     <div class="grow">${fld("Duration",`<input type="text" inputmode="numeric" name="dur" placeholder="h:mm" value="${esc(F.dur)}">`,"h:mm")}</div></div>`+
+    (F.trk?`<div class="note row" style="margin-bottom:14px"><span class="grow">📍 GPS track attached${F.nolio?" from Nolio":""}</span><button type="button" class="btn ghost small" onclick="dropTrack()">Remove</button></div>`:"")+
+    `<div class="ski">${fld("Steepest slope",chips("steep",STEEP,false))+fld("Terrain traps",chips("traps",TRAPS,true))}</div>`)}
   ${sec(6,"Decisions",
     fld("Compared to the plan",chips("plan",PLAN,false))+
     fld("Key decision point",`<textarea name="keyDecision" placeholder="Where did you stop and decide? What tipped it?">${esc(F.keyDecision)}</textarea>`)+
     fld("How did it feel in the moment?",chips("gut",GUT,false))+
     fld("Did you voice concerns?",chips("voiced",VOICED,false))+
     `<div id="fTurn">`+fld("Why did you turn back or change plan?",chips("turnReasons",TURN,true))+`</div>`+
-    `<div id="fGoOn">`+fld("Why did you go on?",`<div class="small muted" style="margin:-2px 0 8px">Your assessment</div>${chips("reasons",REASONS,true)}<div class="small muted" style="margin:14px 0 8px">Pressures and traps <span style="opacity:.8">(be honest)</span></div>${chips("human",HUMAN,true)}`)+`</div>`)}
+    `<div id="fGoOn">`+fld("Why did you go on?",`<div class="small muted" style="margin:-2px 0 8px">Your assessment</div>${chips("reasons",REASONS,true)}<div class="small muted" style="margin:14px 0 8px">Pressures and traps <span style="opacity:.8">(be honest)</span></div>${chips("human",HUMAN,true)}`)+`</div>`,1)}
   ${sec(7,"Outcome & lessons",
-    fld("What happened",chips("outcome",OUTCOME,false))+
-    fld("Would you decide the same again?",chips("hindsight",HINDSIGHT,false))+
+    `<div class="ski">${fld("What happened",chips("outcome",OUTCOME,false))+fld("Would you decide the same again?",chips("hindsight",HINDSIGHT,false))}</div>`+
     fld("One lesson",`<input type="text" name="lesson" placeholder="The one thing to take to the next tour" value="${esc(F.lesson)}">`))}
   ${sec(8,"Notes",
     `<div class="field"><textarea name="story" class="notes" placeholder="Anything in your own words: snow tests, conversations, route details, what you'd tell a friend going there next week…">${esc(F.story)}</textarea></div>`)}
@@ -346,7 +352,8 @@ function viewForm(id){
 }
 function syncPlan(){
   const p=F.plan, turned=p==="turned"||p==="safer", went=p==="asplanned"||p==="bigger";
-  $("#fTurn").classList.toggle("hidden",went); $("#fGoOn").classList.toggle("hidden",turned);
+  $("#fTurn").classList.toggle("hidden",went);
+  const lab=$("#fGoOn .flabel"); if(lab) lab.firstChild.textContent=turned?"Why did you ski what you did before turning?":"Why did you go on?";
 }
 function regionSelect(used){
   const all=new Set(SLF_REGIONS.flatMap(g=>g[1]));
@@ -383,6 +390,7 @@ function bindForm(){
           if(k==="danger") c.style.background=on?DANGER[c.dataset.v].c:""});
       }
       if(k==="plan") syncPlan();
+      if(k==="kind") f.classList.toggle("summer",F.kind==="run");
       persistDraft();return;
     }
     const wedge=e.target.closest(".rose path");
@@ -417,7 +425,7 @@ function viewDetail(id){
     ["Core zone",[arr(t.coreAspects).join(" "),t.coreElev?`above ${t.coreElev} m`:""].filter(Boolean).join(", ")],
     ["Wind",L(WIND,t.wind)],["Visibility",L(VIS,t.vis)],["Temperature",L(TEMP,t.temp)],["New snow",L(NEWSNOW,t.newsnow)],
     ["Signs",M(SIGNS,t.signs)],
-    ["Aspects",arr(t.aspects).join(" ")],["Distance",num(t.dist)?fmtKm(num(t.dist))+" km":""],["Gain",num(t.gain)?fmtM(num(t.gain))+" m":""],["Highest",t.maxElev?t.maxElev+" m":""],["Steepest",L(STEEP,t.steep)],["Traps",M(TRAPS,t.traps)],
+    ["Aspects",arr(t.aspects).join(" ")],["Distance",num(t.dist)?fmtKm(num(t.dist))+" km":""],["Gain",num(t.gain)?fmtM(num(t.gain))+" m":""],["Highest",t.maxElev?t.maxElev+" m":""],["Duration",t.dur||""],["Start",t.startCity?String(t.startCity).replace(/, CH$/,""):""],["Steepest",L(STEEP,t.steep)],["Traps",M(TRAPS,t.traps)],
     ["Plan",L(PLAN,t.plan)],["Felt",L(GUT,t.gut)],["Voiced",L(VOICED,t.voiced)],["Turned because",M(TURN,t.turnReasons)],["Reasons",M(REASONS,t.reasons)],["Pulled by",M(HUMAN,t.human)],
     ["Outcome",L(OUTCOME,t.outcome)],["Same again?",L(HINDSIGHT,t.hindsight)]
   ].filter(r=>r[1]);
@@ -426,6 +434,7 @@ function viewDetail(id){
   if(core!==null) h+=`<div class="note" style="margin-bottom:12px">${core?"⚠️ You were in the bulletin's core zone (aspect and elevation).":"You stayed outside the bulletin's core zone."}</div>`;
   if(t.lesson) h+=`<div class="ins good" style="margin-bottom:12px"><div><div class="small muted">Lesson</div><b>${esc(t.lesson)}</b></div></div>`;
   h+=`<div class="card"><dl class="kv">${rows.map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join("")||"<dd class='muted'>No details logged.</dd>"}</dl></div>`;
+  if(t.trk) h+=`<h2>Track</h2><div class="card">${trackSvg(t.trk)}<button class="btn block" style="margin-top:10px" onclick="downloadGpx('${t.id}')">Download GPX</button></div>`;
   if(t.keyDecision) h+=`<h2>Key decision</h2><div class="card">${esc(t.keyDecision).replace(/\n/g,"<br>")}</div>`;
   if(t.story) h+=`<h2>Notes</h2><div class="card">${esc(t.story).replace(/\n/g,"<br>")}</div>`;
   h+=`<div class="row" style="margin-top:18px"><button class="btn danger" onclick="delTour('${t.id}')">Delete</button><span class="grow"></span><button class="btn" onclick="go('tours')">Back</button><button class="btn primary" onclick="go('form','${t.id}')">Edit</button></div>`;
@@ -570,11 +579,13 @@ function regionStats(T){
 function viewPatterns(){
   const seasons=[...new Set(tours.filter(t=>t.date).map(t=>seasonOf(t.date)))].sort((a,b)=>b-a);
   if(pFilter!=="all"&&!seasons.includes(Number(pFilter))) pFilter="all";
-  const T=pFilter==="all"?tours:tours.filter(t=>t.date&&seasonOf(t.date)===Number(pFilter));
+  let T=pFilter==="all"?tours:tours.filter(t=>t.date&&seasonOf(t.date)===Number(pFilter));
   let h=`<div class="top"><div><h1>Your patterns</h1><div class="sub">What your own debriefs say about how you decide</div></div></div>`;
   if(seasons.length>1) h+=`<div class="seg" style="margin-bottom:14px"><button class="${pFilter==="all"?"on":""}" onclick="pFilter='all';render()">All</button>${seasons.slice(0,3).map(s=>`<button class="${String(pFilter)===String(s)?"on":""}" onclick="pFilter='${s}';render()">${seasonLabel(s)}</button>`).join("")}</div>`;
   h+=mileage(T);
   h+=regionStats(T);
+  const runs=T.length; T=T.filter(t=>t.kind!=="run"); // decisions below are about avalanche terrain
+  if(runs>T.length) h+=`<div class="small muted" style="margin-top:8px">Vertical and regions include ${runs-T.length} run${runs-T.length>1?"s":""} or hike${runs-T.length>1?"s":""}; the rest of this page is ski tours only.</div>`;
   if(T.length<3){
     return h+`<div class="empty card"><h3>Patterns need a few tours</h3><p class="muted">Log at least 3 debriefs and this page starts showing how your decisions line up with conditions. ${T.length?`You have ${T.length} so far.`:""}</p><button class="btn primary" onclick="go('form',null)">Debrief a tour</button></div>`;
   }
@@ -608,6 +619,7 @@ function viewData(){
     <button class="btn block" onclick="document.getElementById('importFile').click()">Import backup</button>
   </div>
   <p class="note" style="margin-top:14px">Safari may delete website data after a few weeks without a visit. Export a backup to Files or iCloud Drive every so often. Importing merges by tour, keeping the newest version of each, so nothing is lost.</p>
+  ${nolioCard()}
   <h2>Paste a backup</h2>
   <div class="card stack"><textarea id="pasteBox" placeholder="Paste exported JSON here"></textarea><button class="btn block" onclick="importText(document.getElementById('pasteBox').value)">Import pasted text</button></div>
   <h2>Danger zone</h2>
@@ -641,7 +653,281 @@ function importText(txt){
 $("#importFile").addEventListener("change",e=>{const f=e.target.files[0];if(!f)return;f.text().then(importText);e.target.value=""});
 function wipe(){ if(!confirm("Delete ALL debriefs on this device? Export a backup first if unsure.")) return; tours=[];save();toast("All deleted");go("tours"); }
 
+/* ---------- Nolio: FIT track + region ---------- */
+// Minimal FIT reader: GPS points (lat, lon, altitude, time) from "record" messages.
+function parseFit(buf){
+  const dv=new DataView(buf instanceof ArrayBuffer?buf:buf.buffer), n=dv.byteLength;
+  const hs=dv.getUint8(0), end=Math.min(n,hs+dv.getUint32(4,true));
+  if(String.fromCharCode(dv.getUint8(8),dv.getUint8(9),dv.getUint8(10),dv.getUint8(11))!==".FIT") throw new Error("Not a FIT file");
+  const defs={}, pts=[]; let p=hs, lastTs=0;
+  const rd=(o,sz,le,base)=>{ // base type low 5 bits: 1 sint8, 3 sint16, 5 sint32, else unsigned
+    const s=(base&0x1f)===1||(base&0x1f)===3||(base&0x1f)===5;
+    if(sz===1) return s?dv.getInt8(o):dv.getUint8(o);
+    if(sz===2) return s?dv.getInt16(o,le):dv.getUint16(o,le);
+    if(sz===4) return s?dv.getInt32(o,le):dv.getUint32(o,le);
+    return null;
+  };
+  while(p<end){
+    const h=dv.getUint8(p++);
+    if(h&0x80){ // compressed timestamp header
+      const d=defs[(h>>5)&3]; if(!d) throw new Error("Bad FIT");
+      const off=h&0x1f; let ts=(lastTs&~0x1f)+off; if(off<(lastTs&0x1f)) ts+=0x20; lastTs=ts;
+      p=readMsg(d,p,ts); continue;
+    }
+    const loc=h&0x0f;
+    if(h&0x40){ // definition
+      const le=dv.getUint8(p+1)===0, g=le?dv.getUint16(p+2,true):dv.getUint16(p+2,false), nf=dv.getUint8(p+4);
+      p+=5; const f=[]; let size=0;
+      for(let i=0;i<nf;i++){f.push({num:dv.getUint8(p),size:dv.getUint8(p+1),base:dv.getUint8(p+2),off:size});size+=dv.getUint8(p+1);p+=3}
+      if(h&0x20){const nd=dv.getUint8(p++);for(let i=0;i<nd;i++){size+=dv.getUint8(p+1);p+=3}}
+      defs[loc]={g,le,f,size};
+    } else {
+      const d=defs[loc]; if(!d) throw new Error("Bad FIT");
+      p=readMsg(d,p,null);
+    }
+  }
+  function readMsg(d,o,ts){
+    if(d.g===20){
+      const v={};
+      for(const f of d.f) if(f.num===253||f.num===0||f.num===1||f.num===2||f.num===78) v[f.num]=rd(o+f.off,f.size,d.le,f.base);
+      if(v[253]!=null&&v[253]!==0xFFFFFFFF){ts=v[253];lastTs=ts}
+      const lat=v[0],lon=v[1];
+      let alt=v[78]!=null&&v[78]!==0xFFFFFFFF?v[78]/5-500:(v[2]!=null&&v[2]!==0xFFFF?v[2]/5-500:null);
+      if(lat!=null&&lon!=null&&lat!==0x7FFFFFFF&&lon!==0x7FFFFFFF&&!(lat===0&&lon===0))
+        pts.push([lat*180/2147483648,lon*180/2147483648,alt,ts!=null?ts+631065600:null]);
+    } else {
+      for(const f of d.f) if(f.num===253){const t=rd(o+f.off,4,d.le,f.base);if(t!==0xFFFFFFFF)lastTs=t}
+    }
+    return o+d.size;
+  }
+  return pts;
+}
+// Douglas-Peucker in local metres, keeps shape within tol metres
+function simplify(pts,tol){
+  if(pts.length<3) return pts.slice();
+  const k=111320, c=Math.cos(pts[0][0]*Math.PI/180);
+  const X=pts.map(q=>q[1]*k*c), Y=pts.map(q=>q[0]*k);
+  const keep=new Uint8Array(pts.length); keep[0]=keep[pts.length-1]=1;
+  const st=[[0,pts.length-1]];
+  while(st.length){
+    const [a,b]=st.pop(); let md=0,mi=-1;
+    const dx=X[b]-X[a],dy=Y[b]-Y[a],L=dx*dx+dy*dy;
+    for(let i=a+1;i<b;i++){
+      let t=L?((X[i]-X[a])*dx+(Y[i]-Y[a])*dy)/L:0; t=Math.max(0,Math.min(1,t));
+      const ex=X[a]+t*dx-X[i],ey=Y[a]+t*dy-Y[i],d=ex*ex+ey*ey;
+      if(d>md){md=d;mi=i}
+    }
+    if(mi>0&&md>tol*tol){keep[mi]=1;st.push([a,mi],[mi,b])}
+  }
+  return pts.filter((_,i)=>keep[i]);
+}
+// compact text encoding (polyline-style varints): lat,lon at 1e-5°, elevation m, seconds from start
+function encTrack(pts){
+  const t0=pts[0][3]||0; let prev=[0,0,0,0], s="";
+  const enc=v=>{v=v<0?~(v<<1):v<<1;let o="";while(v>=0x20){o+=String.fromCharCode((0x20|(v&0x1f))+63);v>>=5}return o+String.fromCharCode(v+63)};
+  for(const q of pts){
+    const cur=[Math.round(q[0]*1e5),Math.round(q[1]*1e5),Math.round(q[2]??prev[2]),q[3]?q[3]-t0:prev[3]];
+    for(let i=0;i<4;i++) s+=enc(cur[i]-prev[i]);
+    prev=cur;
+  }
+  return {v:1,t0,p:s};
+}
+function decTrack(trk){
+  if(!trk||!trk.p) return [];
+  const s=trk.p, out=[], cur=[0,0,0,0]; let i=0, j=0;
+  while(i<s.length){
+    let r=0,sh=0,b; do{b=s.charCodeAt(i++)-63;r|=(b&0x1f)<<sh;sh+=5}while(b>=0x20);
+    cur[j]+=(r&1)?~(r>>1):(r>>1);
+    if(++j===4){out.push([cur[0]/1e5,cur[1]/1e5,cur[2],trk.t0?trk.t0+cur[3]:null]);j=0}
+  }
+  return out;
+}
+function trackStats(raw){
+  let hi=null, hiAt=null;
+  // smooth altitude a little (moving average of 5) before taking the high point
+  for(let i=0;i<raw.length;i++){
+    let s=0,c=0; for(let k=Math.max(0,i-2);k<=Math.min(raw.length-1,i+2);k++) if(raw[k][2]!=null){s+=raw[k][2];c++}
+    if(c&&(hi===null||s/c>hi)){hi=s/c;hiAt=raw[i]}
+  }
+  return {hi:hi===null?null:Math.round(hi),hiAt};
+}
+let _regions=null;
+async function loadRegions(){ if(!_regions) _regions=fetch("regions.json").then(r=>r.json()).catch(()=>{_regions=null;return []}); return _regions; }
+function inRing(lon,lat,r){let c=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const a=r[i],b=r[j];if((a[1]>lat)!==(b[1]>lat)&&lon<(b[0]-a[0])*(lat-a[1])/(b[1]-a[1])+a[0])c=!c}return c}
+async function regionAt(lat,lon){
+  if(lat==null||lon==null) return "";
+  const R=await loadRegions();
+  for(const [name,rings] of R) if(rings.some(r=>inRing(lon,lat,r))) return name;
+  return "";
+}
+
+/* ---------- Nolio: workouts → debriefs ---------- */
+const NOLIO_API="https://www.nolio.io/api/v2/", NOLIO_SKI="spt_FtGBUhCPwm4igvW"; // Ski mountaineering
+const NKEY="nolio.key", NCACHE="nolio.cache", NSKIP="avy.nolio.v1"; // key + cache stay on this device; skipped ids sync
+const nolioKey=()=>{try{return localStorage.getItem(NKEY)||""}catch(e){return""}};
+let nCache=ls.get(NCACHE,{at:0,list:[]}), nBusy=false;
+const fmtDur=s=>{s=Math.round(Number(s)||0);if(!s)return"";const h=Math.floor(s/3600),m=Math.round((s%3600)/60);return m===60?`${h+1}:00`:`${h}:${String(m).padStart(2,"0")}`};
+const isoDay=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+async function nolioGet(path,params){
+  const u=new URL(NOLIO_API+path); Object.entries(params||{}).forEach(([k,v])=>u.searchParams.set(k,v));
+  const r=await fetch(u.href,{headers:{Authorization:"Bearer "+nolioKey(),Accept:"application/json"}});
+  let j=null; try{j=await r.json()}catch(e){}
+  if(!r.ok){const e=new Error((j&&j.error&&j.error.message)||("Nolio error "+r.status));e.status=r.status;throw e}
+  return j;
+}
+const NOLIO_XC=["spt_60FFcXVtSoasCgj","spt_8Wkfia7SvLrqmHc","spt_R2d5EkFA0al5mZB"]; // XC classic, skate, double poling
+const NOLIO_RUN={"spt_kNYHjuEzDJRiYC":"Run","spt_YprHS7jgV5vdsz0":"Trail run","spt_H5vx5Of2XbeazSo":"Hike"}; // treadmill never
+const NHI="nolio.hi"; let nHi=ls.get(NHI,{}); // high point per run, from its FIT file (device only)
+const gainOf=w=>w.elevation_gain?w.elevation_gain.value:0, kmOf=w=>(w.total_distance||w.distance)?(w.total_distance||w.distance).value:0;
+// Ski: every ski mountaineering workout, XC ski from 600 m up (the watch has no skimo mode).
+// Runs and hikes: the big ones only, 1000 m+ climbing, 25 km+, or a high point above 2000 m (peak bagging).
+const isTourish=w=>w.sport===NOLIO_SKI||(NOLIO_XC.includes(w.sport)&&gainOf(w)>=600)||
+  (!!NOLIO_RUN[w.sport]&&(gainOf(w)>=1000||kmOf(w)>=25||(nHi[w.id]||0)>2000));
+const needsHi=w=>!!NOLIO_RUN[w.sport]&&!isTourish(w)&&gainOf(w)>=300&&!(w.id in nHi);
+async function fitHigh(id){ // high point of one workout, from its FIT file
+  const d=await nolioGet("real/trainings/"+encodeURIComponent(id)+"/"); if(!d.file_url) return 0;
+  const raw=parseFit(await (await fetch(d.file_url)).arrayBuffer()); return trackStats(raw).hi||0;
+}
+async function nolioCandidates(){
+  const all=await nolioRecent(30);
+  for(const w of all.filter(needsHi).slice(0,6)){try{nHi[w.id]=await fitHigh(w.id)}catch(e){}}
+  const keep=new Set(all.map(w=>w.id)); for(const k in nHi) if(!keep.has(k)) delete nHi[k];
+  ls.set(NHI,nHi);
+  return all.filter(isTourish);
+}
+async function nolioRecent(days){ // every sport: the watch may log a tour as XC skiing until it's changed in Nolio
+  const from=new Date(Date.now()-days*864e5);
+  const j=await nolioGet("real/trainings/",{date_from:isoDay(from),limit:100,
+    fields:"id,name,sport,date_start,hour_start,duration,distance,elevation_gain,start_city"});
+  return arr(j&&j.data);
+}
+async function checkNolio(force){
+  if(!nolioKey()||nBusy||!navigator.onLine) return;
+  if(!force&&Date.now()-(nCache.at||0)<10*60e3) return;
+  nBusy=true;
+  try{ nCache={at:Date.now(),list:await nolioCandidates()}; ls.set(NCACHE,nCache); if(view.name==="tours") render(); }
+  catch(e){ if(force) toast(e.status===401?"Nolio key not accepted":"Could not reach Nolio"); }
+  finally{ nBusy=false; }
+}
+const nSkip=()=>arr(ls.get(NSKIP,{skip:[]}).skip);
+function nolioPending(){
+  if(!nolioKey()) return [];
+  const used=new Set(tours.map(t=>t.nolio).filter(Boolean)), skip=new Set(nSkip());
+  return arr(nCache.list).filter(w=>isTourish(w)&&!used.has(w.id)&&!skip.has(w.id));
+}
+function skipNolio(id){const s=nSkip();ls.set(NSKIP,{skip:id==="all"?[...new Set([...s,...nolioPending().map(w=>w.id)])]:[...s,id].slice(-300)});render()}
+const wLine=w=>[fmtDate(w.date_start),NOLIO_XC.includes(w.sport)?"logged as XC ski":NOLIO_RUN[w.sport]||"",w.start_city?String(w.start_city).replace(/, CH$/,""):"",w.distance?fmtKm(w.distance.value)+" km":"",w.elevation_gain?"↑"+fmtM(w.elevation_gain.value)+" m":""].filter(Boolean).join(" · ");
+function nolioBanner(){
+  const p=nolioPending(); if(!p.length) return "";
+  return `<div class="card stack" style="margin-bottom:12px;border-left:4px solid var(--accent)"><div class="row"><b class="grow">New tour${p.length>1?"s":""} in Nolio</b>${p.length>1?`<button class="btn ghost small" onclick="skipNolio('all')">Skip all</button>`:""}</div>`+
+    p.slice(0,3).map(w=>`<div class="row"><div class="grow" style="min-width:0"><div class="ellipsis">${esc(w.name||"Ski tour")}</div><div class="small muted ellipsis">${esc(wLine(w))}</div></div>
+      <button class="btn ghost" aria-label="Skip" onclick="skipNolio('${esc(w.id)}')">✕</button><button class="btn primary" onclick="debriefNolio('${esc(w.id)}')">Debrief</button></div>`).join("")+(p.length>3?`<div class="small muted">+ ${p.length-3} more, they show up here once you've done these</div>`:"")+`</div>`;
+}
+// Everything the debrief can take from one Nolio workout, track included
+async function nolioPatch(id){
+  const w=await nolioGet("real/trainings/"+encodeURIComponent(id)+"/");
+  const P={nolio:w.id,kind:NOLIO_RUN[w.sport]?"run":"",date:w.date_start||"",nolioName:w.name||"",startCity:w.start_city||""};
+  if(w.total_distance||w.distance) P.dist=String(Math.round((w.total_distance||w.distance).value*10)/10);
+  if(w.elevation_gain) P.gain=String(Math.round(w.elevation_gain.value));
+  if(w.total_duration||w.duration) P.dur=fmtDur((w.total_duration||w.duration).value);
+  let at=w.start_latitude!=null?[w.start_latitude,w.start_longitude]:null;
+  if(w.file_url){
+    try{
+      const raw=parseFit(await (await fetch(w.file_url)).arrayBuffer());
+      if(raw.length>1){
+        let k=raw.findIndex(q=>q[2]!=null);           // fill missing altitudes from neighbours
+        if(k>=0){for(let i=0;i<raw.length;i++){if(raw[i][2]==null)raw[i][2]=raw[k][2];else k=i}}
+        const st=trackStats(raw);
+        if(st.hi!=null){P.maxElev=String(st.hi);at=[st.hiAt[0],st.hiAt[1]]}
+        P.trk=encTrack(simplify(raw,5));
+      }
+    }catch(e){P.trkErr=1}
+  }
+  if(at) P.region=await regionAt(at[0],at[1]);
+  return P;
+}
+function applyPatch(T,P){ // measured values win; your own words stay
+  for(const k of ["nolio","date","dist","gain","dur","maxElev","trk","startCity"]) if(P[k]!=null&&P[k]!=="") T[k]=P[k];
+  if(!String(T.name||"").trim()&&P.nolioName) T.name=P.nolioName;
+  if(P.kind!=null) T.kind=P.kind;
+  if(!T.region&&P.region) T.region=P.region;
+  return T;
+}
+async function debriefNolio(id){
+  const d=ls.get(DRAFT,null);
+  if(d&&!d.id&&(String(d.name||"").trim()||d.story)&&d.nolio!==id&&!confirm("Replace your unsaved debrief draft with this Nolio tour?")) return;
+  toast("Loading from Nolio…");
+  let P; try{P=await nolioPatch(id)}catch(e){toast(e.status===401?"Nolio key not accepted":"Could not load from Nolio");return}
+  ls.set(DRAFT,applyPatch(blank(),P)); go("form",null);
+  toast(P.trk?"Filled from Nolio, GPS track attached":"Filled from Nolio");
+}
+async function pickNolio(){
+  const box=$("#nolioPick"); if(!box) return;
+  if(!box.classList.contains("hidden")){box.classList.add("hidden");return}
+  box.classList.remove("hidden"); box.innerHTML=`<div class="small muted">Loading your ski tours…</div>`;
+  let list; try{list=(await nolioRecent(60)).filter(w=>w.distance||w.elevation_gain)}catch(e){box.innerHTML=`<div class="small muted">${e.status===401?"Nolio key not accepted. Check it under Data.":"Could not reach Nolio."}</div>`;return}
+  if(!list.length){box.innerHTML=`<div class="small muted">No workouts in Nolio in the last 60 days.</div>`;return}
+  const near=list.filter(w=>w.date_start===F.date);
+  box.innerHTML=(near.length?near:list).concat(near.length?list.filter(w=>w.date_start!==F.date):[]).slice(0,12).map(w=>
+    `<button type="button" class="tour" onclick="fillNolio('${esc(w.id)}')"><div class="grow" style="min-width:0"><b class="ellipsis">${esc(w.name||"Ski tour")}</b><div class="small muted ellipsis">${esc(wLine(w))}</div></div></button>`).join("");
+}
+async function fillNolio(id){
+  toast("Loading from Nolio…");
+  let P; try{P=await nolioPatch(id)}catch(e){toast("Could not load from Nolio");return}
+  applyPatch(F,P); persistDraft(); view.keep=true; render(); view.keep=false;
+  toast(P.trk?"Filled from Nolio, GPS track attached":"Filled from Nolio");
+}
+function dropTrack(){F.trk=null;persistDraft();view.keep=true;render();view.keep=false}
+// GPS track: small outline drawing + GPX file
+function trackSvg(trk){
+  const P=decTrack(trk); if(P.length<2) return "";
+  const c=Math.cos(P[0][0]*Math.PI/180), xs=P.map(p=>p[1]*c), ys=P.map(p=>-p[0]);
+  const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys), s=Math.max(x1-x0,y1-y0)||1, W=300, pad=10;
+  const X=v=>(pad+(v-x0)/s*(W-2*pad)+((W-2*pad)-(x1-x0)/s*(W-2*pad))/2).toFixed(1), Y=v=>(pad+(v-y0)/s*(W-2*pad)+((W-2*pad)-(y1-y0)/s*(W-2*pad))/2).toFixed(1);
+  let hi=0; P.forEach((p,i)=>{if(p[2]>P[hi][2])hi=i});
+  return `<svg viewBox="0 0 ${W} ${W}" style="width:100%;max-width:320px;display:block;margin:0 auto"><polyline fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="${P.map((p,i)=>X(xs[i])+","+Y(ys[i])).join(" ")}"/>
+    <circle cx="${X(xs[0])}" cy="${Y(ys[0])}" r="5" fill="var(--good)"/><path d="M${X(xs[hi])} ${(Y(ys[hi])-7)} l6 10 h-12 z" fill="var(--warn)"/></svg>`;
+}
+function gpxFor(t){
+  const P=decTrack(t.trk), x=s=>esc(s);
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Tour debrief" xmlns="http://www.topografix.com/GPX/1/1">\n<trk><name>${x(t.name)}</name><trkseg>\n`+
+    P.map(p=>`<trkpt lat="${p[0].toFixed(5)}" lon="${p[1].toFixed(5)}"><ele>${p[2]}</ele>${p[3]?`<time>${new Date(p[3]*1000).toISOString().replace(".000","")}</time>`:""}</trkpt>`).join("\n")+`\n</trkseg></trk>\n</gpx>\n`;
+}
+function downloadGpx(id){
+  const t=tours.find(x=>x.id===id); if(!t||!t.trk) return;
+  const name=`${t.date||"tour"} ${String(t.name||"tour").replace(/[\\/:*?"<>|]+/g," ").trim()}.gpx`, blob=new Blob([gpxFor(t)],{type:"application/gpx+xml"});
+  try{const file=new File([blob],name,{type:"application/gpx+xml"});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:name}).catch(()=>{});return}}catch(e){}
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
+}
+function nolioCard(){
+  const k=nolioKey();
+  return `<h2>Nolio</h2><div class="card stack">
+    ${k?`<div>Connected with key ending <b>…${esc(k.slice(-4))}</b>. New ski mountaineering workouts (XC ski from 600 m of climbing) and big runs or hikes (1000 m+, 25 km+, or above 2000 m) show up on the Tours tab, ready to debrief, with distance, gain, high point, region and GPS track filled in.</div>
+      <div class="row"><button class="btn grow" onclick="testNolio()">Check now</button><button class="btn danger" onclick="setNolio('')">Remove key</button></div>`
+    :`<div class="small muted">Paste a Nolio API key to fill debriefs from your watch: in Nolio open Settings, Personal application, and create an API key that can read your trainings. It stays on this device and is never synced.</div>
+      <input type="password" id="nolioKeyIn" placeholder="nolio_sk_…" autocomplete="off" style="min-height:44px;padding:10px 13px;border-radius:12px;border:1px solid var(--line);background:var(--surface2)">
+      <button class="btn primary block" onclick="setNolio(document.getElementById('nolioKeyIn').value)">Connect Nolio</button>`}
+  </div>`;
+}
+async function setNolio(k){
+  k=String(k||"").trim();
+  try{ if(k) localStorage.setItem(NKEY,k); else localStorage.removeItem(NKEY); }catch(e){}
+  nCache={at:0,list:[]}; ls.set(NCACHE,nCache);
+  if(k){ await testNolio(true); } else toast("Nolio key removed");
+  render();
+}
+async function testNolio(first){
+  try{const l=await nolioCandidates();nCache={at:Date.now(),list:l};ls.set(NCACHE,nCache);
+    toast(`Nolio connected: ${l.length} tour${l.length===1?"":"s"} in the last 30 days`);}
+  catch(e){toast(e.status===401||e.status===403?"Nolio did not accept this key":"Could not reach Nolio");if(first&&e.status===401){try{localStorage.removeItem(NKEY)}catch(_){}}}
+  render();
+}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")checkNolio()});
+window.addEventListener("online",()=>checkNolio());
+
 render();
+checkNolio();
 if("serviceWorker" in navigator && location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
 </body>
