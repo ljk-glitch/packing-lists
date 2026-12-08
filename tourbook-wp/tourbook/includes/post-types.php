@@ -190,6 +190,7 @@ add_action(
 		$upd = array();
 		if ( '' === trim( $post->post_content ) ) {
 			$upd['post_content'] = tourbook_template_markup();
+			tourbook_apply_elementor_design( $id );
 		}
 		if ( false !== strpos( $post->post_name, '__trashed' ) ) {
 			$upd['post_name'] = 'publish' === $post->post_status ? sanitize_title( $post->post_title ) : '';

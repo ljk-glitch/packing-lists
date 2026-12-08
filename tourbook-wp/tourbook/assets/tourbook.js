@@ -4,8 +4,11 @@
 	var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
 	var fmt = function (n, d) { return Number(n).toLocaleString(document.documentElement.lang || undefined, { maximumFractionDigits: d || 0, minimumFractionDigits: d || 0 }); };
 
+	function once(el) { if (el.dataset.tbOn) { return false; } el.dataset.tbOn = '1'; return true; }
+
+	function init(root) {
 	/* Tour list filters */
-	$$('.tb-tours').forEach(function (box) {
+	$$('.tb-tours', root).filter(once).forEach(function (box) {
 		var state = { activity: '', year: '' };
 		var cards = $$('.tb-card', box), empty = box.querySelector('.tb-empty');
 		function apply() {
@@ -34,7 +37,7 @@
 	});
 
 	/* Peak register sorting */
-	$$('.tb-peaks').forEach(function (box) {
+	$$('.tb-peaks', root).filter(once).forEach(function (box) {
 		var sel = box.querySelector('.tb-sort'), body = box.querySelector('tbody');
 		if (!sel || !body) { return; }
 		sel.addEventListener('change', function () {
@@ -49,7 +52,7 @@
 	});
 
 	/* Elevation profile read-out */
-	$$('.tb-profile svg').forEach(function (svg) {
+	$$('.tb-profile svg', root).filter(once).forEach(function (svg) {
 		var P = JSON.parse(svg.dataset.profile || '[]');
 		if (!P.length) { return; }
 		var vb = svg.viewBox.baseVal, x0 = +svg.dataset.x0, x1 = +svg.dataset.x1, lo = +svg.dataset.lo, hi = +svg.dataset.hi,
@@ -73,10 +76,13 @@
 		svg.addEventListener('pointerleave', function () { g.setAttribute('hidden', ''); out.textContent = ''; });
 	});
 
+	maps(root);
+	}
+
 	/* Route map (Leaflet, swisstopo map in Switzerland, OpenTopoMap elsewhere) */
-	function maps() {
-		if (!window.L) { return; }
-		$$('.tb-map').forEach(function (el) {
+	function maps(root) {
+		if (!window.L) { window.addEventListener('load', function () { if (window.L) { maps(root); } }); return; }
+		$$('.tb-map', root).filter(once).forEach(function (el) {
 			var line = JSON.parse(el.dataset.line || '[]');
 			if (line.length < 2) { return; }
 			var inCH = line.every(function (p) { return p[0] > 45.7 && p[0] < 47.9 && p[1] > 5.8 && p[1] < 10.6; });
@@ -95,5 +101,14 @@
 			map.fitBounds(route.getBounds(), { padding: [24, 24] });
 		});
 	}
-	if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', maps); } else { maps(); }
+	if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', function () { init(document); }); } else { init(document); }
+
+	/* Elementor: widgets are re-rendered in the editor preview, so set them up again each time. */
+	window.addEventListener('elementor/frontend/init', function () {
+		if (!window.elementorFrontend || !elementorFrontend.hooks) { return; }
+		elementorFrontend.hooks.addAction('frontend/element_ready/global', function ($scope) {
+			var el = $scope && $scope[0];
+			if (el && el.querySelector('.tb-map, .tb-profile, .tb-tours, .tb-peaks')) { init(el); }
+		});
+	});
 })();

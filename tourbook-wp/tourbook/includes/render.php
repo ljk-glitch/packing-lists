@@ -5,17 +5,27 @@
 
 defined( 'ABSPATH' ) || exit;
 
+/** Register the plugin's files once, so Elementor widgets can ask for them by name. */
+function tourbook_register_assets() {
+	if ( wp_script_is( 'tourbook', 'registered' ) ) {
+		return;
+	}
+	wp_register_style( 'tourbook-leaflet', TOURBOOK_URL . 'vendor/leaflet/leaflet.css', array(), '1.9.4' );
+	wp_register_script( 'tourbook-leaflet', TOURBOOK_URL . 'vendor/leaflet/leaflet.js', array(), '1.9.4', true );
+	wp_register_style( 'tourbook', TOURBOOK_URL . 'assets/tourbook.css', array(), TOURBOOK_VERSION );
+	wp_register_script( 'tourbook', TOURBOOK_URL . 'assets/tourbook.js', array(), TOURBOOK_VERSION, true );
+}
+add_action( 'wp_enqueue_scripts', 'tourbook_register_assets', 1 );
+add_action( 'elementor/frontend/after_register_scripts', 'tourbook_register_assets' );
+
 function tourbook_enqueue( $map = false ) {
-	$deps = array();
+	tourbook_register_assets();
 	if ( $map ) {
-		wp_enqueue_style( 'tourbook-leaflet', TOURBOOK_URL . 'vendor/leaflet/leaflet.css', array(), '1.9.4' );
-		wp_register_script( 'tourbook-leaflet', TOURBOOK_URL . 'vendor/leaflet/leaflet.js', array(), '1.9.4', true );
-		$deps[] = 'tourbook-leaflet';
+		wp_enqueue_style( 'tourbook-leaflet' );
+		wp_enqueue_script( 'tourbook-leaflet' );
 	}
-	wp_enqueue_style( 'tourbook', TOURBOOK_URL . 'assets/tourbook.css', array(), TOURBOOK_VERSION );
-	if ( ! wp_script_is( 'tourbook', 'enqueued' ) ) {
-		wp_enqueue_script( 'tourbook', TOURBOOK_URL . 'assets/tourbook.js', $deps, TOURBOOK_VERSION, true );
-	}
+	wp_enqueue_style( 'tourbook' );
+	wp_enqueue_script( 'tourbook' );
 }
 
 add_action(
@@ -35,6 +45,9 @@ add_filter(
 	function ( $content ) {
 		if ( ! is_singular( 'tour' ) || ! in_the_loop() || ! is_main_query() || get_the_ID() !== get_queried_object_id() ) {
 			return $content;
+		}
+		if ( tourbook_is_elementor_built( get_the_ID() ) ) {
+			return $content; // The Elementor design places the tour parts itself (Tour book widgets).
 		}
 		$t = tourbook_tour( get_the_ID() );
 		return tourbook_tour_head( $t ) . '<div class="tb-report">' . $content . '</div>' . tourbook_tour_foot( $t );
@@ -90,6 +103,12 @@ function tourbook_tour_head( $t ) {
 	if ( $t['subtitle'] ) {
 		$h .= '<p class="tb-sub">' . esc_html( $t['subtitle'] ) . '</p>';
 	}
+	return $h . tourbook_part_stats( $t ) . '</div>';
+}
+
+/** The stats strip of one tour (vertical, distance, time, summit). */
+function tourbook_part_stats( $t ) {
+	$h     = '';
 	$stats = array();
 	if ( $t['vert'] ) {
 		$stats[] = array( tourbook_num( $t['vert'] ) . ' m', __( 'vertical', 'tourbook' ) );
@@ -103,10 +122,7 @@ function tourbook_tour_head( $t ) {
 	if ( $t['high'] ) {
 		$stats[] = array( tourbook_num( $t['high'] ) . ' m', $t['peaks'] ? __( 'summit', 'tourbook' ) : __( 'high point', 'tourbook' ) );
 	}
-	if ( $stats ) {
-		$h .= tourbook_stat_strip( $stats );
-	}
-	return $h . '</div>';
+	return $stats ? tourbook_stat_strip( $stats ) : '';
 }
 
 function tourbook_stat_strip( $stats ) {
@@ -119,18 +135,28 @@ function tourbook_stat_strip( $stats ) {
 
 /** Map, profile, facts, conditions and previous / next links below the report. */
 function tourbook_tour_foot( $t ) {
+	return '<div class="tb-tour-foot">' . tourbook_part_route( $t ) . tourbook_part_facts( $t ) . tourbook_pager( $t ) . '</div>';
+}
+
+/** Route heading, map and elevation profile. */
+function tourbook_part_route( $t, $map = true, $profile = true, $heading = true ) {
 	$track = tourbook_track( $t['id'] );
-	$h     = '<div class="tb-tour-foot">';
-	if ( $track ) {
-		$h .= '<h2 class="tb-h">' . esc_html__( 'Route', 'tourbook' ) . '</h2>';
-		if ( ! empty( $track['line'] ) && apply_filters( 'tourbook_show_map', true, $t ) ) {
+	$h     = '';
+	if ( $track && ( $map || $profile ) ) {
+		$h .= $heading ? '<h2 class="tb-h">' . esc_html__( 'Route', 'tourbook' ) . '</h2>' : '';
+		if ( $map && ! empty( $track['line'] ) && apply_filters( 'tourbook_show_map', true, $t ) ) {
 			$h .= '<div class="tb-map" data-line="' . esc_attr( wp_json_encode( $track['line'] ) ) . '" data-winter="' . ( tourbook_is_winter( $t['activity'] ) ? '1' : '0' ) . '" role="img" aria-label="' . esc_attr__( 'Map of the route', 'tourbook' ) . '"></div>';
 		}
-		if ( ! empty( $track['profile'] ) ) {
+		if ( $profile && ! empty( $track['profile'] ) ) {
 			$h .= tourbook_profile_svg( $track['profile'] );
 		}
 	}
+	return $h;
+}
 
+/** Facts list and conditions. */
+function tourbook_part_facts( $t ) {
+	$h    = '';
 	$rows = array();
 	if ( $t['start'] ) {
 		$rows[] = array( __( 'Start', 'tourbook' ), esc_html( $t['start'] ) );
@@ -167,9 +193,6 @@ function tourbook_tour_foot( $t ) {
 		}
 		$h .= '</div>';
 	}
-	$h .= '</div>';
-
-	$h .= tourbook_pager( $t );
 	return $h . '</div>';
 }
 

@@ -65,6 +65,7 @@ function tourbook_debrief_public( $d ) {
 		'rain'    => __( 'rain on snow', 'tourbook' ),
 	);
 
+	$run  = 'run' === $s( 'kind' );
 	$cond = array();
 	$w    = array();
 	foreach ( array( array( $newsnow, 'newsnow' ), array( $wind, 'wind' ), array( $temp, 'temp' ), array( $vis, 'vis' ) ) as $pair ) {
@@ -94,7 +95,6 @@ function tourbook_debrief_public( $d ) {
 	}
 	$danger = (int) $s( 'danger' );
 	$high   = (int) round( $num( $s( 'maxElev' ) ) );
-	$run    = 'run' === $s( 'kind' );
 	$trk    = null;
 	if ( isset( $d['trk'] ) && is_array( $d['trk'] ) && isset( $d['trk']['p'] ) && is_string( $d['trk']['p'] ) && preg_match( '/^[\x3f-\x7e]+$/', $d['trk']['p'] ) ) {
 		$trk = array(
@@ -330,6 +330,7 @@ function tourbook_create_from_debrief( $t, $activity = null, $peaks = true ) {
 	if ( $peaks ) {
 		tourbook_assign_peaks( $id, $t );
 	}
+	tourbook_apply_elementor_design( $id );
 	return $id;
 }
 

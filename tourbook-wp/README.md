@@ -24,6 +24,13 @@ New drafts get a fixed block layout (`tourbook_template_blocks()`): intro, 1-col
 
 Editor (v1.2.1): tours always use the block editor (filters at PHP_INT_MAX override Classic Editor; Loris's site uses it). Opening an empty tour inserts the layout; "__trashed" slugs are repaired.
 
+Elementor (v1.3, `includes/elementor.php`, `includes/elementor-widgets.php`): tours get Elementor support (CPT
+support option filtered), widgets in a "Tour book" category (header, stats, route, facts, GPX, pager, lists), and
+new/imported tours start with an Elementor design copied from the landing page export (640 px sections, Roboto,
+#3a3a3a, 20/24 px bold, kit global colour 8eb6b9d). A saved Elementor template picked in Settings replaces the
+built-in design. Elementor-built tours skip the plugin's the_content wrapper. Without Elementor, the block layout
+is used. Elementor could not be installed in cloud tests (wordpress.org blocked); widgets were tested against a stub.
+
 Privacy rule: the importer (`includes/import.php`, `tourbook_debrief_public()`) only keeps date, name, region,
 danger, avalanche problems, weather/snow, high point, distance, vertical, duration, start town, activity, GPS track and "turned back". Everything else in a
 debrief is dropped while reading. Keep it that way when adding fields.

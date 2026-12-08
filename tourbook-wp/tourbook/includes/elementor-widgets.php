@@ -1,0 +1,332 @@
+<?php
+/**
+ * "Tour book" widgets for Elementor. Loaded only when Elementor registers widgets.
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+use Elementor\Controls_Manager;
+use Elementor\Widget_Base;
+
+abstract class Tourbook_Widget extends Widget_Base {
+	public function get_categories() {
+		return array( 'tourbook' );
+	}
+
+	public function get_keywords() {
+		return array( 'tour', 'tour book', 'ski', 'trail' );
+	}
+
+	public function get_style_depends() {
+		return array( 'tourbook' );
+	}
+
+	public function get_script_depends() {
+		return array( 'tourbook' );
+	}
+
+	/** The tour shown on this page, or null with a hint in the editor. */
+	protected function tour() {
+		$id = get_the_ID();
+		if ( $id && 'tour' === get_post_type( $id ) ) {
+			return tourbook_tour( $id );
+		}
+		if ( \Elementor\Plugin::$instance->editor->is_edit_mode() ) {
+			echo '<p class="tb-empty">' . esc_html__( 'This widget shows data of the tour it is placed on. Use it on a tour.', 'tourbook' ) . '</p>';
+		}
+		return null;
+	}
+
+	protected function switch_control( $id, $label, $default = 'yes' ) {
+		$this->add_control(
+			$id,
+			array(
+				'label'        => $label,
+				'type'         => Controls_Manager::SWITCHER,
+				'return_value' => 'yes',
+				'default'      => $default,
+			)
+		);
+	}
+}
+
+class Tourbook_Widget_Header extends Tourbook_Widget {
+	public function get_name() {
+		return 'tourbook-header';
+	}
+	public function get_title() {
+		return __( 'Tour header', 'tourbook' );
+	}
+	public function get_icon() {
+		return 'eicon-header';
+	}
+	protected function register_controls() {
+		$this->start_controls_section( 'content', array( 'label' => __( 'Tour header', 'tourbook' ) ) );
+		$this->switch_control( 'show_image', __( 'Big featured image', 'tourbook' ) );
+		$this->switch_control( 'show_title', __( 'Title', 'tourbook' ) );
+		$this->switch_control( 'show_kicker', __( 'Activity and date', 'tourbook' ) );
+		$this->switch_control( 'show_sub', __( 'Subtitle', 'tourbook' ) );
+		$this->end_controls_section();
+	}
+	protected function render() {
+		$t = $this->tour();
+		if ( ! $t ) {
+			return;
+		}
+		$s = $this->get_settings_for_display();
+		echo '<header class="tb-el-header">';
+		if ( 'yes' === $s['show_image'] && has_post_thumbnail( $t['id'] ) ) {
+			echo '<div class="tb-hero">' . get_the_post_thumbnail( $t['id'], 'full', array( 'sizes' => '100vw' ) ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput
+		}
+		echo '<div class="tb-el-head">';
+		if ( 'yes' === $s['show_kicker'] ) {
+			echo '<p class="tb-kicker">' . tourbook_badges( $t ) . '<span class="tb-when">' . esc_html( tourbook_date( $t['date'] ) ) . '</span></p>'; // phpcs:ignore WordPress.Security.EscapeOutput
+		}
+		if ( 'yes' === $s['show_title'] ) {
+			echo '<h1 class="tb-el-title">' . esc_html( $t['title'] ) . '</h1>';
+		}
+		if ( 'yes' === $s['show_sub'] && $t['subtitle'] ) {
+			echo '<p class="tb-sub">' . esc_html( $t['subtitle'] ) . '</p>';
+		}
+		echo '</div></header>';
+	}
+}
+
+class Tourbook_Widget_Stats extends Tourbook_Widget {
+	public function get_name() {
+		return 'tourbook-stats';
+	}
+	public function get_title() {
+		return __( 'Tour stats', 'tourbook' );
+	}
+	public function get_icon() {
+		return 'eicon-counter';
+	}
+	protected function register_controls() {
+		$this->start_controls_section( 'content', array( 'label' => __( 'Tour stats', 'tourbook' ) ) );
+		$this->add_control( 'note', array( 'type' => Controls_Manager::RAW_HTML, 'raw' => esc_html__( 'Vertical, distance, time and summit from the tour details.', 'tourbook' ) ) );
+		$this->end_controls_section();
+	}
+	protected function render() {
+		$t = $this->tour();
+		if ( $t ) {
+			echo tourbook_part_stats( $t ); // phpcs:ignore WordPress.Security.EscapeOutput
+		}
+	}
+}
+
+class Tourbook_Widget_Route extends Tourbook_Widget {
+	public function get_name() {
+		return 'tourbook-route';
+	}
+	public function get_title() {
+		return __( 'Route map and profile', 'tourbook' );
+	}
+	public function get_icon() {
+		return 'eicon-google-maps';
+	}
+	public function get_script_depends() {
+		return array( 'tourbook-leaflet', 'tourbook' );
+	}
+	public function get_style_depends() {
+		return array( 'tourbook-leaflet', 'tourbook' );
+	}
+	protected function register_controls() {
+		$this->start_controls_section( 'content', array( 'label' => __( 'Route', 'tourbook' ) ) );
+		$this->switch_control( 'show_heading', __( 'Heading "Route"', 'tourbook' ) );
+		$this->switch_control( 'show_map', __( 'Map (swisstopo)', 'tourbook' ) );
+		$this->switch_control( 'show_profile', __( 'Elevation profile', 'tourbook' ) );
+		$this->end_controls_section();
+	}
+	protected function render() {
+		$t = $this->tour();
+		if ( ! $t ) {
+			return;
+		}
+		$s    = $this->get_settings_for_display();
+		$html = tourbook_part_route( $t, 'yes' === $s['show_map'], 'yes' === $s['show_profile'], 'yes' === $s['show_heading'] );
+		if ( ! $html && \Elementor\Plugin::$instance->editor->is_edit_mode() ) {
+			$html = '<p class="tb-empty">' . esc_html__( 'Attach a GPX track in the tour details to show the map and profile.', 'tourbook' ) . '</p>';
+		}
+		echo $html; // phpcs:ignore WordPress.Security.EscapeOutput
+	}
+}
+
+class Tourbook_Widget_Facts extends Tourbook_Widget {
+	public function get_name() {
+		return 'tourbook-facts';
+	}
+	public function get_title() {
+		return __( 'Tour facts and conditions', 'tourbook' );
+	}
+	public function get_icon() {
+		return 'eicon-bullet-list';
+	}
+	protected function register_controls() {
+		$this->start_controls_section( 'content', array( 'label' => __( 'Facts', 'tourbook' ) ) );
+		$this->add_control( 'note', array( 'type' => Controls_Manager::RAW_HTML, 'raw' => esc_html__( 'Start, summits, region, avalanche danger, activity and conditions from the tour details.', 'tourbook' ) ) );
+		$this->end_controls_section();
+	}
+	protected function render() {
+		$t = $this->tour();
+		if ( $t ) {
+			echo tourbook_part_facts( $t ); // phpcs:ignore WordPress.Security.EscapeOutput
+		}
+	}
+}
+
+class Tourbook_Widget_Gpx extends Tourbook_Widget {
+	public function get_name() {
+		return 'tourbook-gpx';
+	}
+	public function get_title() {
+		return __( 'GPX download', 'tourbook' );
+	}
+	public function get_icon() {
+		return 'eicon-download-button';
+	}
+	protected function register_controls() {
+		$this->start_controls_section( 'content', array( 'label' => __( 'GPX download', 'tourbook' ) ) );
+		$this->add_control(
+			'label',
+			array(
+				'label'   => __( 'Button text', 'tourbook' ),
+				'type'    => Controls_Manager::TEXT,
+				'default' => __( 'Download GPX', 'tourbook' ),
+			)
+		);
+		$this->add_control( 'note', array( 'type' => Controls_Manager::RAW_HTML, 'raw' => esc_html__( 'Shows nothing when the tour has no GPX track. Delete this widget if you do not want to share tracks.', 'tourbook' ) ) );
+		$this->end_controls_section();
+	}
+	protected function render() {
+		$t = $this->tour();
+		if ( ! $t || ! $t['gpx'] ) {
+			return;
+		}
+		$url = wp_get_attachment_url( (int) $t['gpx'] );
+		if ( $url ) {
+			$s = $this->get_settings_for_display();
+			echo '<p class="tb-gpx-dl"><a class="tb-pill" href="' . esc_url( $url ) . '" download>' . esc_html( $s['label'] ) . '</a></p>';
+		}
+	}
+}
+
+class Tourbook_Widget_Pager extends Tourbook_Widget {
+	public function get_name() {
+		return 'tourbook-pager';
+	}
+	public function get_title() {
+		return __( 'Older / newer tour', 'tourbook' );
+	}
+	public function get_icon() {
+		return 'eicon-post-navigation';
+	}
+	protected function register_controls() {
+		$this->start_controls_section( 'content', array( 'label' => __( 'Older / newer tour', 'tourbook' ) ) );
+		$this->add_control( 'note', array( 'type' => Controls_Manager::RAW_HTML, 'raw' => esc_html__( 'Links to the previous and next published tour by date.', 'tourbook' ) ) );
+		$this->end_controls_section();
+	}
+	protected function render() {
+		$t = $this->tour();
+		if ( $t ) {
+			echo tourbook_pager( $t ); // phpcs:ignore WordPress.Security.EscapeOutput
+		}
+	}
+}
+
+/** Lists for overview pages: tour cards, totals, peak register, highlights. */
+class Tourbook_Widget_Lists extends Tourbook_Widget {
+	public function get_name() {
+		return 'tourbook-lists';
+	}
+	public function get_title() {
+		return __( 'Tour book list', 'tourbook' );
+	}
+	public function get_icon() {
+		return 'eicon-gallery-grid';
+	}
+	public function get_script_depends() {
+		return array( 'tourbook' );
+	}
+	protected function register_controls() {
+		$this->start_controls_section( 'content', array( 'label' => __( 'Tour book list', 'tourbook' ) ) );
+		$this->add_control(
+			'kind',
+			array(
+				'label'   => __( 'Show', 'tourbook' ),
+				'type'    => Controls_Manager::SELECT,
+				'default' => 'tours',
+				'options' => array(
+					'tours'      => __( 'Tour cards', 'tourbook' ),
+					'stats'      => __( 'Totals', 'tourbook' ),
+					'peaks'      => __( 'Peak register', 'tourbook' ),
+					'highlights' => __( 'Season highlights', 'tourbook' ),
+				),
+			)
+		);
+		$acts = array( '' => __( 'All', 'tourbook' ) ) + tourbook_activities();
+		$this->add_control(
+			'activity',
+			array(
+				'label'     => __( 'Activity', 'tourbook' ),
+				'type'      => Controls_Manager::SELECT,
+				'default'   => '',
+				'options'   => $acts,
+				'condition' => array( 'kind' => 'tours' ),
+			)
+		);
+		$this->add_control(
+			'year',
+			array(
+				'label'       => __( 'Year', 'tourbook' ),
+				'type'        => Controls_Manager::TEXT,
+				'default'     => '',
+				'placeholder' => __( 'all, current or 2026', 'tourbook' ),
+				'condition'   => array( 'kind' => array( 'tours', 'stats', 'highlights' ) ),
+			)
+		);
+		$this->add_control(
+			'limit',
+			array(
+				'label'     => __( 'Number of tours (0 = all)', 'tourbook' ),
+				'type'      => Controls_Manager::NUMBER,
+				'default'   => 0,
+				'condition' => array( 'kind' => 'tours' ),
+			)
+		);
+		$this->add_control(
+			'filters',
+			array(
+				'label'        => __( 'Filter buttons', 'tourbook' ),
+				'type'         => Controls_Manager::SWITCHER,
+				'return_value' => 'yes',
+				'default'      => 'yes',
+				'condition'    => array( 'kind' => 'tours' ),
+			)
+		);
+		$this->end_controls_section();
+	}
+	protected function render() {
+		$s = $this->get_settings_for_display();
+		switch ( $s['kind'] ) {
+			case 'stats':
+				echo tourbook_sc_stats( array( 'year' => $s['year'] ) ); // phpcs:ignore WordPress.Security.EscapeOutput
+				break;
+			case 'peaks':
+				echo tourbook_sc_peaks(); // phpcs:ignore WordPress.Security.EscapeOutput
+				break;
+			case 'highlights':
+				echo tourbook_sc_highlights( array( 'year' => $s['year'] ? $s['year'] : 'current' ) ); // phpcs:ignore WordPress.Security.EscapeOutput
+				break;
+			default:
+				echo tourbook_sc_tours( // phpcs:ignore WordPress.Security.EscapeOutput
+					array(
+						'activity' => $s['activity'],
+						'year'     => $s['year'],
+						'limit'    => (int) $s['limit'] > 0 ? (int) $s['limit'] : -1,
+						'filters'  => 'yes' === $s['filters'] ? 'yes' : 'no',
+					)
+				);
+		}
+	}
+}

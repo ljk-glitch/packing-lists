@@ -139,3 +139,33 @@ select.tb-pill { padding-right: 34px; appearance: none; -webkit-appearance: none
 .tb-report .wp-block-gallery.tb-photos.columns-1 .wp-block-image { width: 100% !important; }
 .tb-report .wp-block-gallery.tb-photos img { width: 100%; height: auto; }
 @media (max-width: 600px) { .tb-report .wp-block-gallery.tb-photos .wp-block-image { width: 100% !important; } }
+
+/* Elementor tour design */
+.tb-hero { margin: 0 0 18px; }
+.tb-hero img { display: block; width: 100%; height: auto; max-height: 82vh; object-fit: cover; }
+.tb-el-head { max-width: 860px; margin: 0 auto; padding: 0 16px; }
+.tb-el-title { font-weight: 800; font-size: clamp(1.9em, 6vw, 3em); line-height: 1.05; margin: 4px 0 10px; }
+.elementor-widget.tb-intro .elementor-widget-container { font-size: clamp(1.15em, 3.6vw, 1.45em); font-weight: 700; line-height: 1.45; text-align: center; color: var(--tb-muted); }
+.elementor-widget.tb-photos .gallery { margin: 0 !important; display: grid; gap: var(--tb-gap); }
+.elementor-widget.tb-photos .gallery-columns-1 { grid-template-columns: 1fr; }
+.elementor-widget.tb-photos .gallery-columns-2 { grid-template-columns: 1fr 1fr; }
+.elementor-widget.tb-photos .gallery-item { width: auto !important; max-width: none !important; padding: 0 !important; margin: 0 !important; }
+.elementor-widget.tb-photos .gallery-item img { width: 100%; height: auto; border: 0 !important; }
+.elementor-widget.tb-photos br { display: none; }
+@media (max-width: 600px) { .elementor-widget.tb-photos .gallery-columns-2 { grid-template-columns: 1fr; } }
+.tb-gpx-dl { margin: 18px 0 0; }
+.tb-gpx-dl .tb-pill { display: inline-flex; align-items: center; text-decoration: none; }
+
+/* Match the landing page in Elementor: Roboto, #3a3a3a, centred, 24 px bold lowercase headings */
+.elementor-widget[class*="elementor-widget-tourbook-"] { font-family: Roboto, system-ui, sans-serif; color: #3a3a3a; }
+.elementor-widget-tourbook-header .tb-el-head { text-align: center; padding: 0; }
+.elementor-widget-tourbook-header .tb-kicker { justify-content: center; }
+.elementor-widget-tourbook-header .tb-el-title { font-size: 28px; font-weight: 700; color: #3a3a3a; }
+.elementor-widget-tourbook-header .tb-sub { font-size: 16px; }
+.elementor-widget-tourbook-header .tb-hero { margin: 0; }
+.elementor-widget-tourbook-header .tb-hero img { max-height: none; }
+.elementor-widget[class*="elementor-widget-tourbook-"] .tb-h { font-size: 24px; font-weight: 700; text-align: center; text-transform: lowercase; color: #3a3a3a; margin: 8px 0 14px; }
+.elementor-widget-tourbook-stats .tb-stats { margin: 0; }
+.elementor-widget-tourbook-facts .tb-facts { font-size: 16px; }
+.elementor-widget-tourbook-gpx .tb-gpx-dl, .elementor-widget-tourbook-pager .tb-pager { text-align: center; }
+.elementor-widget-tourbook-gpx .tb-gpx-dl { margin: 0 0 8px; }

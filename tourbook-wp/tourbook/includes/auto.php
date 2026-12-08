@@ -156,6 +156,7 @@ function tourbook_fill_draft( $pid, $t ) {
 	}
 	if ( '' === trim( (string) get_post_field( 'post_content', $pid ) ) ) {
 		wp_update_post( array( 'ID' => $pid, 'post_content' => tourbook_template_markup() ) );
+		tourbook_apply_elementor_design( $pid );
 		$changed = true;
 	}
 	$has   = wp_get_object_terms( $pid, 'tour_peak', array( 'fields' => 'ids' ) );
@@ -231,6 +232,12 @@ function tourbook_settings_page() {
 			$s['enabled'] = 0;
 		}
 		update_option( 'tourbook_auto', $s, false );
+		if ( isset( $in['tb_el_tpl'] ) ) {
+			update_option( 'tourbook_el_template', absint( $in['tb_el_tpl'] ) );
+		}
+		if ( isset( $in['tb_editor'] ) ) {
+			update_option( 'tourbook_editor', 'blocks' === $in['tb_editor'] ? 'blocks' : 'elementor' );
+		}
 		update_option( 'tourbook_trim_m', max( 0, min( 2000, (int) ( isset( $in['tb_trim'] ) ? $in['tb_trim'] : 200 ) ) ) );
 		tourbook_reschedule();
 		$msg = __( 'Settings saved.', 'tourbook' );
@@ -266,6 +273,20 @@ function tourbook_settings_page() {
 	echo '<p class="description">' . wp_kses_post( __( 'Create a <strong>read-only</strong> token: GitHub → Settings → Developer settings → Fine-grained tokens → Generate. Repository access: only the app-data repository. Permissions: Contents → Read-only. Use a separate token from the one in your apps.', 'tourbook' ) ) . '</p></td></tr>';
 	echo '<tr><th scope="row"><label for="tb_since">' . esc_html__( 'Only tours from', 'tourbook' ) . '</label></th><td><input id="tb_since" name="tb_since" type="date" value="' . esc_attr( $s['since'] ) . '"><p class="description">' . esc_html__( 'Leave empty to bring in all past tours as drafts the first time.', 'tourbook' ) . '</p></td></tr>';
 	echo '</tbody></table>';
+	if ( tourbook_elementor_active() ) {
+		$ed = get_option( 'tourbook_editor', 'elementor' );
+		echo '<h2>' . esc_html__( 'Design of new tours', 'tourbook' ) . '</h2><table class="form-table"><tbody><tr><th scope="row">' . esc_html__( 'Edit new tours with', 'tourbook' ) . '</th><td>';
+		echo '<label><input type="radio" name="tb_editor" value="elementor"' . checked( $ed, 'elementor', false ) . '> ' . esc_html__( 'Elementor, with the ready tour design (recommended)', 'tourbook' ) . '</label><br>';
+		echo '<label><input type="radio" name="tb_editor" value="blocks"' . checked( $ed, 'blocks', false ) . '> ' . esc_html__( 'WordPress block editor, with the block layout', 'tourbook' ) . '</label>';
+		echo '<p class="description">' . esc_html__( 'Applies to tours created from now on. Tours you already designed keep their design.', 'tourbook' ) . '</p></td></tr>';
+		$tpls = get_posts( array( 'post_type' => 'elementor_library', 'numberposts' => 100, 'post_status' => 'publish', 'orderby' => 'title', 'order' => 'ASC' ) );
+		$cur  = (int) get_option( 'tourbook_el_template', 0 );
+		echo '<tr><th scope="row"><label for="tb_el_tpl">' . esc_html__( 'Elementor design', 'tourbook' ) . '</label></th><td><select id="tb_el_tpl" name="tb_el_tpl"><option value="0">' . esc_html__( 'Built-in tour design', 'tourbook' ) . '</option>';
+		foreach ( $tpls as $tp ) {
+			echo '<option value="' . esc_attr( $tp->ID ) . '"' . selected( $cur, $tp->ID, false ) . '>' . esc_html( $tp->post_title ) . '</option>';
+		}
+		echo '</select><p class="description">' . esc_html__( 'To change the design: import tourbook-tour-template.json under Templates → Saved Templates → Import, edit it in Elementor, then pick it here. Every new tour starts as a copy of it.', 'tourbook' ) . ' <a href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=tourbook_el_export' ), 'tourbook_el_export' ) ) . '">' . esc_html__( 'Download the built-in design (.json)', 'tourbook' ) . '</a></p></td></tr></tbody></table>';
+	}
 	echo '<h2>' . esc_html__( 'Route privacy', 'tourbook' ) . '</h2><table class="form-table"><tbody>';
 	echo '<tr><th scope="row"><label for="tb_trim">' . esc_html__( 'Hide start and end of summer routes', 'tourbook' ) . '</label></th><td><input id="tb_trim" name="tb_trim" type="number" min="0" max="2000" step="50" value="' . esc_attr( (int) get_option( 'tourbook_trim_m', 200 ) ) . '"> m<p class="description">' . esc_html__( 'For trail runs, fastpacking and hikes, the first and last metres are left off the map, so a run that starts at home does not show where you live. Ski tours always show the whole route. 0 shows everything.', 'tourbook' ) . '</p></td></tr>';
 	echo '</tbody></table>';
@@ -290,3 +311,18 @@ function tourbook_settings_page() {
 	}
 	echo '</div>';
 }
+
+/* Download of the built-in Elementor design. */
+add_action(
+	'admin_post_tourbook_el_export',
+	function () {
+		if ( ! current_user_can( 'manage_options' ) || ! check_admin_referer( 'tourbook_el_export' ) ) {
+			wp_die( esc_html__( 'Not allowed.', 'tourbook' ) );
+		}
+		nocache_headers();
+		header( 'Content-Type: application/json; charset=utf-8' );
+		header( 'Content-Disposition: attachment; filename=tourbook-tour-template.json' );
+		echo wp_json_encode( tourbook_elementor_export(), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ); // phpcs:ignore WordPress.Security.EscapeOutput
+		exit;
+	}
+);
