@@ -152,3 +152,66 @@ add_filter(
 	10,
 	3
 );
+
+/*
+ * Tours always open in the block editor, even when the Classic Editor plugin (or a setting of another
+ * plugin) switches it off for the rest of the site. The tour layout is made of blocks.
+ * Turn off with: add_filter( 'tourbook_force_block_editor', '__return_false' );
+ */
+add_filter(
+	'use_block_editor_for_post_type',
+	function ( $use, $post_type ) {
+		return ( 'tour' === $post_type && apply_filters( 'tourbook_force_block_editor', true ) ) ? true : $use;
+	},
+	PHP_INT_MAX,
+	2
+);
+add_filter(
+	'use_block_editor_for_post',
+	function ( $use, $post ) {
+		return ( $post && 'tour' === get_post_type( $post ) && apply_filters( 'tourbook_force_block_editor', true ) ) ? true : $use;
+	},
+	PHP_INT_MAX,
+	2
+);
+
+/*
+ * Opening a tour that is still empty puts the layout in, so drafts made before it existed get it too.
+ * Also repairs a "__trashed" web address left behind when a draft was moved to the bin and restored.
+ */
+add_action(
+	'load-post.php',
+	function () {
+		$id   = isset( $_GET['post'] ) ? absint( $_GET['post'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification
+		$post = $id ? get_post( $id ) : null;
+		if ( ! $post || 'tour' !== $post->post_type || ! current_user_can( 'edit_post', $id ) || 'trash' === $post->post_status ) {
+			return;
+		}
+		$upd = array();
+		if ( '' === trim( $post->post_content ) ) {
+			$upd['post_content'] = tourbook_template_markup();
+		}
+		if ( false !== strpos( $post->post_name, '__trashed' ) ) {
+			$upd['post_name'] = 'publish' === $post->post_status ? sanitize_title( $post->post_title ) : '';
+		}
+		if ( $upd ) {
+			$upd['ID'] = $id;
+			wp_update_post( wp_slash( $upd ) );
+		}
+	}
+);
+
+/* Never keep a "__trashed" web address on a tour that is not in the bin. */
+add_filter(
+	'wp_insert_post_data',
+	function ( $data, $postarr ) {
+		if ( 'tour' === $data['post_type'] && 'trash' !== $data['post_status'] && false !== strpos( (string) $data['post_name'], '__trashed' ) ) {
+			$data['post_name'] = in_array( $data['post_status'], array( 'publish', 'future', 'private' ), true )
+				? wp_unique_post_slug( sanitize_title( $data['post_title'] ), isset( $postarr['ID'] ) ? (int) $postarr['ID'] : 0, $data['post_status'], 'tour', 0 )
+				: '';
+		}
+		return $data;
+	},
+	20,
+	2
+);

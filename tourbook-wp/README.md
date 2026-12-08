@@ -22,6 +22,8 @@ Turned-back tours without summits get a `goal` field ("Goal: X (not reached)"), 
 Title guesses (`_tb_peaks_src`=title) are replaced on a later check once the debrief has track summits.
 New drafts get a fixed block layout (`tourbook_template_blocks()`): intro, 1-column gallery, report, 2-column gallery.
 
+Editor (v1.2.1): tours always use the block editor (filters at PHP_INT_MAX override Classic Editor; Loris's site uses it). Opening an empty tour inserts the layout; "__trashed" slugs are repaired.
+
 Privacy rule: the importer (`includes/import.php`, `tourbook_debrief_public()`) only keeps date, name, region,
 danger, avalanche problems, weather/snow, high point, distance, vertical, duration, start town, activity, GPS track and "turned back". Everything else in a
 debrief is dropped while reading. Keep it that way when adding fields.
