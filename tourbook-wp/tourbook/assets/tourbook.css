@@ -99,7 +99,7 @@ select.tb-pill { padding-right: 34px; appearance: none; -webkit-appearance: none
 .tb-profile .tb-top, .tb-profile .tb-hover circle { fill: currentColor; }
 .tb-profile .tb-hover line { stroke: currentColor; stroke-width: 1; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
 .tb-readout { min-height: 1.4em; color: var(--tb-muted); font-weight: 700; font-size: .9em; text-align: right; }
-.tb-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 0 40px; }
+.tb-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 28px 40px; }
 .tb-facts dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 18px; margin: 0; }
 .tb-facts dt { color: var(--tb-muted); font-weight: 600; }
 .tb-facts dd { margin: 0; font-weight: 600; }
@@ -174,3 +174,8 @@ select.tb-pill { padding-right: 34px; appearance: none; -webkit-appearance: none
 .tb-logo img { display: inline-block; width: 60%; height: auto; }
 .tb-logo span { font-weight: 800; font-size: 28px; text-transform: uppercase; }
 @media (max-width: 767px) { .tb-logo img { width: 75%; } }
+
+/* The theme gives h1/h2 its own font; tours use Roboto like the landing page. */
+.elementor-widget[class*="elementor-widget-tourbook-"] h1,
+.elementor-widget[class*="elementor-widget-tourbook-"] h2,
+.elementor-widget[class*="elementor-widget-tourbook-"] h3 { font-family: Roboto, system-ui, sans-serif; }

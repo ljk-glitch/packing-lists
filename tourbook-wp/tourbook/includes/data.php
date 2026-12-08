@@ -55,7 +55,7 @@ function tourbook_danger_text( $level, $sub = '' ) {
 	if ( ! $level ) {
 		return '';
 	}
-	return $level . ( '+' === $sub ? '+' : ( '-' === $sub ? '−' : '' ) );
+	return $level . ( '+' === $sub ? '+' : ( '-' === $sub ? '-' : '' ) );
 }
 
 /**
@@ -193,7 +193,8 @@ function tourbook_km( $km ) {
 /** Date in the site's date format. */
 function tourbook_date( $ymd ) {
 	$ts = strtotime( $ymd . ' 12:00:00' );
-	return $ts ? date_i18n( get_option( 'date_format' ), $ts ) : '';
+	// English like the rest of the tour book, also when the WordPress admin is in German.
+	return $ts ? gmdate( 'j F Y', $ts ) : '';
 }
 
 /** Name of the main peak of a tour (first assigned peak term, else title). */

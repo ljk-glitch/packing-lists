@@ -47,7 +47,7 @@ function tourbook_details_box( $post ) {
 					foreach ( array( '-', '', '+' ) as $sub ) {
 						$key = $lvl . $sub;
 						$sel = $cur === $key || ( '' === $sub && $cur === $lvl . '=' );
-						echo '<option value="' . esc_attr( $key ) . '"' . selected( $sel, true, false ) . '>' . esc_html( tourbook_danger_text( $lvl, $sub ) . ' – ' . $d[0] ) . '</option>';
+						echo '<option value="' . esc_attr( $key ) . '"' . selected( $sel, true, false ) . '>' . esc_html( tourbook_danger_text( $lvl, $sub ) . ', ' . strtolower( $d[0] ) ) . '</option>';
 					}
 				}
 				echo '</select>';

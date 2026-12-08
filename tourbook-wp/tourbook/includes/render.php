@@ -202,12 +202,18 @@ function tourbook_part_facts( $t ) {
 	return $h . '</div>';
 }
 
+/** "2-, moderate": level with sub-level, a comma, then the name. */
+function tourbook_danger_label( $level, $sub = '' ) {
+	$l = tourbook_danger_levels();
+	return isset( $l[ (int) $level ] ) ? tourbook_danger_text( $level, $sub ) . ', ' . strtolower( $l[ (int) $level ][0] ) : '';
+}
+
 function tourbook_danger_chip( $level, $sub = '' ) {
 	$l = tourbook_danger_levels();
 	if ( ! isset( $l[ $level ] ) ) {
 		return '';
 	}
-	return '<span class="tb-danger"><i style="background:' . esc_attr( $l[ $level ][1] ) . '"></i>' . esc_html( tourbook_danger_text( $level, $sub ) . ' ' . $l[ $level ][0] ) . '</span>';
+	return '<span class="tb-danger"><i style="background:' . esc_attr( $l[ $level ][1] ) . '"></i>' . esc_html( tourbook_danger_label( $level, $sub ) ) . '</span>';
 }
 
 /** Older / newer tour by tour date. */

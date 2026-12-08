@@ -400,7 +400,7 @@ add_action(
 		$dang = array( '' => __( 'Not set', 'tourbook' ) );
 		foreach ( tourbook_danger_levels() as $lvl => $d ) {
 			foreach ( array( '-', '', '+' ) as $sub ) {
-				$dang[ $lvl . $sub ] = tourbook_danger_text( $lvl, $sub ) . ' – ' . $d[0];
+				$dang[ $lvl . $sub ] = tourbook_danger_text( $lvl, $sub ) . ', ' . strtolower( $d[0] );
 			}
 		}
 		$document->add_control( 'tb_danger', array( 'label' => __( 'Avalanche danger', 'tourbook' ), 'type' => $cm::SELECT, 'options' => $dang, 'default' => $def['danger'] ) );
