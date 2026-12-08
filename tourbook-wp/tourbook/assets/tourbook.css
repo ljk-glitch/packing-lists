@@ -187,12 +187,14 @@ select.tb-pill { padding-right: 34px; appearance: none; -webkit-appearance: none
 .tb-stack { display: grid; gap: var(--tb-gap, 8px); }
 .tb-pairs { display: grid; gap: var(--tb-gap, 8px); grid-template-columns: 1fr 1fr; }
 /* Mosaic = masonry like pics.loriskaufmann.ch: equal columns, each photo keeps its height. */
-.tb-mosaic, .single-tour .elementor-widget-image-gallery .gallery { display: block !important; column-count: 2; column-gap: 10px; --tb-row: 0; }
-.tb-mosaic .tb-gi, .single-tour .elementor-widget-image-gallery .gallery-item { display: block !important; break-inside: avoid; page-break-inside: avoid; width: auto !important; max-width: none !important; float: none !important; margin: 0 0 10px !important; padding: 0 !important; }
+/* Masonry in reading order: a grid of 2 px rows; tourbook.js gives each photo the rows it needs. */
+.tb-mosaic, .single-tour .elementor-widget-image-gallery .gallery { display: grid !important; grid-template-columns: repeat(var(--tb-cols, 2), minmax(0, 1fr)); column-gap: 10px; row-gap: 10px; align-items: start; }
+.tb-mosaic.tb-mas-on, .single-tour .elementor-widget-image-gallery .gallery.tb-mas-on { grid-auto-rows: 2px; row-gap: 0; }
+.tb-mosaic .tb-gi, .single-tour .elementor-widget-image-gallery .gallery-item { display: block !important; width: auto !important; max-width: none !important; float: none !important; margin: 0 !important; padding: 0 !important; }
 .single-tour .elementor-widget-image-gallery .gallery br { display: none; }
 .single-tour .elementor-widget-image-gallery .gallery-icon { margin: 0 !important; }
 .tb-mosaic img, .single-tour .elementor-widget-image-gallery .gallery-item img { display: block; width: 100% !important; height: auto !important; max-width: none !important; max-height: none !important; object-fit: initial !important; border: 0 !important; border-radius: 0 !important; }
-@media (max-width: 600px) { .tb-mosaic, .single-tour .elementor-widget-image-gallery .gallery { column-count: 1; } }
+@media (max-width: 600px) { .tb-mosaic { --tb-cols: 1; } }
 /* Captions: small, quiet, under the photo; no theme box or overlay. */
 .tb-gal figcaption, .single-tour .elementor-widget-image-gallery .gallery-caption, .tb-report .tb-photos figcaption {
 	position: static !important; background: none !important; box-shadow: none !important; transform: none !important;
@@ -222,11 +224,11 @@ select.tb-pill { padding-right: 34px; appearance: none; -webkit-appearance: none
 .tb-lb-box figcaption:empty { display: none; }
 
 /* Basic Gallery: its own Columns setting sets the mosaic columns (phones: 1, or 2 from 3 columns up). */
-.single-tour .elementor-widget-image-gallery .gallery.gallery-columns-1 { column-count: 1; }
-.single-tour .elementor-widget-image-gallery .gallery.gallery-columns-2 { column-count: 2; }
-.single-tour .elementor-widget-image-gallery .gallery.gallery-columns-3 { column-count: 3; }
-.single-tour .elementor-widget-image-gallery .gallery[class*="gallery-columns-"]:not(.gallery-columns-1):not(.gallery-columns-2):not(.gallery-columns-3) { column-count: 4; }
+.single-tour .elementor-widget-image-gallery .gallery.gallery-columns-1 { --tb-cols: 1; }
+.single-tour .elementor-widget-image-gallery .gallery.gallery-columns-2 { --tb-cols: 2; }
+.single-tour .elementor-widget-image-gallery .gallery.gallery-columns-3 { --tb-cols: 3; }
+.single-tour .elementor-widget-image-gallery .gallery[class*="gallery-columns-"]:not(.gallery-columns-1):not(.gallery-columns-2):not(.gallery-columns-3) { --tb-cols: 4; }
 @media (max-width: 600px) {
-	.single-tour .elementor-widget-image-gallery .gallery[class*="gallery-columns-"] { column-count: 2; }
-	.single-tour .elementor-widget-image-gallery .gallery.gallery-columns-1, .single-tour .elementor-widget-image-gallery .gallery.gallery-columns-2 { column-count: 1; }
+	.single-tour .elementor-widget-image-gallery .gallery[class*="gallery-columns-"] { --tb-cols: 2; }
+	.single-tour .elementor-widget-image-gallery .gallery.gallery-columns-1, .single-tour .elementor-widget-image-gallery .gallery.gallery-columns-2 { --tb-cols: 1; }
 }

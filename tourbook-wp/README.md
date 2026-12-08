@@ -61,3 +61,4 @@ v1.3.12: mosaic is now masonry (CSS columns: 2, 1 on phones, 10 px gaps) like pi
 Tour photos widget: Show captions switch (default on).
 v1.3.13: captions Off / Always / On hover (fade over the photo; in the big view on touch screens). Basic Gallery: add CSS class tb-cap-hover for hover captions.
 v1.3.14: mosaic columns: responsive Columns control (1-4) in Tour photos widget; Basic Gallery's Columns drives the masonry.
+v1.3.15: masonry keeps reading order (left to right): CSS grid with 2 px rows, tourbook.js sets each item's row span from its height (re-run on image load and width change). Columns via --tb-cols.

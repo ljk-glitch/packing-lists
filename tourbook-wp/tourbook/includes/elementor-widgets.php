@@ -283,7 +283,7 @@ class Tourbook_Widget_Photos extends Tourbook_Widget {
 				'default'        => '2',
 				'tablet_default' => '2',
 				'mobile_default' => '1',
-				'selectors'      => array( '{{WRAPPER}} .tb-mosaic' => 'column-count: {{VALUE}};' ),
+				'selectors'      => array( '{{WRAPPER}} .tb-mosaic' => '--tb-cols: {{VALUE}};' ),
 				'condition'      => array( 'layout' => 'mosaic' ),
 			)
 		);
