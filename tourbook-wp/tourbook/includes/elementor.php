@@ -129,10 +129,11 @@ function tourbook_elementor_design() {
 	};
 	return array(
 		$sec(
-			array( tourbook_el_widget( 'tourbook-header', array( 'show_image' => '', 'show_title' => 'yes', 'show_kicker' => 'yes', 'show_sub' => 'yes' ) ) ),
+			array( tourbook_el_widget( 'tourbook-logo' ) ),
 			true,
 			array( 'padding' => array( 'unit' => 'px', 'top' => '17', 'right' => '16', 'bottom' => '0', 'left' => '16', 'isLinked' => false ) )
 		),
+		$sec( array( tourbook_el_widget( 'tourbook-header', array( 'show_image' => '', 'show_title' => 'yes', 'show_kicker' => 'yes', 'show_sub' => 'yes' ) ) ) ),
 		$sec( array( $text( '<p>' . esc_html__( 'one or two lines about the day. (replace this text)', 'tourbook' ) . '</p>', 20, 700, 16, 'tb-intro' ) ) ),
 		$sec( array( tourbook_el_widget( 'tourbook-header', array( 'show_image' => 'yes', 'show_title' => '', 'show_kicker' => '', 'show_sub' => '' ) ) ), false ),
 		$sec( array( tourbook_el_widget( 'tourbook-stats' ) ) ),
@@ -196,7 +197,7 @@ function tourbook_apply_elementor_design( $post_id ) {
 	update_post_meta( $post_id, '_elementor_template_type', 'wp-post' );
 	update_post_meta( $post_id, '_elementor_version', defined( 'ELEMENTOR_VERSION' ) ? ELEMENTOR_VERSION : '3.0.0' );
 	update_post_meta( $post_id, '_elementor_data', wp_slash( wp_json_encode( tourbook_elementor_template_data() ) ) );
-	update_post_meta( $post_id, '_wp_page_template', 'elementor_header_footer' );
+	update_post_meta( $post_id, '_wp_page_template', 'elementor_canvas' ); // Loris's choice: canvas, the design brings its own logo.
 	// Same page background as the landing page (global colour of the Elementor kit).
 	update_post_meta(
 		$post_id,
@@ -240,7 +241,7 @@ add_action(
 	'elementor/widgets/register',
 	function ( $widgets ) {
 		require_once TOURBOOK_DIR . 'includes/elementor-widgets.php';
-		foreach ( array( 'Header', 'Stats', 'Route', 'Facts', 'Gpx', 'Pager', 'Lists' ) as $c ) {
+		foreach ( array( 'Logo', 'Header', 'Stats', 'Route', 'Facts', 'Gpx', 'Pager', 'Lists' ) as $c ) {
 			$class = 'Tourbook_Widget_' . $c;
 			$widgets->register( new $class() );
 		}

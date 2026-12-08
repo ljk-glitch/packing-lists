@@ -169,3 +169,8 @@ select.tb-pill { padding-right: 34px; appearance: none; -webkit-appearance: none
 .elementor-widget-tourbook-facts .tb-facts { font-size: 16px; }
 .elementor-widget-tourbook-gpx .tb-gpx-dl, .elementor-widget-tourbook-pager .tb-pager { text-align: center; }
 .elementor-widget-tourbook-gpx .tb-gpx-dl { margin: 0 0 8px; }
+
+.tb-logo { display: block; text-align: center; text-decoration: none; color: #3a3a3a; }
+.tb-logo img { display: inline-block; width: 60%; height: auto; }
+.tb-logo span { font-weight: 800; font-size: 28px; text-transform: uppercase; }
+@media (max-width: 767px) { .tb-logo img { width: 75%; } }

@@ -50,6 +50,29 @@ abstract class Tourbook_Widget extends Widget_Base {
 	}
 }
 
+/** Site logo linking home, sized like on the landing page (60 %, 75 % on phones). Works without Elementor Pro. */
+class Tourbook_Widget_Logo extends Tourbook_Widget {
+	public function get_name() {
+		return 'tourbook-logo';
+	}
+	public function get_title() {
+		return __( 'Site logo (tour book)', 'tourbook' );
+	}
+	public function get_icon() {
+		return 'eicon-site-logo';
+	}
+	protected function register_controls() {
+		$this->start_controls_section( 'content', array( 'label' => __( 'Site logo', 'tourbook' ) ) );
+		$this->add_control( 'note', array( 'type' => Controls_Manager::RAW_HTML, 'raw' => esc_html__( 'Shows the logo from Appearance → Customize → Site identity, linked to the home page. Without a logo, the site name.', 'tourbook' ) ) );
+		$this->end_controls_section();
+	}
+	protected function render() {
+		$logo = (int) get_theme_mod( 'custom_logo' );
+		$img  = $logo ? wp_get_attachment_image( $logo, 'full', false, array( 'alt' => get_bloginfo( 'name' ) ) ) : '';
+		echo '<a class="tb-logo" href="' . esc_url( home_url( '/' ) ) . '">' . ( $img ? $img : '<span>' . esc_html( get_bloginfo( 'name' ) ) . '</span>' ) . '</a>'; // phpcs:ignore WordPress.Security.EscapeOutput
+	}
+}
+
 class Tourbook_Widget_Header extends Tourbook_Widget {
 	public function get_name() {
 		return 'tourbook-header';
