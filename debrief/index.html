@@ -763,7 +763,8 @@ async function regionAt(lat,lon){
 
 /* ---------- Nolio: workouts → debriefs ---------- */
 const NOLIO_API="https://www.nolio.io/api/v2/", NOLIO_SKI="spt_FtGBUhCPwm4igvW"; // Ski mountaineering
-const NKEY="nolio.key", NCACHE="nolio.cache", NSKIP="avy.nolio.v1"; // key + cache stay on this device; skipped ids sync
+const NKEY="avy.nolio.key", NCACHE="nolio.cache", NSKIP="avy.nolio.v1"; // key + skipped ids sync to the private data repo; cache stays here
+try{const old=localStorage.getItem("nolio.key");if(old){if(!localStorage.getItem(NKEY))localStorage.setItem(NKEY,old);localStorage.removeItem("nolio.key")}}catch(e){}
 const nolioKey=()=>{try{return localStorage.getItem(NKEY)||""}catch(e){return""}};
 let nCache=ls.get(NCACHE,{at:0,list:[]}), nBusy=false;
 const fmtDur=s=>{s=Math.round(Number(s)||0);if(!s)return"";const h=Math.floor(s/3600),m=Math.round((s%3600)/60);return m===60?`${h+1}:00`:`${h}:${String(m).padStart(2,"0")}`};
@@ -905,7 +906,7 @@ function nolioCard(){
   return `<h2>Nolio</h2><div class="card stack">
     ${k?`<div>Connected with key ending <b>…${esc(k.slice(-4))}</b>. New ski mountaineering workouts (XC ski from 600 m of climbing) and big runs or hikes (1000 m+, 25 km+, or above 2000 m) show up on the Tours tab, ready to debrief, with distance, gain, high point, region and GPS track filled in.</div>
       <div class="row"><button class="btn grow" onclick="testNolio()">Check now</button><button class="btn danger" onclick="setNolio('')">Remove key</button></div>`
-    :`<div class="small muted">Paste a Nolio API key to fill debriefs from your watch: in Nolio open Settings, Personal application, and create an API key that can read your trainings. It stays on this device and is never synced.</div>
+    :`<div class="small muted">Paste a Nolio API key to fill debriefs from your watch: in Nolio open Settings, Personal application, and create an API key that can read your trainings. With cloud sync on, it syncs to your private data repo, so you only paste it once.</div>
       <input type="password" id="nolioKeyIn" placeholder="nolio_sk_…" autocomplete="off" style="min-height:44px;padding:10px 13px;border-radius:12px;border:1px solid var(--line);background:var(--surface2)">
       <button class="btn primary block" onclick="setNolio(document.getElementById('nolioKeyIn').value)">Connect Nolio</button>`}
   </div>`;
