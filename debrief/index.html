@@ -247,7 +247,7 @@ function viewTours(){
     if(t.outcome==="close"||t.outcome==="caught") flags.push(`<span class="flag">${OUTCOME[t.outcome]}</span>`);
     else if(t.hindsight==="no") flags.push(`<span class="flag w">Would change</span>`);
     const probs=arr(t.problems).map(p=>PROBLEMS[p]).join(", ");
-    const hay=[t.name,t.region,t.partners,t.story,t.lesson,t.keyDecision].join(" ").toLowerCase();
+    const hay=[t.name,t.region,t.partners,t.story,t.lesson,t.keyDecision,arr(t.peaks).map(p=>p.n).join(" ")].join(" ").toLowerCase();
     h+=`<button class="tour" data-hay="${esc(hay)}" data-season="${s}" onclick="go('detail','${t.id}')">${badge(t)}<div class="grow"><div class="row"><b class="grow ellipsis">${esc(t.name||"Untitled tour")}</b>${flags.join("")}</div>
       <div class="small muted ellipsis">${fmtDate(t.date)}${t.region?" · "+esc(t.region):""}${num(t.gain)?" · ↑"+fmtM(num(t.gain))+" m":""}${probs?" · "+probs:""}</div></div></button>`;
   }
@@ -269,7 +269,7 @@ function backupNudge(){
 /* ---------- form ---------- */
 let F={}; // working copy
 function blank(){return{id:null,date:today(),name:"",region:"",group:"",partners:"",danger:null,dangerSub:"",problems:[],coreAspects:[],coreElev:"",
-  wind:"",vis:"",temp:"",newsnow:"",signs:[],aspects:[],maxElev:"",dist:"",gain:"",steep:"",traps:[],plan:"",keyDecision:"",gut:"",voiced:"",human:[],reasons:[],turnReasons:[],outcome:"",story:"",hindsight:"",lesson:"",dur:"",nolio:"",startCity:"",trk:null,kind:""}}
+  wind:"",vis:"",temp:"",newsnow:"",signs:[],aspects:[],maxElev:"",dist:"",gain:"",steep:"",traps:[],plan:"",keyDecision:"",gut:"",voiced:"",human:[],reasons:[],turnReasons:[],outcome:"",story:"",hindsight:"",lesson:"",dur:"",nolio:"",startCity:"",trk:null,kind:"",peaks:[],peakNear:null}}
 function chips(key,opts,multi,extraCls=""){
   return `<div class="chips" data-key="${key}" data-multi="${multi?1:0}">`+Object.entries(opts).map(([v,l])=>{
     const on=multi?arr(F[key]).includes(v):String(F[key])===v;
@@ -330,6 +330,7 @@ function viewForm(id,keep){
      <div class="grow">${fld("Elevation gain",`<input type="number" inputmode="numeric" name="gain" placeholder="m" value="${esc(F.gain)}">`,"m")}</div></div>`+
     `<div class="row" style="gap:10px"><div class="grow">${fld("Highest point",`<input type="number" inputmode="numeric" name="maxElev" placeholder="e.g. 2822" value="${esc(F.maxElev)}">`,"m")}</div>
      <div class="grow">${fld("Duration",`<input type="text" inputmode="numeric" name="dur" placeholder="h:mm" value="${esc(F.dur)}">`,"h:mm")}</div></div>`+
+    fld("Summits",peaksField(),"from the GPS track")+
     (F.trk?`<div class="note row" style="margin-bottom:14px"><span class="grow">📍 GPS track attached${F.nolio?" from Nolio":""}</span><button type="button" class="btn ghost small" onclick="dropTrack()">Remove</button></div>`:"")+
     `<div class="ski">${fld("Steepest slope",chips("steep",STEEP,false))+fld("Terrain traps",chips("traps",TRAPS,true))}</div>`)}
   ${sec(6,"Decisions",
@@ -425,7 +426,7 @@ function viewDetail(id){
     ["Core zone",[arr(t.coreAspects).join(" "),t.coreElev?`above ${t.coreElev} m`:""].filter(Boolean).join(", ")],
     ["Wind",L(WIND,t.wind)],["Visibility",L(VIS,t.vis)],["Temperature",L(TEMP,t.temp)],["New snow",L(NEWSNOW,t.newsnow)],
     ["Signs",M(SIGNS,t.signs)],
-    ["Aspects",arr(t.aspects).join(" ")],["Distance",num(t.dist)?fmtKm(num(t.dist))+" km":""],["Gain",num(t.gain)?fmtM(num(t.gain))+" m":""],["Highest",t.maxElev?t.maxElev+" m":""],["Duration",t.dur||""],["Start",t.startCity?String(t.startCity).replace(/, CH$/,""):""],["Steepest",L(STEEP,t.steep)],["Traps",M(TRAPS,t.traps)],
+    ["Aspects",arr(t.aspects).join(" ")],["Distance",num(t.dist)?fmtKm(num(t.dist))+" km":""],["Gain",num(t.gain)?fmtM(num(t.gain))+" m":""],["Summits",summitLine(t)],["Not reached",t.peakNear?`${t.peakNear.n}${t.peakNear.e?" ("+t.peakNear.e+" m)":""}, ${t.peakNear.d} m from track`:""],["Highest",t.maxElev?t.maxElev+" m":""],["Duration",t.dur||""],["Start",t.startCity?String(t.startCity).replace(/, CH$/,""):""],["Steepest",L(STEEP,t.steep)],["Traps",M(TRAPS,t.traps)],
     ["Plan",L(PLAN,t.plan)],["Felt",L(GUT,t.gut)],["Voiced",L(VOICED,t.voiced)],["Turned because",M(TURN,t.turnReasons)],["Reasons",M(REASONS,t.reasons)],["Pulled by",M(HUMAN,t.human)],
     ["Outcome",L(OUTCOME,t.outcome)],["Same again?",L(HINDSIGHT,t.hindsight)]
   ].filter(r=>r[1]);
@@ -434,7 +435,7 @@ function viewDetail(id){
   if(core!==null) h+=`<div class="note" style="margin-bottom:12px">${core?"⚠️ You were in the bulletin's core zone (aspect and elevation).":"You stayed outside the bulletin's core zone."}</div>`;
   if(t.lesson) h+=`<div class="ins good" style="margin-bottom:12px"><div><div class="small muted">Lesson</div><b>${esc(t.lesson)}</b></div></div>`;
   h+=`<div class="card"><dl class="kv">${rows.map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join("")||"<dd class='muted'>No details logged.</dd>"}</dl></div>`;
-  if(t.trk) h+=`<h2>Track</h2><div class="card">${trackSvg(t.trk)}<button class="btn block" style="margin-top:10px" onclick="downloadGpx('${t.id}')">Download GPX</button></div>`;
+  if(t.trk) h+=`<h2>Track</h2><div class="card">${trackSvg(t.trk,t.peaks)}${!t.peaksChecked?`<button class="btn block" style="margin-top:10px" onclick="detectSummits('${t.id}')">Find summits on this track</button>`:""}<button class="btn block" style="margin-top:10px" onclick="downloadGpx('${t.id}')">Download GPX</button></div>`;
   if(t.keyDecision) h+=`<h2>Key decision</h2><div class="card">${esc(t.keyDecision).replace(/\n/g,"<br>")}</div>`;
   if(t.story) h+=`<h2>Notes</h2><div class="card">${esc(t.story).replace(/\n/g,"<br>")}</div>`;
   h+=`<div class="row" style="margin-top:18px"><button class="btn danger" onclick="delTour('${t.id}')">Delete</button><span class="grow"></span><button class="btn" onclick="go('tours')">Back</button><button class="btn primary" onclick="go('form','${t.id}')">Edit</button></div>`;
@@ -576,6 +577,14 @@ function regionStats(T){
   h+=`<div class="small muted" style="margin-top:4px">${Object.keys(by).length} region${Object.keys(by).length>1?"s":""}${areas.size?` in ${areas.size} of ${SLF_REGIONS.length} areas`:""}</div></div>`;
   return h;
 }
+function summitStats(T){
+  const by={};T.forEach(t=>arr(t.peaks).forEach(p=>{const o=by[p.n]||(by[p.n]={n:p.n,e:p.e,c:0,last:""});o.c++;if((t.date||"")>o.last)o.last=t.date||""}));
+  const L=Object.values(by).sort((a,b)=>(b.e||0)-(a.e||0));
+  if(!L.length) return "";
+  return `<h2>Summits</h2><div class="card stack"><div class="small muted">${L.length} different summit${L.length>1?"s":""}, ${L.reduce((s,p)=>s+p.c,0)} ascents</div>`+
+    L.slice(0,12).map(p=>`<div class="row"><span class="grow">▲ ${esc(p.n)}${p.c>1?` <span class="small muted">${p.c}×</span>`:""}<div class="small muted">${fmtDate(p.last)}</div></span><b>${p.e?fmtM(p.e)+" m":""}</b></div>`).join("")+
+    (L.length>12?`<div class="small muted">+ ${L.length-12} more</div>`:"")+`</div>`;
+}
 function viewPatterns(){
   const seasons=[...new Set(tours.filter(t=>t.date).map(t=>seasonOf(t.date)))].sort((a,b)=>b-a);
   if(pFilter!=="all"&&!seasons.includes(Number(pFilter))) pFilter="all";
@@ -584,6 +593,7 @@ function viewPatterns(){
   if(seasons.length>1) h+=`<div class="seg" style="margin-bottom:14px"><button class="${pFilter==="all"?"on":""}" onclick="pFilter='all';render()">All</button>${seasons.slice(0,3).map(s=>`<button class="${String(pFilter)===String(s)?"on":""}" onclick="pFilter='${s}';render()">${seasonLabel(s)}</button>`).join("")}</div>`;
   h+=mileage(T);
   h+=regionStats(T);
+  h+=summitStats(T);
   const runs=T.length; T=T.filter(t=>t.kind!=="run"); // decisions below are about avalanche terrain
   if(runs>T.length) h+=`<div class="small muted" style="margin-top:8px">Vertical and regions include ${runs-T.length} run${runs-T.length>1?"s":""} or hike${runs-T.length>1?"s":""}; the rest of this page is ski tours only.</div>`;
   if(T.length<3){
@@ -841,6 +851,7 @@ async function nolioPatch(id){
         const st=trackStats(raw);
         if(st.hi!=null){P.maxElev=String(st.hi);at=[st.hiAt[0],st.hiAt[1]]}
         P.trk=encTrack(simplify(raw,5));
+        try{const r=await findSummits(P.trk);P.peaks=r.peaks;P.peakNear=r.near;P.peaksChecked=1}catch(e){}
       }
     }catch(e){P.trkErr=1}
   }
@@ -848,8 +859,8 @@ async function nolioPatch(id){
   return P;
 }
 function applyPatch(T,P){ // measured values win; your own words stay
-  for(const k of ["nolio","date","dist","gain","dur","maxElev","trk","startCity"]) if(P[k]!=null&&P[k]!=="") T[k]=P[k];
-  if(!String(T.name||"").trim()&&P.nolioName) T.name=P.nolioName;
+  for(const k of ["nolio","date","dist","gain","dur","maxElev","trk","startCity","peaks","peakNear","peaksChecked"]) if(P[k]!==undefined&&P[k]!=="") T[k]=P[k];
+  if(!String(T.name||"").trim()) T.name=arr(P.peaks).length?P.peaks.map(p=>p.n).join(" – "):(P.nolioName||"");
   if(P.kind!=null) T.kind=P.kind;
   if(!T.region&&P.region) T.region=P.region;
   return T;
@@ -880,14 +891,14 @@ async function fillNolio(id){
 }
 function dropTrack(){F.trk=null;persistDraft();view.keep=true;render();view.keep=false}
 // GPS track: small outline drawing + GPX file
-function trackSvg(trk){
+function trackSvg(trk,peaks){
   const P=decTrack(trk); if(P.length<2) return "";
   const c=Math.cos(P[0][0]*Math.PI/180), xs=P.map(p=>p[1]*c), ys=P.map(p=>-p[0]);
   const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys), s=Math.max(x1-x0,y1-y0)||1, W=300, pad=10;
   const X=v=>(pad+(v-x0)/s*(W-2*pad)+((W-2*pad)-(x1-x0)/s*(W-2*pad))/2).toFixed(1), Y=v=>(pad+(v-y0)/s*(W-2*pad)+((W-2*pad)-(y1-y0)/s*(W-2*pad))/2).toFixed(1);
   let hi=0; P.forEach((p,i)=>{if(p[2]>P[hi][2])hi=i});
   return `<svg viewBox="0 0 ${W} ${W}" style="width:100%;max-width:320px;display:block;margin:0 auto"><polyline fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="${P.map((p,i)=>X(xs[i])+","+Y(ys[i])).join(" ")}"/>
-    <circle cx="${X(xs[0])}" cy="${Y(ys[0])}" r="5" fill="var(--good)"/><path d="M${X(xs[hi])} ${(Y(ys[hi])-7)} l6 10 h-12 z" fill="var(--warn)"/></svg>`;
+    <circle cx="${X(xs[0])}" cy="${Y(ys[0])}" r="5" fill="var(--good)"/>${arr(peaks).filter(p=>p.lat).map(p=>`<path d="M${X(p.lon*c)} ${(Y(-p.lat)-7)} l6 10 h-12 z" fill="var(--warn)"/><text x="${X(p.lon*c)}" y="${(Y(-p.lat)-11)}" font-size="11" font-weight="700" text-anchor="middle" fill="var(--text)">${esc(p.n)}</text>`).join("")||`<path d="M${X(xs[hi])} ${(Y(ys[hi])-7)} l6 10 h-12 z" fill="var(--warn)"/>`}</svg>`;
 }
 function gpxFor(t){
   const P=decTrack(t.trk), x=s=>esc(s);
@@ -926,6 +937,64 @@ async function testNolio(first){
 }
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")checkNolio()});
 window.addEventListener("online",()=>checkNolio());
+
+/* ---------- Summits: OpenStreetMap peaks along the GPS track ---------- */
+const OVERPASS=["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter"];
+const SUMMIT_M=80, NEAR_M=400; // reached when the track passes within 80 m; a "near miss" within 400 m
+async function osmPeaks(P){
+  let s=90,w=180,n=-90,e=-180; P.forEach(p=>{s=Math.min(s,p[0]);n=Math.max(n,p[0]);w=Math.min(w,p[1]);e=Math.max(e,p[1])});
+  const q=`[out:json][timeout:25];node["natural"~"^(peak|volcano)$"]["name"](${(s-.005).toFixed(4)},${(w-.007).toFixed(4)},${(n+.005).toFixed(4)},${(e+.007).toFixed(4)});out;`;
+  for(const url of OVERPASS){
+    try{const r=await fetch(url,{method:"POST",body:"data="+encodeURIComponent(q),headers:{"Content-Type":"application/x-www-form-urlencoded"}});
+      if(r.ok){const j=await r.json();return arr(j.elements)}}catch(e){}
+  }
+  throw new Error("Peak lookup failed");
+}
+async function findSummits(trk){
+  const P=decTrack(trk); if(P.length<2) return {peaks:[],near:null};
+  const els=await osmPeaks(P), k=111320;
+  const res=[];
+  for(const el of els){
+    const c=Math.cos(el.lat*Math.PI/180); let best=1e9, bi=0;
+    for(let i=0;i<P.length;i++){
+      // distance from the peak to each track segment, so straight simplified stretches still count
+      const a=P[i], b=P[Math.min(i+1,P.length-1)];
+      const ax=(a[1]-el.lon)*k*c, ay=(a[0]-el.lat)*k, bx=(b[1]-el.lon)*k*c, by=(b[0]-el.lat)*k;
+      const dx=bx-ax, dy=by-ay, L=dx*dx+dy*dy; let t=L?-(ax*dx+ay*dy)/L:0; t=Math.max(0,Math.min(1,t));
+      const d=Math.hypot(ax+t*dx,ay+t*dy); if(d<best){best=d;bi=i}
+    }
+    const ele=parseFloat(String(el.tags.ele||"").replace(",","."))||null;
+    res.push({n:el.tags.name,e:ele?Math.round(ele):null,lat:+el.lat.toFixed(5),lon:+el.lon.toFixed(5),d:Math.round(best),i:bi});
+  }
+  const peaks=res.filter(p=>p.d<=SUMMIT_M).sort((a,b)=>a.i-b.i).map(({n,e,lat,lon})=>({n,e,lat,lon}));
+  // closest summit not reached, e.g. after turning back or leaving skis at a depot
+  const miss=res.filter(p=>p.d>SUMMIT_M&&p.d<=NEAR_M).sort((a,b)=>(b.e||0)-(a.e||0)||a.d-b.d)[0];
+  const top=peaks.reduce((m,p)=>Math.max(m,p.e||0),0);
+  const near=miss&&(!peaks.length||(miss.e||0)>top)?{n:miss.n,e:miss.e,d:miss.d}:null;
+  return {peaks,near};
+}
+const summitLine=t=>arr(t.peaks).map(p=>p.n+(p.e?` (${p.e} m)`:"")).join(" · ");
+async function detectSummits(target){ // target: "form" (working copy) or a saved tour id
+  const T=target==="form"?F:tours.find(x=>x.id===target); if(!T||!T.trk) return;
+  toast("Looking for summits…");
+  let r; try{r=await findSummits(T.trk)}catch(e){toast("Could not reach the peak database");return}
+  T.peaks=r.peaks; T.peakNear=r.near; T.peaksChecked=1;
+  if(target==="form"){persistDraft();view.keep=true;render();view.keep=false}
+  else {T.updated=Date.now();save();render()}
+  toast(r.peaks.length?`${r.peaks.length} summit${r.peaks.length>1?"s":""} found`:"No summit on this track");
+}
+function dropPeak(i){F.peaks=arr(F.peaks).filter((_,j)=>j!==i);persistDraft();view.keep=true;render();view.keep=false}
+function addPeak(){const inp=$("#peakIn"),n=String(inp&&inp.value||"").trim();if(!n)return;const e=parseInt(($("#peakEle")||{}).value)||null;
+  F.peaks=[...arr(F.peaks),{n,e}];persistDraft();view.keep=true;render();view.keep=false}
+function peaksField(){
+  const P=arr(F.peaks);
+  let h=`<div class="chips">`+P.map((p,i)=>`<button type="button" class="chip on" onclick="dropPeak(${i})">▲ ${esc(p.n)}${p.e?` <small style="display:inline">${p.e} m</small>`:""} ✕</button>`).join("")+`</div>`;
+  if(F.peakNear) h+=`<div class="small muted" style="margin-top:6px">Not reached: ${esc(F.peakNear.n)}${F.peakNear.e?` (${F.peakNear.e} m)`:""}, ${F.peakNear.d} m from your track</div>`;
+  h+=`<div class="row" style="margin-top:8px"><input type="text" id="peakIn" placeholder="Add a summit" class="grow" style="min-height:44px;padding:10px 13px;border-radius:12px;border:1px solid var(--line);background:var(--surface2);min-width:0">
+    <input type="number" id="peakEle" inputmode="numeric" placeholder="m" style="width:80px;min-height:44px;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--surface2)"><button type="button" class="btn" onclick="addPeak()">Add</button></div>`;
+  if(F.trk) h+=`<button type="button" class="btn ghost small" style="margin-top:6px" onclick="detectSummits('form')">${F.peaksChecked?"↻ Detect again from track":"Detect from track"}</button>`;
+  return h;
+}
 
 render();
 checkNolio();
