@@ -208,3 +208,15 @@ select.tb-pill { padding-right: 34px; appearance: none; -webkit-appearance: none
 .tb-lb-box .tb-prev { left: 0; top: 50%; transform: translateY(-50%); }
 .tb-lb-box .tb-next { right: 0; top: 50%; transform: translateY(-50%); }
 @media (hover: none) { .tb-lb-box .tb-prev, .tb-lb-box .tb-next { display: none; } }
+
+/* Captions on hover: a soft fade over the bottom of the photo. Without hover (phones) they show in the big view. */
+.tb-cap-hover .tb-gi, .tb-cap-hover .gallery-item { position: relative !important; overflow: hidden; }
+.single-tour .tb-cap-hover .gallery-caption, .tb-gal.tb-cap-hover figcaption {
+	position: absolute !important; left: 0; right: 0; bottom: 0; margin: 0 !important; padding: 28px 10px 8px !important;
+	background: linear-gradient(transparent, rgba(0, 0, 0, .55)) !important; color: #fff !important;
+	opacity: 0; transition: opacity .25s ease; pointer-events: none;
+}
+.tb-cap-hover .tb-gi:hover figcaption, .single-tour .tb-cap-hover .gallery-item:hover .gallery-caption { opacity: 1; }
+@media (hover: none) { .tb-gal.tb-cap-hover figcaption, .single-tour .tb-cap-hover .gallery-caption { display: none !important; } }
+.tb-lb-box figcaption { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 16px 18px; color: #fff; font: 400 14px/1.4 Roboto, system-ui, sans-serif; text-align: center; background: linear-gradient(transparent, rgba(0, 0, 0, .6)); }
+.tb-lb-box figcaption:empty { display: none; }

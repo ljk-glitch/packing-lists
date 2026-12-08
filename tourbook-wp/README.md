@@ -59,3 +59,4 @@ v1.3.10: every Elementor Basic Gallery on a tour page (body.single-tour) is a mo
 v1.3.11: Tour photos widget has its own gallery picker (add/remove/drag); empty falls back to Tour details → Photos. Its first photo becomes the featured image when there is none.
 v1.3.12: mosaic is now masonry (CSS columns: 2, 1 on phones, 10 px gaps) like pics.loriskaufmann.ch.
 Tour photos widget: Show captions switch (default on).
+v1.3.13: captions Off / Always / On hover (fade over the photo; in the big view on touch screens). Basic Gallery: add CSS class tb-cap-hover for hover captions.

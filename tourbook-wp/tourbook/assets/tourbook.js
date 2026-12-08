@@ -110,9 +110,9 @@
 		var box = document.createElement('div');
 		box.className = 'tb-lb-box';
 		box.setAttribute('role', 'dialog');
-		box.innerHTML = '<img alt=""><button class="tb-x" aria-label="Close">×</button><button class="tb-prev" aria-label="Previous">‹</button><button class="tb-next" aria-label="Next">›</button>';
-		var pic = box.querySelector('img');
-		function show(n) { i = (n + list.length) % list.length; pic.src = big(list[i]); pic.alt = list[i].alt || ''; }
+		box.innerHTML = '<img alt=""><figcaption></figcaption><button class="tb-x" aria-label="Close">×</button><button class="tb-prev" aria-label="Previous">‹</button><button class="tb-next" aria-label="Next">›</button>';
+		var pic = box.querySelector('img'), cap = box.querySelector('figcaption');
+		function show(n) { i = (n + list.length) % list.length; pic.src = big(list[i]); pic.alt = list[i].alt || ''; var f = list[i].closest('figure'), c = f && f.querySelector('figcaption'); cap.textContent = c ? c.textContent.trim() : ''; }
 		function close() { box.remove(); document.removeEventListener('keydown', key); document.documentElement.style.overflow = ''; }
 		function key(e) { if (e.key === 'Escape') { close(); } else if (e.key === 'ArrowRight') { show(i + 1); } else if (e.key === 'ArrowLeft') { show(i - 1); } }
 		box.addEventListener('click', function (e) {
