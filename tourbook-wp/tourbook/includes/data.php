@@ -80,6 +80,7 @@ function tourbook_fields() {
 		'badge_text' => array( 'label' => __( 'Own badge text', 'tourbook' ), 'type' => 'text' ),
 		'goal'       => array( 'label' => __( 'Goal not reached', 'tourbook' ), 'type' => 'text', 'help' => __( 'Only when you turned back: the peak you were aiming for. Summits you did reach go in Peaks.', 'tourbook' ) ),
 		'featured'   => array( 'label' => __( 'Show in highlights', 'tourbook' ), 'type' => 'bool' ),
+		'photos'     => array( 'label' => __( 'Photos', 'tourbook' ), 'type' => 'ids' ),
 		'conditions' => array( 'label' => __( 'Conditions', 'tourbook' ), 'type' => 'textarea', 'help' => __( 'Snow, weather, trail. Public.', 'tourbook' ) ),
 		'gpx'        => array( 'label' => __( 'GPX track', 'tourbook' ), 'type' => 'int' ),
 	);

@@ -42,3 +42,11 @@ The turned-back badge reads "Turned back after reaching <first summit>" when the
 Privacy rule: the importer (`includes/import.php`, `tourbook_debrief_public()`) only keeps date, name, region,
 danger, avalanche problems, weather/snow, high point, distance, vertical, duration, start town, activity, GPS track and "turned back". Everything else in a
 debrief is dropped while reading. Keep it that way when adding fields.
+
+Photos (v1.3.8, `includes/photos.php`): Tour details has an ordered Photos list (`_tb_photos`, ids; Elementor GALLERY
+control, WP media gallery editor on the edit screen). The first photo becomes the featured image when there is none.
+Empty galleries with class `tb-photos` are filled at render time (Elementor `before_render` sets `wp_gallery`; blocks via
+`render_block`): 1-column gallery = big stacked photos, 2-column = last two photos when there are at least three.
+Galleries filled by hand are left alone. JPEG/WebP/HEIC uploads made from a tour lose EXIF/XMP (GPS) via Imagick, upright
+and with the ICC profile kept; without Imagick nothing is stripped (untested in cloud: no Imagick there).
+Badge wording per tour: Turned back (default) / Cut short (both add "after reaching <summit>") / Changed plan / own text.

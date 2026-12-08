@@ -25,7 +25,7 @@ function tourbook_details_box( $post ) {
 	}
 	echo '<div class="tb-grid">';
 	foreach ( tourbook_fields() as $k => $f ) {
-		if ( in_array( $k, array( 'gpx', 'turned', 'featured', 'danger_sub', 'badge', 'badge_text' ), true ) ) {
+		if ( in_array( $k, array( 'gpx', 'turned', 'featured', 'danger_sub', 'badge', 'badge_text', 'photos' ), true ) ) {
 			continue;
 		}
 		$id   = 'tb_' . $k;
@@ -78,6 +78,17 @@ function tourbook_details_box( $post ) {
 			echo '</select> <input type="text" name="tb[badge_text]" value="' . esc_attr( $v( 'badge_text' ) ) . '" placeholder="' . esc_attr__( 'Own text, e.g. "Skipped the summit"', 'tourbook' ) . '"></p>';
 		}
 	}
+
+	$pids = tourbook_photo_ids( $v( 'photos' ) );
+	echo '<div class="tb-photos-field"><strong>' . esc_html__( 'Photos', 'tourbook' ) . '</strong><br>';
+	echo '<input type="hidden" name="tb[photos]" id="tb_photos" value="' . esc_attr( implode( ',', $pids ) ) . '">';
+	echo '<span id="tb_photos_list" style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0">';
+	foreach ( $pids as $pid ) {
+		echo wp_get_attachment_image( $pid, array( 72, 72 ), false, array( 'style' => 'width:72px;height:72px;object-fit:cover;border-radius:4px' ) ); // phpcs:ignore WordPress.Security.EscapeOutput
+	}
+	echo '</span><button type="button" class="button" id="tb_photos_pick">' . esc_html__( 'Add, upload or reorder photos', 'tourbook' ) . '</button> ';
+	echo '<button type="button" class="button-link" id="tb_photos_clear"' . ( $pids ? '' : ' hidden' ) . '>' . esc_html__( 'Remove all', 'tourbook' ) . '</button>';
+	echo '<br><span class="description">' . esc_html__( 'Fill the empty photo galleries of the tour page in this order: the first photo becomes the featured image if there is none, the last two form the pair at the end, the rest are the big photos. A gallery you filled by hand stays as it is. Location data is removed from photos uploaded here.', 'tourbook' ) . '</span></div>';
 
 	$gpx   = (int) $v( 'gpx' );
 	$name  = $gpx ? basename( (string) get_attached_file( $gpx ) ) : '';
@@ -152,6 +163,9 @@ function tourbook_save_fields( $post_id, $in, $only_given = false ) {
 			case 'select':
 				$val = array_key_exists( $raw, tourbook_activities() ) ? $raw : 'ski';
 				break;
+			case 'ids':
+				$val = implode( ',', tourbook_photo_ids( $raw ) );
+				break;
 			default:
 				$val = sanitize_text_field( $raw );
 		}
@@ -168,6 +182,7 @@ function tourbook_save_fields( $post_id, $in, $only_given = false ) {
 		}
 	}
 	tourbook_sync_track( $post_id );
+	tourbook_photos_featured( $post_id );
 }
 
 /* REST saves (block editor without the meta box, or the API) also refresh the track. */

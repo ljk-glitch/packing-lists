@@ -95,14 +95,18 @@ function tourbook_badges( $t ) {
 		$kind  = isset( $t['badge'] ) ? (string) $t['badge'] : '';
 		$own   = isset( $t['badge_text'] ) ? trim( (string) $t['badge_text'] ) : '';
 		$names = tourbook_badge_choices();
+		$first = ! empty( $t['peaks'] ) ? reset( $t['peaks'] ) : null;
+		$peak  = $first ? ( is_object( $first ) ? $first->name : (string) $first ) : '';
 		if ( 'custom' === $kind && '' !== $own ) {
 			$label = $own;
-		} elseif ( 'short' === $kind || 'changed' === $kind ) {
-			$label = $names[ $kind ];
-		} elseif ( ! empty( $t['peaks'] ) ) {
-			$first = reset( $t['peaks'] );
+		} elseif ( 'changed' === $kind ) {
+			$label = $names['changed'];
+		} elseif ( 'short' === $kind ) {
+			/* translators: %s: name of the summit reached before the tour was cut short */
+			$label = $peak ? sprintf( __( 'Cut short after reaching %s', 'tourbook' ), $peak ) : $names['short'];
+		} elseif ( $peak ) {
 			/* translators: %s: name of the summit reached before turning back */
-			$label = sprintf( __( 'Turned back after reaching %s', 'tourbook' ), is_object( $first ) ? $first->name : (string) $first );
+			$label = sprintf( __( 'Turned back after reaching %s', 'tourbook' ), $peak );
 		}
 		$h .= '<span class="tb-tag tb-turned">' . esc_html( $label ) . '</span>';
 	}

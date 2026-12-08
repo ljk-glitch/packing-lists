@@ -309,6 +309,7 @@ function tourbook_el_defaults() {
 		'peaks'      => '',
 		'featured'   => '',
 		'conditions' => '',
+		'photos'     => array(),
 	);
 }
 
@@ -316,7 +317,7 @@ function tourbook_el_defaults() {
 function tourbook_el_values( $id ) {
 	$out = array( 'tb_rev' => '1' );
 	foreach ( tourbook_el_defaults() as $k => $def ) {
-		$v = (string) get_post_meta( $id, '_tb_' . $k, true );
+		$v = is_array( $def ) ? '' : (string) get_post_meta( $id, '_tb_' . $k, true );
 		if ( 'danger' === $k ) {
 			$sub = (string) get_post_meta( $id, '_tb_danger_sub', true );
 			$v   = (int) $v ? (int) $v . ( in_array( $sub, array( '-', '+' ), true ) ? $sub : '' ) : '';
@@ -327,6 +328,14 @@ function tourbook_el_values( $id ) {
 			$v     = is_wp_error( $names ) ? '' : implode( ', ', $names );
 		} elseif ( 'activity' === $k && '' === $v ) {
 			$v = 'ski';
+		} elseif ( 'photos' === $k ) {
+			$v = array();
+			foreach ( tourbook_photo_ids( get_post_meta( $id, '_tb_photos', true ) ) as $pid ) {
+				$v[] = array(
+					'id'  => $pid,
+					'url' => (string) wp_get_attachment_image_url( $pid, 'large' ),
+				);
+			}
 		}
 		$out[ 'tb_' . $k ] = $v;
 	}
@@ -413,6 +422,15 @@ add_action(
 		$text( 'peaks', __( 'Summits reached (comma separated)', 'tourbook' ) );
 		$document->add_control( 'tb_featured', array( 'label' => __( 'Show in highlights', 'tourbook' ), 'type' => $cm::SWITCHER, 'return_value' => 'yes', 'default' => $def['featured'] ) );
 		$text( 'conditions', __( 'Conditions', 'tourbook' ), 'TEXTAREA' );
+		$document->add_control(
+			'tb_photos',
+			array(
+				'label'       => __( 'Photos', 'tourbook' ),
+				'type'        => $cm::GALLERY,
+				'default'     => array(),
+				'description' => __( 'In page order: the first becomes the featured image if there is none, the last two form the pair, the rest are the big photos. Fills only galleries you left empty. Location data is removed from photos uploaded here.', 'tourbook' ),
+			)
+		);
 		$document->end_controls_section();
 	}
 );
@@ -447,6 +465,9 @@ add_action(
 				$in[ $k ] = 'yes' === $get( $k ) ? 1 : '';
 			}
 		}
+		if ( $has( 'photos' ) ) {
+			$in['photos'] = tourbook_photo_ids( $get( 'photos' ) );
+		}
 		if ( isset( $in['danger'] ) && '' === $in['danger'] ) {
 			$in['danger_sub'] = '';
 		}
@@ -474,6 +495,7 @@ add_action(
 				delete_post_thumbnail( $id );
 			}
 		}
+		tourbook_photos_featured( $id );
 		if ( $has( 'peaks' ) ) {
 			$names = array_values( array_filter( array_map( 'trim', explode( ',', (string) $get( 'peaks' ) ) ) ) );
 			$old   = wp_get_post_terms( $id, 'tour_peak', array( 'fields' => 'names' ) );
