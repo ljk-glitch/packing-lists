@@ -254,3 +254,29 @@ add_action(
 		tourbook_enqueue( true );
 	}
 );
+
+/* "Use tour design" link in the tour list, for tours made before the Elementor design existed. */
+add_filter(
+	'post_row_actions',
+	function ( $actions, $post ) {
+		if ( 'tour' === $post->post_type && tourbook_use_elementor() && ! get_post_meta( $post->ID, '_elementor_data', true ) && current_user_can( 'edit_post', $post->ID ) ) {
+			$url                    = wp_nonce_url( admin_url( 'admin-post.php?action=tourbook_el_apply&post=' . $post->ID ), 'tourbook_el_apply_' . $post->ID );
+			$actions['tb_el_apply'] = '<a href="' . esc_url( $url ) . '">' . esc_html__( 'Use Elementor tour design', 'tourbook' ) . '</a>';
+		}
+		return $actions;
+	},
+	10,
+	2
+);
+add_action(
+	'admin_post_tourbook_el_apply',
+	function () {
+		$id = isset( $_GET['post'] ) ? absint( $_GET['post'] ) : 0;
+		if ( ! $id || ! current_user_can( 'edit_post', $id ) || ! check_admin_referer( 'tourbook_el_apply_' . $id ) ) {
+			wp_die( esc_html__( 'Not allowed.', 'tourbook' ) );
+		}
+		tourbook_apply_elementor_design( $id );
+		wp_safe_redirect( admin_url( 'post.php?post=' . $id . '&action=elementor' ) );
+		exit;
+	}
+);
