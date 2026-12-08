@@ -92,7 +92,14 @@ function tourbook_badges( $t ) {
 	$h = '<span class="tb-tag tb-' . ( tourbook_is_winter( $t['activity'] ) ? 'winter' : 'summer' ) . '">' . esc_html( tourbook_label( $t ) ) . '</span>';
 	if ( $t['turned'] ) {
 		$label = __( 'Turned back', 'tourbook' );
-		if ( ! empty( $t['peaks'] ) ) {
+		$kind  = isset( $t['badge'] ) ? (string) $t['badge'] : '';
+		$own   = isset( $t['badge_text'] ) ? trim( (string) $t['badge_text'] ) : '';
+		$names = tourbook_badge_choices();
+		if ( 'custom' === $kind && '' !== $own ) {
+			$label = $own;
+		} elseif ( 'short' === $kind || 'changed' === $kind ) {
+			$label = $names[ $kind ];
+		} elseif ( ! empty( $t['peaks'] ) ) {
 			$first = reset( $t['peaks'] );
 			/* translators: %s: name of the summit reached before turning back */
 			$label = sprintf( __( 'Turned back after reaching %s', 'tourbook' ), is_object( $first ) ? $first->name : (string) $first );

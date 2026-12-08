@@ -76,10 +76,22 @@ function tourbook_fields() {
 		'danger'     => array( 'label' => __( 'Avalanche danger', 'tourbook' ), 'type' => 'int' ),
 		'danger_sub' => array( 'label' => __( 'Danger sub-level', 'tourbook' ), 'type' => 'text' ),
 		'turned'     => array( 'label' => __( 'Turned back before the summit', 'tourbook' ), 'type' => 'bool' ),
+		'badge'      => array( 'label' => __( 'Badge text', 'tourbook' ), 'type' => 'text' ),
+		'badge_text' => array( 'label' => __( 'Own badge text', 'tourbook' ), 'type' => 'text' ),
 		'goal'       => array( 'label' => __( 'Goal not reached', 'tourbook' ), 'type' => 'text', 'help' => __( 'Only when you turned back: the peak you were aiming for. Summits you did reach go in Peaks.', 'tourbook' ) ),
 		'featured'   => array( 'label' => __( 'Show in highlights', 'tourbook' ), 'type' => 'bool' ),
 		'conditions' => array( 'label' => __( 'Conditions', 'tourbook' ), 'type' => 'textarea', 'help' => __( 'Snow, weather, trail. Public.', 'tourbook' ) ),
 		'gpx'        => array( 'label' => __( 'GPX track', 'tourbook' ), 'type' => 'int' ),
+	);
+}
+
+/** Wordings for the badge of a tour that did not go as planned ('' is the default). */
+function tourbook_badge_choices() {
+	return array(
+		''        => __( 'Turned back', 'tourbook' ),
+		'short'   => __( 'Cut short', 'tourbook' ),
+		'changed' => __( 'Changed plan', 'tourbook' ),
+		'custom'  => __( 'Own text', 'tourbook' ),
 	);
 }
 

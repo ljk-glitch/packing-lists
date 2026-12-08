@@ -25,7 +25,7 @@ function tourbook_details_box( $post ) {
 	}
 	echo '<div class="tb-grid">';
 	foreach ( tourbook_fields() as $k => $f ) {
-		if ( in_array( $k, array( 'gpx', 'turned', 'featured', 'danger_sub' ), true ) ) {
+		if ( in_array( $k, array( 'gpx', 'turned', 'featured', 'danger_sub', 'badge', 'badge_text' ), true ) ) {
 			continue;
 		}
 		$id   = 'tb_' . $k;
@@ -70,6 +70,13 @@ function tourbook_details_box( $post ) {
 	foreach ( array( 'turned', 'featured' ) as $k ) {
 		$f = tourbook_fields()[ $k ];
 		echo '<p><label><input type="checkbox" name="tb[' . esc_attr( $k ) . ']" value="1"' . checked( (bool) $v( $k ), true, false ) . '> ' . esc_html( $f['label'] ) . '</label></p>';
+		if ( 'turned' === $k ) {
+			echo '<p class="tb-f"><label for="tb_badge"><strong>' . esc_html__( 'Badge when turned back', 'tourbook' ) . '</strong></label><br><select id="tb_badge" name="tb[badge]">';
+			foreach ( tourbook_badge_choices() as $bk => $bl ) {
+				echo '<option value="' . esc_attr( $bk ) . '"' . selected( (string) $v( 'badge' ), $bk, false ) . '>' . esc_html( $bl ) . '</option>';
+			}
+			echo '</select> <input type="text" name="tb[badge_text]" value="' . esc_attr( $v( 'badge_text' ) ) . '" placeholder="' . esc_attr__( 'Own text, e.g. "Skipped the summit"', 'tourbook' ) . '"></p>';
+		}
 	}
 
 	$gpx   = (int) $v( 'gpx' );
@@ -147,6 +154,9 @@ function tourbook_save_fields( $post_id, $in, $only_given = false ) {
 				break;
 			default:
 				$val = sanitize_text_field( $raw );
+		}
+		if ( 'badge' === $k && ! array_key_exists( $val, tourbook_badge_choices() ) ) {
+			$val = '';
 		}
 		if ( 'danger' === $k && ( $val < 1 || $val > 5 ) ) {
 			$val = '';

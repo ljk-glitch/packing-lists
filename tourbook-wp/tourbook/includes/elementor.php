@@ -303,6 +303,8 @@ function tourbook_el_defaults() {
 		'time'       => '',
 		'danger'     => '',
 		'turned'     => '',
+		'badge'      => '',
+		'badge_text' => '',
 		'goal'       => '',
 		'peaks'      => '',
 		'featured'   => '',
@@ -405,6 +407,8 @@ add_action(
 		}
 		$document->add_control( 'tb_danger', array( 'label' => __( 'Avalanche danger', 'tourbook' ), 'type' => $cm::SELECT, 'options' => $dang, 'default' => $def['danger'] ) );
 		$document->add_control( 'tb_turned', array( 'label' => __( 'Turned back', 'tourbook' ), 'type' => $cm::SWITCHER, 'return_value' => 'yes', 'default' => $def['turned'] ) );
+		$document->add_control( 'tb_badge', array( 'label' => __( 'Badge text', 'tourbook' ), 'type' => $cm::SELECT, 'options' => tourbook_badge_choices(), 'default' => $def['badge'], 'condition' => array( 'tb_turned' => 'yes' ) ) );
+		$document->add_control( 'tb_badge_text', array( 'label' => __( 'Own badge text', 'tourbook' ), 'type' => $cm::TEXT, 'default' => $def['badge_text'], 'condition' => array( 'tb_turned' => 'yes', 'tb_badge' => 'custom' ) ) );
 		$text( 'goal', __( 'Goal not reached', 'tourbook' ) );
 		$text( 'peaks', __( 'Summits reached (comma separated)', 'tourbook' ) );
 		$document->add_control( 'tb_featured', array( 'label' => __( 'Show in highlights', 'tourbook' ), 'type' => $cm::SWITCHER, 'return_value' => 'yes', 'default' => $def['featured'] ) );
@@ -433,7 +437,7 @@ add_action(
 			return array_key_exists( 'tb_' . $k, $s ) ? $s[ 'tb_' . $k ] : ( isset( $def[ $k ] ) ? $def[ $k ] : '' );
 		};
 		$in = array();
-		foreach ( array( 'date', 'activity', 'subtitle', 'region', 'start', 'distance', 'vert', 'high', 'time', 'danger', 'goal', 'conditions' ) as $k ) {
+		foreach ( array( 'date', 'activity', 'subtitle', 'region', 'start', 'distance', 'vert', 'high', 'time', 'danger', 'badge', 'badge_text', 'goal', 'conditions' ) as $k ) {
 			if ( $has( $k ) ) {
 				$in[ $k ] = (string) $get( $k );
 			}
