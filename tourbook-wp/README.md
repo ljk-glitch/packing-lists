@@ -50,3 +50,8 @@ Empty galleries with class `tb-photos` are filled at render time (Elementor `bef
 Galleries filled by hand are left alone. JPEG/WebP/HEIC uploads made from a tour lose EXIF/XMP (GPS) via Imagick, upright
 and with the ICC profile kept; without Imagick nothing is stripped (untested in cloud: no Imagick there).
 Badge wording per tour: Turned back (default) / Cut short (both add "after reaching <summit>") / Changed plan / own text.
+Mosaic (v1.3.9): photo galleries are justified rows that keep each photo's shape (`--tb-ar` set by JS from the img
+width/height, `--tb-row` 160 px / 105 px on phones). Applies to the Tour photos widget (layout option: mosaic default,
+stack, pairs), auto-filled galleries, and every Elementor Basic Gallery with class `tb-photos` (also hand-filled).
+Tap opens a small lightbox (swipe, arrows, Esc). Captions are restyled small grey Roboto under the photo. The built-in
+design now uses one Tour photos widget instead of two galleries.

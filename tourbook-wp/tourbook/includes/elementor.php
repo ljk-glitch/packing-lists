@@ -115,18 +115,6 @@ function tourbook_elementor_design() {
 	$head = function ( $title ) use ( $type, $ink ) {
 		return tourbook_el_widget( 'heading', array_merge( array( 'title' => $title, 'align' => 'center', 'title_color' => $ink ), $type( 24, 700 ) ) );
 	};
-	$photos = function ( $cols ) {
-		return tourbook_el_widget(
-			'image-gallery',
-			array(
-				'wp_gallery'      => array(),
-				'thumbnail_size'  => 'full',
-				'gallery_columns' => (string) $cols,
-				'gallery_link'    => 'none',
-				'_css_classes'    => 'tb-photos',
-			)
-		);
-	};
 	return array(
 		$sec(
 			array( tourbook_el_widget( 'tourbook-logo' ) ),
@@ -138,10 +126,9 @@ function tourbook_elementor_design() {
 		$sec( array( tourbook_el_widget( 'tourbook-header', array( 'show_image' => 'yes', 'show_title' => '', 'show_kicker' => '', 'show_sub' => '' ) ) ), false ),
 		$sec( array( tourbook_el_widget( 'tourbook-stats' ) ) ),
 		$sec( array( $head( __( 'the day', 'tourbook' ) ), $text( '<p>' . esc_html__( 'write the report here: the way up, the snow or the trail, the views, the way down. (replace this text)', 'tourbook' ) . '</p>', 16, 400, 15 ) ) ),
-		$sec( array( $photos( 1 ) ), false ),
+		$sec( array( tourbook_el_widget( 'tourbook-photos', array( 'layout' => 'mosaic' ) ) ), false ),
 		$sec( array( $head( __( 'route', 'tourbook' ) ), tourbook_el_widget( 'tourbook-route', array( 'show_heading' => '', 'show_map' => 'yes', 'show_profile' => 'yes' ) ) ) ),
 		$sec( array( tourbook_el_widget( 'tourbook-facts' ) ) ),
-		$sec( array( $photos( 2 ) ), false ),
 		$sec( array( tourbook_el_widget( 'tourbook-gpx' ), tourbook_el_widget( 'tourbook-pager' ) ) ),
 	);
 }
@@ -241,7 +228,7 @@ add_action(
 	'elementor/widgets/register',
 	function ( $widgets ) {
 		require_once TOURBOOK_DIR . 'includes/elementor-widgets.php';
-		foreach ( array( 'Logo', 'Header', 'Stats', 'Route', 'Facts', 'Gpx', 'Pager', 'Lists' ) as $c ) {
+		foreach ( array( 'Logo', 'Header', 'Stats', 'Route', 'Facts', 'Photos', 'Gpx', 'Pager', 'Lists' ) as $c ) {
 			$class = 'Tourbook_Widget_' . $c;
 			$widgets->register( new $class() );
 		}
@@ -428,7 +415,7 @@ add_action(
 				'label'       => __( 'Photos', 'tourbook' ),
 				'type'        => $cm::GALLERY,
 				'default'     => array(),
-				'description' => __( 'In page order: the first becomes the featured image if there is none, the last two form the pair, the rest are the big photos. Fills only galleries you left empty. Location data is removed from photos uploaded here.', 'tourbook' ),
+				'description' => __( 'In this order. The first becomes the featured image if there is none; the rest show in the Tour photos widget (mosaic by default) or in an empty photo gallery. Location data is removed from photos uploaded here.', 'tourbook' ),
 			)
 		);
 		$document->end_controls_section();

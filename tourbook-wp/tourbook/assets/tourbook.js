@@ -77,9 +77,67 @@
 	});
 
 	maps(root);
+	mosaics(root);
 	}
 
 	/* Route map (Leaflet, swisstopo map in Switzerland, OpenTopoMap elsewhere) */
+	/* Mosaic: each photo gets a share of its row that matches its shape. */
+	function mosaics(root) {
+		$$('.tb-mosaic, .elementor-widget.tb-photos', root).filter(once).forEach(function (box) {
+			$$('.tb-gi, .gallery-item', box).forEach(function (it) {
+				var img = it.querySelector('img');
+				var w = img && +img.getAttribute('width'), h = img && +img.getAttribute('height');
+				if (w && h) { it.style.setProperty('--tb-ar', (w / h).toFixed(3)); }
+			});
+		});
+	}
+
+	/* Tap a photo in a tour gallery to see it big; swipe or arrows for the next one. */
+	function big(img) {
+		var a = img.closest('a');
+		if (a && /\.(jpe?g|png|webp|gif|avif|heic)(\?|$)/i.test(a.href)) { return a.href; }
+		var best = img.currentSrc || img.src, bw = 0;
+		(img.getAttribute('srcset') || '').split(',').forEach(function (c) {
+			var p = c.trim().split(/\s+/), w = parseInt(p[1], 10) || 0;
+			if (w > bw) { bw = w; best = p[0]; }
+		});
+		return best;
+	}
+	function lightbox(list, i) {
+		var box = document.createElement('div');
+		box.className = 'tb-lb-box';
+		box.setAttribute('role', 'dialog');
+		box.innerHTML = '<img alt=""><button class="tb-x" aria-label="Close">×</button><button class="tb-prev" aria-label="Previous">‹</button><button class="tb-next" aria-label="Next">›</button>';
+		var pic = box.querySelector('img');
+		function show(n) { i = (n + list.length) % list.length; pic.src = big(list[i]); pic.alt = list[i].alt || ''; }
+		function close() { box.remove(); document.removeEventListener('keydown', key); document.documentElement.style.overflow = ''; }
+		function key(e) { if (e.key === 'Escape') { close(); } else if (e.key === 'ArrowRight') { show(i + 1); } else if (e.key === 'ArrowLeft') { show(i - 1); } }
+		box.addEventListener('click', function (e) {
+			if (e.target.classList.contains('tb-prev')) { show(i - 1); } else if (e.target.classList.contains('tb-next') || (e.target === pic && list.length > 1)) { show(i + 1); } else { close(); }
+		});
+		var x0 = null;
+		box.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; }, { passive: true });
+		box.addEventListener('touchend', function (e) {
+			if (x0 === null) { return; }
+			var dx = e.changedTouches[0].clientX - x0; x0 = null;
+			if (Math.abs(dx) > 40) { e.preventDefault(); show(dx < 0 ? i + 1 : i - 1); }
+		});
+		document.addEventListener('keydown', key);
+		document.documentElement.style.overflow = 'hidden';
+		document.body.appendChild(box);
+		show(i);
+	}
+	document.addEventListener('click', function (e) {
+		var img = e.target.closest && e.target.closest('.tb-gal img, .tb-mosaic img, .tb-photos img');
+		if (!img) { return; }
+		var link = img.closest('a');
+		if (link && link.dataset.elementorOpenLightbox && link.dataset.elementorOpenLightbox !== 'no' && !img.closest('.tb-gal, .tb-mosaic')) { return; }
+		e.preventDefault();
+		var gal = img.closest('.tb-gal, .tb-mosaic, .tb-photos');
+		var list = $$('img', gal);
+		lightbox(list, Math.max(0, list.indexOf(img)));
+	});
+
 	function maps(root) {
 		if (!window.L) { window.addEventListener('load', function () { if (window.L) { maps(root); } }); return; }
 		$$('.tb-map', root).filter(once).forEach(function (el) {
@@ -108,7 +166,7 @@
 		if (!window.elementorFrontend || !elementorFrontend.hooks) { return; }
 		elementorFrontend.hooks.addAction('frontend/element_ready/global', function ($scope) {
 			var el = $scope && $scope[0];
-			if (el && el.querySelector('.tb-map, .tb-profile, .tb-tours, .tb-peaks')) { init(el); }
+			if (el && (el.classList.contains('tb-photos') || el.querySelector('.tb-map, .tb-profile, .tb-tours, .tb-peaks, .tb-mosaic'))) { init(el); }
 		});
 	});
 })();

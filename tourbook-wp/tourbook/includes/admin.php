@@ -88,7 +88,7 @@ function tourbook_details_box( $post ) {
 	}
 	echo '</span><button type="button" class="button" id="tb_photos_pick">' . esc_html__( 'Add, upload or reorder photos', 'tourbook' ) . '</button> ';
 	echo '<button type="button" class="button-link" id="tb_photos_clear"' . ( $pids ? '' : ' hidden' ) . '>' . esc_html__( 'Remove all', 'tourbook' ) . '</button>';
-	echo '<br><span class="description">' . esc_html__( 'Fill the empty photo galleries of the tour page in this order: the first photo becomes the featured image if there is none, the last two form the pair at the end, the rest are the big photos. A gallery you filled by hand stays as it is. Location data is removed from photos uploaded here.', 'tourbook' ) . '</span></div>';
+	echo '<br><span class="description">' . esc_html__( 'Shown in this order as a mosaic on the tour page (tap to enlarge). The first photo becomes the featured image if there is none. A gallery you filled by hand stays as it is. Location data is removed from photos uploaded here.', 'tourbook' ) . '</span></div>';
 
 	$gpx   = (int) $v( 'gpx' );
 	$name  = $gpx ? basename( (string) get_attached_file( $gpx ) ) : '';

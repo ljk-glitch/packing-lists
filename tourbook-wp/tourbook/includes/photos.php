@@ -31,21 +31,48 @@ function tourbook_photos_featured( $post_id ) {
 	}
 }
 
-/**
- * Photos for the galleries: the featured image is left out (it is the big photo on top),
- * the last two make the pair when there are at least three, the rest are the big stacked photos.
- *
- * @return array{stack:int[],pair:int[]}
- */
-function tourbook_photo_split( $post_id ) {
-	$ids   = tourbook_photo_ids( get_post_meta( $post_id, '_tb_photos', true ) );
-	$thumb = (int) get_post_thumbnail_id( $post_id );
-	$ids   = array_values( array_diff( $ids, array( $thumb ) ) );
-	$pair  = count( $ids ) >= 3 ? array_slice( $ids, -2 ) : array();
+/** Photo layouts for the Tour photos widget. */
+function tourbook_photo_layouts() {
 	return array(
-		'stack' => array_slice( $ids, 0, count( $ids ) - count( $pair ) ),
-		'pair'  => $pair,
+		'mosaic' => __( 'Mosaic (portrait and landscape mixed)', 'tourbook' ),
+		'stack'  => __( 'Big photos, one under the other', 'tourbook' ),
+		'pairs'  => __( 'Two side by side', 'tourbook' ),
 	);
+}
+
+/** Tour photos without the featured image (that one is the big photo on top). */
+function tourbook_gallery_ids( $post_id ) {
+	$ids = tourbook_photo_ids( get_post_meta( $post_id, '_tb_photos', true ) );
+	return array_values( array_diff( $ids, array( (int) get_post_thumbnail_id( $post_id ) ) ) );
+}
+
+/** Gallery markup; a tap opens the photo big (assets/tourbook.js). */
+function tourbook_gallery_html( $ids, $layout = 'mosaic' ) {
+	if ( ! $ids ) {
+		return '';
+	}
+	$layout = array_key_exists( $layout, tourbook_photo_layouts() ) ? $layout : 'mosaic';
+	$h      = '<div class="tb-gal tb-' . esc_attr( $layout ) . '">';
+	foreach ( $ids as $id ) {
+		$full = wp_get_attachment_image_url( $id, 'full' );
+		$img  = wp_get_attachment_image( $id, 'large', false, array( 'sizes' => 'mosaic' === $layout || 'pairs' === $layout ? '(max-width: 640px) 50vw, 320px' : '(max-width: 640px) 100vw, 640px' ) );
+		$cap  = wp_get_attachment_caption( $id );
+		$h   .= '<figure class="tb-gi"><a href="' . esc_url( $full ) . '" class="tb-zoom">' . $img . '</a>' . ( $cap ? '<figcaption>' . esc_html( $cap ) . '</figcaption>' : '' ) . '</figure>';
+	}
+	return $h . '</div>';
+}
+
+/**
+ * Empty photo galleries of the design are filled once per page: the first one gets all
+ * photos as a mosaic, later ones stay empty.
+ */
+function tourbook_claim_photos( $post_id ) {
+	static $done = array();
+	if ( isset( $done[ $post_id ] ) ) {
+		return array();
+	}
+	$done[ $post_id ] = true;
+	return tourbook_gallery_ids( $post_id );
 }
 
 /** Block design: an empty "tb-photos" gallery shows the tour photos. */
@@ -59,17 +86,8 @@ add_filter(
 		if ( empty( $attrs['className'] ) || false === strpos( $attrs['className'], 'tb-photos' ) || ! empty( $attrs['ids'] ) ) {
 			return $html;
 		}
-		$cols  = isset( $attrs['columns'] ) ? (int) $attrs['columns'] : 3;
-		$split = tourbook_photo_split( get_the_ID() );
-		$ids   = 1 === $cols ? $split['stack'] : $split['pair'];
-		if ( ! $ids ) {
-			return $html;
-		}
-		$out = '<figure class="wp-block-gallery has-nested-images columns-' . $cols . ' is-cropped tb-photos">';
-		foreach ( $ids as $id ) {
-			$out .= '<figure class="wp-block-image size-large">' . wp_get_attachment_image( $id, 'large' ) . '</figure>';
-		}
-		return $out . '</figure>';
+		$ids = tourbook_claim_photos( get_the_ID() );
+		return $ids ? tourbook_gallery_html( $ids, 'mosaic' ) : '';
 	},
 	10,
 	2
@@ -90,11 +108,11 @@ add_action(
 		if ( 'tour' !== get_post_type( $post_id ) ) {
 			return;
 		}
-		$split = tourbook_photo_split( $post_id );
-		$ids   = '1' === (string) ( isset( $s['gallery_columns'] ) ? $s['gallery_columns'] : '' ) ? $split['stack'] : $split['pair'];
+		$ids = tourbook_claim_photos( $post_id );
 		if ( ! $ids ) {
 			return;
 		}
+		$widget->set_settings( 'gallery_link', 'none' );
 		$items = array();
 		foreach ( $ids as $id ) {
 			$items[] = array(
