@@ -269,7 +269,15 @@ class Tourbook_Widget_Photos extends Tourbook_Widget {
 				'default' => 'mosaic',
 			)
 		);
-		$this->add_control( 'note', array( 'type' => Controls_Manager::RAW_HTML, 'raw' => esc_html__( 'Shows the photos from page settings → Tour details → Photos, in that order, without the featured image (that one is the big photo on top). Tap a photo to see it big.', 'tourbook' ) ) );
+		$this->add_control(
+			'gallery',
+			array(
+				'label'   => __( 'Photos', 'tourbook' ),
+				'type'    => Controls_Manager::GALLERY,
+				'default' => array(),
+			)
+		);
+		$this->add_control( 'note', array( 'type' => Controls_Manager::RAW_HTML, 'raw' => esc_html__( 'Add, remove and drag photos here like in a normal gallery. Left empty, it shows the photos from page settings → Tour details → Photos (without the featured image). Tap a photo to see it big.', 'tourbook' ) ) );
 		$this->end_controls_section();
 	}
 	protected function render() {
@@ -278,11 +286,12 @@ class Tourbook_Widget_Photos extends Tourbook_Widget {
 			return;
 		}
 		$s    = $this->get_settings_for_display();
-		$html = tourbook_gallery_html( tourbook_gallery_ids( $t['id'] ), isset( $s['layout'] ) ? $s['layout'] : 'mosaic' );
+		$own  = ! empty( $s['gallery'] ) ? tourbook_photo_ids( $s['gallery'] ) : array();
+		$html = tourbook_gallery_html( $own ? $own : tourbook_gallery_ids( $t['id'] ), isset( $s['layout'] ) ? $s['layout'] : 'mosaic' );
 		if ( $html ) {
 			echo $html; // phpcs:ignore WordPress.Security.EscapeOutput
 		} elseif ( \Elementor\Plugin::$instance->editor->is_edit_mode() ) {
-			echo '<p class="tb-empty">' . esc_html__( 'No photos yet: add them under page settings → Tour details → Photos.', 'tourbook' ) . '</p>';
+			echo '<p class="tb-empty">' . esc_html__( 'No photos yet: add them in this widget, or under page settings → Tour details → Photos.', 'tourbook' ) . '</p>';
 		}
 	}
 }

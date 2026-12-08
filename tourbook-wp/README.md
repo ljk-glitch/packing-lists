@@ -56,3 +56,4 @@ stack, pairs), auto-filled galleries, and every Elementor Basic Gallery with cla
 Tap opens a small lightbox (swipe, arrows, Esc). Captions are restyled small grey Roboto under the photo. The built-in
 design now uses one Tour photos widget instead of two galleries.
 v1.3.10: every Elementor Basic Gallery on a tour page (body.single-tour) is a mosaic, also in the editor preview after a widget re-render.
+v1.3.11: Tour photos widget has its own gallery picker (add/remove/drag); empty falls back to Tour details → Photos. Its first photo becomes the featured image when there is none.

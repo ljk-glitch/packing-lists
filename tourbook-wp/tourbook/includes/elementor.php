@@ -550,6 +550,9 @@ add_action(
 				if ( isset( $e['widgetType'] ) && 'tourbook-header' === $e['widgetType'] && ! empty( $e['settings']['image']['id'] ) ) {
 					return absint( $e['settings']['image']['id'] );
 				}
+				if ( isset( $e['widgetType'] ) && 'tourbook-photos' === $e['widgetType'] && ! empty( $e['settings']['gallery'][0]['id'] ) ) {
+					return absint( $e['settings']['gallery'][0]['id'] );
+				}
 				if ( ! empty( $e['elements'] ) ) {
 					$r = $find( $e['elements'] );
 					if ( $r ) {
