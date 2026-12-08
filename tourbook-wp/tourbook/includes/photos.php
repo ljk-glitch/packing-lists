@@ -47,7 +47,7 @@ function tourbook_gallery_ids( $post_id ) {
 }
 
 /** Gallery markup; a tap opens the photo big (assets/tourbook.js). */
-function tourbook_gallery_html( $ids, $layout = 'mosaic' ) {
+function tourbook_gallery_html( $ids, $layout = 'mosaic', $captions = true ) {
 	if ( ! $ids ) {
 		return '';
 	}
@@ -56,7 +56,7 @@ function tourbook_gallery_html( $ids, $layout = 'mosaic' ) {
 	foreach ( $ids as $id ) {
 		$full = wp_get_attachment_image_url( $id, 'full' );
 		$img  = wp_get_attachment_image( $id, 'large', false, array( 'sizes' => 'mosaic' === $layout || 'pairs' === $layout ? '(max-width: 640px) 50vw, 320px' : '(max-width: 640px) 100vw, 640px' ) );
-		$cap  = wp_get_attachment_caption( $id );
+		$cap  = $captions ? wp_get_attachment_caption( $id ) : '';
 		$h   .= '<figure class="tb-gi"><a href="' . esc_url( $full ) . '" class="tb-zoom">' . $img . '</a>' . ( $cap ? '<figcaption>' . esc_html( $cap ) . '</figcaption>' : '' ) . '</figure>';
 	}
 	return $h . '</div>';

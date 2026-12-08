@@ -269,6 +269,7 @@ class Tourbook_Widget_Photos extends Tourbook_Widget {
 				'default' => 'mosaic',
 			)
 		);
+		$this->switch_control( 'captions', __( 'Show captions', 'tourbook' ) );
 		$this->add_control(
 			'gallery',
 			array(
@@ -287,7 +288,7 @@ class Tourbook_Widget_Photos extends Tourbook_Widget {
 		}
 		$s    = $this->get_settings_for_display();
 		$own  = ! empty( $s['gallery'] ) ? tourbook_photo_ids( $s['gallery'] ) : array();
-		$html = tourbook_gallery_html( $own ? $own : tourbook_gallery_ids( $t['id'] ), isset( $s['layout'] ) ? $s['layout'] : 'mosaic' );
+		$html = tourbook_gallery_html( $own ? $own : tourbook_gallery_ids( $t['id'] ), isset( $s['layout'] ) ? $s['layout'] : 'mosaic', ! isset( $s['captions'] ) || 'yes' === $s['captions'] );
 		if ( $html ) {
 			echo $html; // phpcs:ignore WordPress.Security.EscapeOutput
 		} elseif ( \Elementor\Plugin::$instance->editor->is_edit_mode() ) {
