@@ -427,7 +427,7 @@ function viewDetail(id){
     ["Wind",L(WIND,t.wind)],["Visibility",L(VIS,t.vis)],["Temperature",L(TEMP,t.temp)],["New snow",L(NEWSNOW,t.newsnow)],
     ["Signs",M(SIGNS,t.signs)],
     ["Aspects",arr(t.aspects).join(" ")],["Distance",num(t.dist)?fmtKm(num(t.dist))+" km":""],["Gain",num(t.gain)?fmtM(num(t.gain))+" m":""],["Summits",summitLine(t)],["Not reached",t.peakNear?`${t.peakNear.n}${t.peakNear.e?" ("+t.peakNear.e+" m)":""}, ${t.peakNear.d} m from track`:""],["Highest",t.maxElev?t.maxElev+" m":""],["Duration",t.dur||""],["Start",t.startCity?String(t.startCity).replace(/, CH$/,""):""],["Steepest",L(STEEP,t.steep)],["Traps",M(TRAPS,t.traps)],
-    ["Plan",L(PLAN,t.plan)],["Felt",L(GUT,t.gut)],["Voiced",L(VOICED,t.voiced)],["Turned because",M(TURN,t.turnReasons)],["Reasons",M(REASONS,t.reasons)],["Pulled by",M(HUMAN,t.human)],
+    ["Plan",L(PLAN,t.plan)+((t.plan==="turned"||t.plan==="safer")&&arr(t.peaks).length?` (after reaching ${arr(t.peaks).map(p=>p.n).join(", ")})`:"")],["Felt",L(GUT,t.gut)],["Voiced",L(VOICED,t.voiced)],["Turned because",M(TURN,t.turnReasons)],["Reasons",M(REASONS,t.reasons)],["Pulled by",M(HUMAN,t.human)],
     ["Outcome",L(OUTCOME,t.outcome)],["Same again?",L(HINDSIGHT,t.hindsight)]
   ].filter(r=>r[1]);
   const core=inCore(t);
@@ -819,6 +819,7 @@ async function checkNolio(force){
   try{ nCache={at:Date.now(),list:await nolioCandidates()}; ls.set(NCACHE,nCache); if(view.name==="tours") render(); }
   catch(e){ if(force) toast(e.status===401?"Nolio key not accepted":"Could not reach Nolio"); }
   finally{ nBusy=false; }
+  backfillSummits();
 }
 const nSkip=()=>arr(ls.get(NSKIP,{skip:[]}).skip);
 function nolioPending(){
@@ -983,6 +984,25 @@ async function detectSummits(target){ // target: "form" (working copy) or a save
   else {T.updated=Date.now();save();render()}
   toast(r.peaks.length?`${r.peaks.length} summit${r.peaks.length>1?"s":""} found`:"No summit on this track");
 }
+// Summits for saved tours that have a track but were never checked (e.g. saved before summit detection).
+// Turning back says nothing about summits: a tour can reach a peak and turn around later, so every tour is checked.
+let sBusy=false;
+async function backfillSummits(){
+  if(sBusy||!navigator.onLine) return;
+  const todo=tours.filter(t=>t.trk&&!t.peaksChecked).map(t=>t.id); if(!todo.length) return;
+  sBusy=true; let changed=0;
+  try{
+    for(const id of todo){
+      let r; try{r=await findSummits(tours.find(x=>x.id===id).trk)}catch(e){break} // peak database unreachable: try next time
+      const T=tours.find(x=>x.id===id); if(!T||T.peaksChecked) continue;
+      const got=new Set(r.peaks.map(p=>p.n.toLowerCase()));
+      T.peaks=[...r.peaks,...arr(T.peaks).filter(p=>!got.has(String(p.n).toLowerCase()))]; // keep summits typed in by hand
+      T.peakNear=r.near; T.peaksChecked=1; T.updated=Date.now(); changed++;
+      if(view.name==="form"&&F&&F.id===id&&!F.peaksChecked){F.peaks=[...T.peaks];F.peakNear=T.peakNear;F.peaksChecked=1;persistDraft()} // open in the editor: keep them on save
+    }
+  } finally { sBusy=false; }
+  if(changed){ save(); if(view.name!=="form") render(); toast(`Summits added to ${changed} tour${changed>1?"s":""}`); }
+}
 function dropPeak(i){F.peaks=arr(F.peaks).filter((_,j)=>j!==i);persistDraft();view.keep=true;render();view.keep=false}
 function addPeak(){const inp=$("#peakIn"),n=String(inp&&inp.value||"").trim();if(!n)return;const e=parseInt(($("#peakEle")||{}).value)||null;
   F.peaks=[...arr(F.peaks),{n,e}];persistDraft();view.keep=true;render();view.keep=false}
@@ -998,6 +1018,8 @@ function peaksField(){
 
 render();
 checkNolio();
+backfillSummits();
+window.addEventListener("online",()=>backfillSummits());
 if("serviceWorker" in navigator && location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
 </body>
