@@ -86,6 +86,15 @@ class Tourbook_Widget_Header extends Tourbook_Widget {
 	protected function register_controls() {
 		$this->start_controls_section( 'content', array( 'label' => __( 'Tour header', 'tourbook' ) ) );
 		$this->switch_control( 'show_image', __( 'Big featured image', 'tourbook' ) );
+		$this->add_control(
+			'image',
+			array(
+				'label'       => __( 'Image', 'tourbook' ),
+				'type'        => Controls_Manager::MEDIA,
+				'description' => __( 'Leave empty to use the tour\'s featured image. Pick a photo here to use it on this page and as the featured image (cards, sharing).', 'tourbook' ),
+				'condition'   => array( 'show_image' => 'yes' ),
+			)
+		);
 		$this->switch_control( 'show_title', __( 'Title', 'tourbook' ) );
 		$this->switch_control( 'show_kicker', __( 'Activity and date', 'tourbook' ) );
 		$this->switch_control( 'show_sub', __( 'Subtitle', 'tourbook' ) );
@@ -98,8 +107,13 @@ class Tourbook_Widget_Header extends Tourbook_Widget {
 		}
 		$s = $this->get_settings_for_display();
 		echo '<header class="tb-el-header">';
-		if ( 'yes' === $s['show_image'] && has_post_thumbnail( $t['id'] ) ) {
+		$pick = isset( $s['image']['id'] ) ? absint( $s['image']['id'] ) : 0;
+		if ( 'yes' === $s['show_image'] && $pick && wp_attachment_is_image( $pick ) ) {
+			echo '<div class="tb-hero">' . wp_get_attachment_image( $pick, 'full', false, array( 'sizes' => '100vw' ) ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput
+		} elseif ( 'yes' === $s['show_image'] && has_post_thumbnail( $t['id'] ) ) {
 			echo '<div class="tb-hero">' . get_the_post_thumbnail( $t['id'], 'full', array( 'sizes' => '100vw' ) ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput
+		} elseif ( 'yes' === $s['show_image'] && \Elementor\Plugin::$instance->editor->is_edit_mode() ) {
+			echo '<p class="tb-empty">' . esc_html__( 'No photo yet: pick one in this widget, or set the featured image under page settings → Tour details.', 'tourbook' ) . '</p>';
 		}
 		echo '<div class="tb-el-head">';
 		if ( 'yes' === $s['show_kicker'] ) {

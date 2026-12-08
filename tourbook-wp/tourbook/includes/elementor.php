@@ -306,6 +306,18 @@ add_action(
 			)
 		);
 		$document->add_control( 'tb_note', array( 'type' => $cm::RAW_HTML, 'raw' => esc_html__( 'Shown on the tour page. Click Update, then reload the preview to see changes.', 'tourbook' ) ) );
+		$thumb = (int) get_post_thumbnail_id( $id );
+		$document->add_control(
+			'tb_image',
+			array(
+				'label'   => __( 'Featured image (big photo, cards)', 'tourbook' ),
+				'type'    => $cm::MEDIA,
+				'default' => array(
+					'id'  => $thumb,
+					'url' => $thumb ? (string) wp_get_attachment_image_url( $thumb, 'large' ) : '',
+				),
+			)
+		);
 		$text = function ( $k, $label, $type = 'TEXT' ) use ( $document, $cm, $val ) {
 			$document->add_control( 'tb_' . $k, array( 'label' => $label, 'type' => constant( $cm . '::' . $type ), 'default' => $val( $k ) ) );
 		};
@@ -365,6 +377,14 @@ add_action(
 			tourbook_save_fields( $id, $in, true );
 			update_post_meta( $id, '_tb_edited', 1 );
 		}
+		if ( array_key_exists( 'tb_image', $s ) && is_array( $s['tb_image'] ) ) {
+			$img = isset( $s['tb_image']['id'] ) ? absint( $s['tb_image']['id'] ) : 0;
+			if ( $img && wp_attachment_is_image( $img ) ) {
+				set_post_thumbnail( $id, $img );
+			} elseif ( empty( $s['tb_image']['url'] ) ) {
+				delete_post_thumbnail( $id );
+			}
+		}
 		if ( array_key_exists( 'tb_peaks', $s ) ) {
 			$names = array_filter( array_map( 'trim', explode( ',', (string) $s['tb_peaks'] ) ) );
 			wp_set_object_terms( $id, array_map( 'sanitize_text_field', $names ), 'tour_peak' );
@@ -383,4 +403,38 @@ add_action(
 	},
 	10,
 	2
+);
+
+/* A photo picked in the Tour header widget also becomes the featured image, when the tour has none. */
+add_action(
+	'elementor/document/after_save',
+	function ( $document ) {
+		if ( ! method_exists( $document, 'get_main_id' ) ) {
+			return;
+		}
+		$id = (int) $document->get_main_id();
+		if ( 'tour' !== get_post_type( $id ) || has_post_thumbnail( $id ) ) {
+			return;
+		}
+		$data = json_decode( (string) get_post_meta( $id, '_elementor_data', true ), true );
+		$find = function ( $els ) use ( &$find ) {
+			foreach ( (array) $els as $e ) {
+				if ( isset( $e['widgetType'] ) && 'tourbook-header' === $e['widgetType'] && ! empty( $e['settings']['image']['id'] ) ) {
+					return absint( $e['settings']['image']['id'] );
+				}
+				if ( ! empty( $e['elements'] ) ) {
+					$r = $find( $e['elements'] );
+					if ( $r ) {
+						return $r;
+					}
+				}
+			}
+			return 0;
+		};
+		$img = $find( $data );
+		if ( $img && wp_attachment_is_image( $img ) ) {
+			set_post_thumbnail( $id, $img );
+		}
+	},
+	20
 );
