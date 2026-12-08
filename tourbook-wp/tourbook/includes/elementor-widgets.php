@@ -269,6 +269,24 @@ class Tourbook_Widget_Photos extends Tourbook_Widget {
 				'default' => 'mosaic',
 			)
 		);
+		$this->add_responsive_control(
+			'columns',
+			array(
+				'label'          => __( 'Columns (mosaic)', 'tourbook' ),
+				'type'           => Controls_Manager::SELECT,
+				'options'        => array(
+					'1' => '1',
+					'2' => '2',
+					'3' => '3',
+					'4' => '4',
+				),
+				'default'        => '2',
+				'tablet_default' => '2',
+				'mobile_default' => '1',
+				'selectors'      => array( '{{WRAPPER}} .tb-mosaic' => 'column-count: {{VALUE}};' ),
+				'condition'      => array( 'layout' => 'mosaic' ),
+			)
+		);
 		$this->add_control(
 			'captions',
 			array(

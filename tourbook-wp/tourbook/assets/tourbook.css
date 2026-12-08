@@ -220,3 +220,13 @@ select.tb-pill { padding-right: 34px; appearance: none; -webkit-appearance: none
 @media (hover: none) { .tb-gal.tb-cap-hover figcaption, .single-tour .tb-cap-hover .gallery-caption { display: none !important; } }
 .tb-lb-box figcaption { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 16px 18px; color: #fff; font: 400 14px/1.4 Roboto, system-ui, sans-serif; text-align: center; background: linear-gradient(transparent, rgba(0, 0, 0, .6)); }
 .tb-lb-box figcaption:empty { display: none; }
+
+/* Basic Gallery: its own Columns setting sets the mosaic columns (phones: 1, or 2 from 3 columns up). */
+.single-tour .elementor-widget-image-gallery .gallery.gallery-columns-1 { column-count: 1; }
+.single-tour .elementor-widget-image-gallery .gallery.gallery-columns-2 { column-count: 2; }
+.single-tour .elementor-widget-image-gallery .gallery.gallery-columns-3 { column-count: 3; }
+.single-tour .elementor-widget-image-gallery .gallery[class*="gallery-columns-"]:not(.gallery-columns-1):not(.gallery-columns-2):not(.gallery-columns-3) { column-count: 4; }
+@media (max-width: 600px) {
+	.single-tour .elementor-widget-image-gallery .gallery[class*="gallery-columns-"] { column-count: 2; }
+	.single-tour .elementor-widget-image-gallery .gallery.gallery-columns-1, .single-tour .elementor-widget-image-gallery .gallery.gallery-columns-2 { column-count: 1; }
+}
