@@ -20,7 +20,7 @@ function tourbook_details_box( $post ) {
 	echo '<p class="description">' . esc_html__( 'Everything in this box is shown on the public tour page. Partners, group, decisions and safety notes are never imported from the debrief app; keep them out of the report too.', 'tourbook' ) . '</p>';
 	echo '<div class="tb-grid">';
 	foreach ( tourbook_fields() as $k => $f ) {
-		if ( in_array( $k, array( 'gpx', 'turned', 'featured' ), true ) ) {
+		if ( in_array( $k, array( 'gpx', 'turned', 'featured', 'danger_sub' ), true ) ) {
 			continue;
 		}
 		$id   = 'tb_' . $k;
@@ -36,9 +36,14 @@ function tourbook_details_box( $post ) {
 				echo '</select>';
 				break;
 			case 'danger':
+				$cur = (int) $val ? (int) $val . (string) $v( 'danger_sub' ) : '';
 				echo '<select id="' . esc_attr( $id ) . '" name="tb[danger]"><option value="">' . esc_html__( 'Not set', 'tourbook' ) . '</option>';
 				foreach ( tourbook_danger_levels() as $lvl => $d ) {
-					echo '<option value="' . esc_attr( $lvl ) . '"' . selected( (int) $val, $lvl, false ) . '>' . esc_html( $lvl . ' – ' . $d[0] ) . '</option>';
+					foreach ( array( '-', '', '+' ) as $sub ) {
+						$key = $lvl . $sub;
+						$sel = $cur === $key || ( '' === $sub && $cur === $lvl . '=' );
+						echo '<option value="' . esc_attr( $key ) . '"' . selected( $sel, true, false ) . '>' . esc_html( tourbook_danger_text( $lvl, $sub ) . ' – ' . $d[0] ) . '</option>';
+					}
 				}
 				echo '</select>';
 				break;
@@ -101,6 +106,15 @@ add_action(
 
 /** Sanitize and store tour fields from an array (also used by the importer). */
 function tourbook_save_fields( $post_id, $in, $only_given = false ) {
+	if ( isset( $in['danger'] ) && preg_match( '/^([1-5])\s*([+=−-]?)$/u', trim( (string) $in['danger'] ), $m ) ) {
+		$in['danger'] = (int) $m[1];
+		if ( ! array_key_exists( 'danger_sub', $in ) || '' !== $m[2] ) {
+			$in['danger_sub'] = '−' === $m[2] ? '-' : $m[2];
+		}
+	}
+	if ( isset( $in['danger_sub'] ) && ! in_array( $in['danger_sub'], array( '', '-', '=', '+' ), true ) ) {
+		$in['danger_sub'] = '';
+	}
 	foreach ( tourbook_fields() as $k => $f ) {
 		if ( $only_given && ! array_key_exists( $k, $in ) ) {
 			continue;

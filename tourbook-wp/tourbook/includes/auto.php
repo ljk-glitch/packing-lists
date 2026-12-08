@@ -148,7 +148,7 @@ function tourbook_run_auto_import() {
 /** Fill fields that are still empty in a draft (e.g. the track was added in the app later). */
 function tourbook_fill_draft( $pid, $t ) {
 	$changed = false;
-	foreach ( array( 'region', 'start', 'distance', 'vert', 'high', 'time', 'danger', 'conditions', 'goal' ) as $k ) {
+	foreach ( array( 'region', 'start', 'distance', 'vert', 'high', 'time', 'danger', 'danger_sub', 'conditions', 'goal' ) as $k ) {
 		if ( '' !== (string) $t[ $k ] && '' === (string) get_post_meta( $pid, '_tb_' . $k, true ) ) {
 			tourbook_save_fields( $pid, array( $k => $t[ $k ] ), true );
 			$changed = true;

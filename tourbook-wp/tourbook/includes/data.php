@@ -49,6 +49,15 @@ function tourbook_danger_levels() {
 	);
 }
 
+/** SLF sub-level as shown: "2+", "2−" ("=" and none show just the number). */
+function tourbook_danger_text( $level, $sub = '' ) {
+	$level = (int) $level;
+	if ( ! $level ) {
+		return '';
+	}
+	return $level . ( '+' === $sub ? '+' : ( '-' === $sub ? '−' : '' ) );
+}
+
 /**
  * Public tour fields stored as post meta (key without the "_tb_" prefix).
  * type: text | date | number | int | bool | textarea | select
@@ -65,6 +74,7 @@ function tourbook_fields() {
 		'high'       => array( 'label' => __( 'Summit / high point (m)', 'tourbook' ), 'type' => 'int' ),
 		'time'       => array( 'label' => __( 'Time', 'tourbook' ), 'type' => 'text', 'help' => __( 'e.g. "3:40" or "2 days".', 'tourbook' ) ),
 		'danger'     => array( 'label' => __( 'Avalanche danger', 'tourbook' ), 'type' => 'int' ),
+		'danger_sub' => array( 'label' => __( 'Danger sub-level', 'tourbook' ), 'type' => 'text' ),
 		'turned'     => array( 'label' => __( 'Turned back before the summit', 'tourbook' ), 'type' => 'bool' ),
 		'goal'       => array( 'label' => __( 'Goal not reached', 'tourbook' ), 'type' => 'text', 'help' => __( 'Only when you turned back: the peak you were aiming for. Summits you did reach go in Peaks.', 'tourbook' ) ),
 		'featured'   => array( 'label' => __( 'Show in highlights', 'tourbook' ), 'type' => 'bool' ),

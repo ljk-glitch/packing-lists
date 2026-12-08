@@ -177,7 +177,7 @@ function tourbook_part_facts( $t ) {
 	}
 	$levels = tourbook_danger_levels();
 	if ( $t['danger'] && isset( $levels[ $t['danger'] ] ) ) {
-		$rows[] = array( __( 'Avalanche danger', 'tourbook' ), tourbook_danger_chip( $t['danger'] ) );
+		$rows[] = array( __( 'Avalanche danger', 'tourbook' ), tourbook_danger_chip( $t['danger'], $t['danger_sub'] ) );
 	}
 	$rows[] = array( __( 'Activity', 'tourbook' ), esc_html( tourbook_label( $t ) ) );
 
@@ -196,12 +196,12 @@ function tourbook_part_facts( $t ) {
 	return $h . '</div>';
 }
 
-function tourbook_danger_chip( $level ) {
+function tourbook_danger_chip( $level, $sub = '' ) {
 	$l = tourbook_danger_levels();
 	if ( ! isset( $l[ $level ] ) ) {
 		return '';
 	}
-	return '<span class="tb-danger"><i style="background:' . esc_attr( $l[ $level ][1] ) . '"></i>' . esc_html( $level . ' ' . $l[ $level ][0] ) . '</span>';
+	return '<span class="tb-danger"><i style="background:' . esc_attr( $l[ $level ][1] ) . '"></i>' . esc_html( tourbook_danger_text( $level, $sub ) . ' ' . $l[ $level ][0] ) . '</span>';
 }
 
 /** Older / newer tour by tour date. */

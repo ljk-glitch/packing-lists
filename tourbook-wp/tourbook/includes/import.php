@@ -129,6 +129,7 @@ function tourbook_debrief_public( $d ) {
 		'date'       => $date,
 		'region'     => sanitize_text_field( $s( 'region' ) ),
 		'danger'     => ( ! $run && $danger >= 1 && $danger <= 5 ) ? $danger : '',
+		'danger_sub' => ( ! $run && $danger >= 1 && in_array( $s( 'dangerSub' ), array( '-', '=', '+' ), true ) ) ? $s( 'dangerSub' ) : '',
 		'high'       => $high > 0 && $high < 9000 ? $high : '',
 		'distance'   => $num( $s( 'dist' ) ) ? round( $num( $s( 'dist' ) ), 1 ) : '',
 		'vert'       => $num( $s( 'gain' ) ) ? (int) round( $num( $s( 'gain' ) ) ) : '',
@@ -438,7 +439,7 @@ function tourbook_import_page() {
 			if ( $have ) {
 				echo '<br><a href="' . esc_url( get_edit_post_link( $have ) ) . '">' . esc_html__( 'Already imported', 'tourbook' ) . '</a>';
 			}
-			echo '</td><td>' . esc_html( $t['region'] ) . '</td><td>' . ( $t['danger'] ? tourbook_danger_chip( $t['danger'] ) : '–' ) . '</td>'; // phpcs:ignore WordPress.Security.EscapeOutput
+			echo '</td><td>' . esc_html( $t['region'] ) . '</td><td>' . ( $t['danger'] ? tourbook_danger_chip( $t['danger'], $t['danger_sub'] ) : '–' ) . '</td>'; // phpcs:ignore WordPress.Security.EscapeOutput
 			echo '<td>' . esc_html( ( $t['vert'] ? tourbook_num( $t['vert'] ) . ' m' : '–' ) . ' / ' . ( $t['distance'] ? tourbook_km( $t['distance'] ) . ' km' : '–' ) . ' / ' . ( $t['high'] ? tourbook_num( $t['high'] ) . ' m' : '–' ) ) . '</td>';
 			echo '<td>' . esc_html( $t['conditions'] ) . '</td></tr>';
 		}
