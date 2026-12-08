@@ -55,3 +55,4 @@ width/height, `--tb-row` 160 px / 105 px on phones). Applies to the Tour photos 
 stack, pairs), auto-filled galleries, and every Elementor Basic Gallery with class `tb-photos` (also hand-filled).
 Tap opens a small lightbox (swipe, arrows, Esc). Captions are restyled small grey Roboto under the photo. The built-in
 design now uses one Tour photos widget instead of two galleries.
+v1.3.10: every Elementor Basic Gallery on a tour page (body.single-tour) is a mosaic, also in the editor preview after a widget re-render.

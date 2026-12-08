@@ -83,7 +83,10 @@
 	/* Route map (Leaflet, swisstopo map in Switzerland, OpenTopoMap elsewhere) */
 	/* Mosaic: each photo gets a share of its row that matches its shape. */
 	function mosaics(root) {
-		$$('.tb-mosaic, .elementor-widget.tb-photos', root).filter(once).forEach(function (box) {
+		var sel = '.tb-mosaic, .single-tour .elementor-widget-image-gallery';
+		var boxes = $$(sel, root);
+		if (root.matches && root.matches(sel)) { boxes.unshift(root); }
+		boxes.filter(function (b) { return !b.dataset.tbMo && (b.dataset.tbMo = '1'); }).forEach(function (box) {
 			$$('.tb-gi, .gallery-item', box).forEach(function (it) {
 				var img = it.querySelector('img');
 				var w = img && +img.getAttribute('width'), h = img && +img.getAttribute('height');
@@ -128,12 +131,12 @@
 		show(i);
 	}
 	document.addEventListener('click', function (e) {
-		var img = e.target.closest && e.target.closest('.tb-gal img, .tb-mosaic img, .tb-photos img');
+		var img = e.target.closest && e.target.closest('.tb-gal img, .tb-mosaic img, .tb-photos img, .single-tour .elementor-widget-image-gallery img');
 		if (!img) { return; }
 		var link = img.closest('a');
 		if (link && link.dataset.elementorOpenLightbox && link.dataset.elementorOpenLightbox !== 'no' && !img.closest('.tb-gal, .tb-mosaic')) { return; }
 		e.preventDefault();
-		var gal = img.closest('.tb-gal, .tb-mosaic, .tb-photos');
+		var gal = img.closest('.tb-gal, .tb-mosaic, .tb-photos, .elementor-widget-image-gallery');
 		var list = $$('img', gal);
 		lightbox(list, Math.max(0, list.indexOf(img)));
 	});
@@ -166,7 +169,7 @@
 		if (!window.elementorFrontend || !elementorFrontend.hooks) { return; }
 		elementorFrontend.hooks.addAction('frontend/element_ready/global', function ($scope) {
 			var el = $scope && $scope[0];
-			if (el && (el.classList.contains('tb-photos') || el.querySelector('.tb-map, .tb-profile, .tb-tours, .tb-peaks, .tb-mosaic'))) { init(el); }
+			if (el && (el.classList.contains('elementor-widget-image-gallery') || el.querySelector('.tb-map, .tb-profile, .tb-tours, .tb-peaks, .tb-mosaic'))) { init(el); }
 		});
 	});
 })();
