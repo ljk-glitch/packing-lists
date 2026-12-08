@@ -939,21 +939,73 @@ async function testNolio(first){
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")checkNolio()});
 window.addEventListener("online",()=>checkNolio());
 
-/* ---------- Summits: OpenStreetMap peaks along the GPS track ---------- */
-const OVERPASS=["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter"];
+/* ---------- Summits: peaks along the GPS track ---------- */
+// Swiss tours: swisstopo's official names (swissNAMES3D) and heights. Elsewhere, or if swisstopo fails: OpenStreetMap via Overpass,
+// trying several public servers, each with a time limit (the main Overpass server is often overloaded or refuses requests).
+const OVERPASS=["https://overpass-api.de/api/interpreter","https://overpass.private.coffee/api/interpreter","https://maps.mail.ru/osm/tools/overpass/api/interpreter","https://overpass.kumi.systems/api/interpreter"];
 const SUMMIT_M=80, NEAR_M=400; // reached when the track passes within 80 m; a "near miss" within 400 m
+const GEO="https://api3.geo.admin.ch/rest/services";
+async function getJSON(url,opt,ms){
+  const ac=new AbortController(), tm=setTimeout(()=>ac.abort(),ms||15000);
+  try{const r=await fetch(url,Object.assign({signal:ac.signal},opt||{})); if(!r.ok){const e=new Error("HTTP "+r.status);e.status=r.status;throw e} return await r.json()}
+  finally{clearTimeout(tm)}
+}
+const bboxOf=P=>{let s=90,w=180,n=-90,e=-180; P.forEach(p=>{s=Math.min(s,p[0]);n=Math.max(n,p[0]);w=Math.min(w,p[1]);e=Math.max(e,p[1])}); return {s,w,n,e}};
+const inCH=b=>b.s>45.8&&b.n<47.85&&b.w>5.9&&b.e<10.55;
+function toLV95(lat,lon){ // swisstopo's approximate formulas, about 1 m
+  const f=(lat*3600-169028.66)/1e4, l=(lon*3600-26782.5)/1e4;
+  return [2600072.37+211455.93*l-10938.51*l*f-0.36*l*f*f-44.54*l*l*l, 1200147.07+308807.95*f+3745.25*l*l+76.63*f*f-194.56*l*l*f+119.79*f*f*f];
+}
+async function swissPeaks(P){
+  const b=bboxOf(P), k=111320, c=Math.cos(b.s*Math.PI/180);
+  const pad=.006, ext=[b.w-pad,b.s-pad,b.e+pad,b.n+pad];
+  const wpx=Math.max(50,Math.round((ext[2]-ext[0])*k*c/10)), hpx=Math.max(50,Math.round((ext[3]-ext[1])*k/10)); // about 10 m per pixel
+  const line=simplify(P,25).map(p=>[+p[1].toFixed(5),+p[0].toFixed(5)]);
+  const common=`${GEO}/api/MapServer/identify?sr=4326&layers=all:ch.swisstopo.swissnames3d&returnGeometry=false&limit=200`;
+  const along=common+`&geometryType=esriGeometryPolyline&tolerance=${Math.round(NEAR_M/10)}&mapExtent=${ext.map(v=>v.toFixed(5)).join(",")}&imageDisplay=${wpx},${hpx},96&geometry=${encodeURIComponent(JSON.stringify({paths:[line]}))}`;
+  const box=common+`&geometryType=esriGeometryEnvelope&tolerance=0&geometry=${ext.map(v=>v.toFixed(5)).join(",")}`;
+  const ids=new Map();
+  const collect=async base=>{ let seen=0;
+    for(let off=0;off<2000;off+=200){
+      const j=await getJSON(base+"&offset="+off,null,20000), R=arr(j.results);
+      R.forEach(f=>{const a=f.attributes||f.properties||{}; if(/gipfel|h(ue|ü)gel/i.test(a.objektart||"")&&a.name&&!ids.has(f.featureId)) ids.set(f.featureId,{name:a.name,off:a.status==="offiziell"})});
+      seen+=R.length; if(R.length<200) break;
+    }
+    return seen;
+  };
+  let seen=0; try{seen=await collect(along)}catch(e){}
+  if(!seen){ids.clear();await collect(box)} // names near the track; else every name in the track's box
+  const out=[];
+  await Promise.all([...ids].map(async([id,{name,off}])=>{
+    try{
+      const j=await getJSON(`${GEO}/api/MapServer/ch.swisstopo.swissnames3d/${id}?geometryFormat=geojson&sr=4326`,null,15000);
+      const g=(j.feature||j).geometry; let co=g&&g.coordinates; if(!co) return; while(Array.isArray(co[0])) co=co[0];
+      out.push({lat:co[1],lon:co[0],tags:{name},id,off});
+    }catch(e){}
+  }));
+  // one peak can carry names in several languages: keep one name per spot
+  const uniq=[]; out.sort((a,b)=>(b.off-a.off)||(a.id-b.id)).forEach(p=>{if(!uniq.some(q=>Math.hypot((q.lat-p.lat)*k,(q.lon-p.lon)*k*c)<30)) uniq.push(p)});
+  await Promise.all(uniq.map(async p=>{
+    try{const [E,N]=toLV95(p.lat,p.lon); const h=await getJSON(`${GEO}/height?easting=${E.toFixed(1)}&northing=${N.toFixed(1)}&sr=2056`,null,10000); if(h.height) p.tags.ele=String(h.height)}catch(e){}
+  }));
+  return uniq;
+}
 async function osmPeaks(P){
-  let s=90,w=180,n=-90,e=-180; P.forEach(p=>{s=Math.min(s,p[0]);n=Math.max(n,p[0]);w=Math.min(w,p[1]);e=Math.max(e,p[1])});
-  const q=`[out:json][timeout:25];node["natural"~"^(peak|volcano)$"]["name"](${(s-.005).toFixed(4)},${(w-.007).toFixed(4)},${(n+.005).toFixed(4)},${(e+.007).toFixed(4)});out;`;
+  const b=bboxOf(P);
+  const q=`[out:json][timeout:25];node["natural"~"^(peak|volcano)$"]["name"](${(b.s-.005).toFixed(4)},${(b.w-.007).toFixed(4)},${(b.n+.005).toFixed(4)},${(b.e+.007).toFixed(4)});out;`;
   for(const url of OVERPASS){
-    try{const r=await fetch(url,{method:"POST",body:"data="+encodeURIComponent(q),headers:{"Content-Type":"application/x-www-form-urlencoded"}});
-      if(r.ok){const j=await r.json();return arr(j.elements)}}catch(e){}
+    try{const j=await getJSON(url,{method:"POST",body:"data="+encodeURIComponent(q),headers:{"Content-Type":"application/x-www-form-urlencoded"}},15000); if(j&&Array.isArray(j.elements)) return j.elements}catch(e){}
   }
   throw new Error("Peak lookup failed");
 }
+async function peaksNear(P){
+  let ch=null;
+  if(inCH(bboxOf(P))){ try{ch=await swissPeaks(P); if(ch.length) return ch}catch(e){} }
+  try{return await osmPeaks(P)}catch(e){ if(ch) return ch; throw e } // swisstopo answered "no peaks" and OSM is down: trust swisstopo
+}
 async function findSummits(trk){
   const P=decTrack(trk); if(P.length<2) return {peaks:[],near:null};
-  const els=await osmPeaks(P), k=111320;
+  const els=await peaksNear(P), k=111320;
   const res=[];
   for(const el of els){
     const c=Math.cos(el.lat*Math.PI/180); let best=1e9, bi=0;
@@ -978,7 +1030,7 @@ const summitLine=t=>arr(t.peaks).map(p=>p.n+(p.e?` (${p.e} m)`:"")).join(" · ")
 async function detectSummits(target){ // target: "form" (working copy) or a saved tour id
   const T=target==="form"?F:tours.find(x=>x.id===target); if(!T||!T.trk) return;
   toast("Looking for summits…");
-  let r; try{r=await findSummits(T.trk)}catch(e){toast("Could not reach the peak database");return}
+  let r; try{r=await findSummits(T.trk)}catch(e){toast(navigator.onLine?"Could not reach the peak databases. Try again in a minute.":"You're offline. Try again with a connection.");return}
   T.peaks=r.peaks; T.peakNear=r.near; T.peaksChecked=1;
   if(target==="form"){persistDraft();view.keep=true;render();view.keep=false}
   else {T.updated=Date.now();save();render()}
