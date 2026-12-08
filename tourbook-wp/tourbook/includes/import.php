@@ -82,7 +82,7 @@ function tourbook_debrief_public( $d ) {
 			$pr[] = $problems[ $p ];
 		}
 	}
-	if ( $pr ) {
+	if ( $pr && ! $run ) {
 		/* translators: list of avalanche problems */
 		$cond[] = sprintf( __( 'Avalanche problems in the bulletin: %s.', 'tourbook' ), implode( ', ', $pr ) );
 	}
@@ -94,18 +94,209 @@ function tourbook_debrief_public( $d ) {
 	}
 	$danger = (int) $s( 'danger' );
 	$high   = (int) round( $num( $s( 'maxElev' ) ) );
+	$run    = 'run' === $s( 'kind' );
+	$trk    = null;
+	if ( isset( $d['trk'] ) && is_array( $d['trk'] ) && isset( $d['trk']['p'] ) && is_string( $d['trk']['p'] ) && preg_match( '/^[\x3f-\x7e]+$/', $d['trk']['p'] ) ) {
+		$trk = array(
+			't0' => isset( $d['trk']['t0'] ) ? (int) $d['trk']['t0'] : 0,
+			'p'  => $d['trk']['p'],
+		);
+	}
 	return array(
+		'activity'   => $run ? 'run' : 'ski',
+		'time'       => preg_match( '/^\d{1,3}:\d{2}$/', $s( 'dur' ) ) ? $s( 'dur' ) : '',
+		'start'      => sanitize_text_field( $s( 'startCity' ) ),
+		'trk'        => $trk,
 		'debrief_id' => substr( preg_replace( '/[^A-Za-z0-9_-]/', '', $s( 'id' ) ), 0, 64 ),
 		'title'      => sanitize_text_field( $name ),
 		'date'       => $date,
 		'region'     => sanitize_text_field( $s( 'region' ) ),
-		'danger'     => ( $danger >= 1 && $danger <= 5 ) ? $danger : '',
+		'danger'     => ( ! $run && $danger >= 1 && $danger <= 5 ) ? $danger : '',
 		'high'       => $high > 0 && $high < 9000 ? $high : '',
 		'distance'   => $num( $s( 'dist' ) ) ? round( $num( $s( 'dist' ) ), 1 ) : '',
 		'vert'       => $num( $s( 'gain' ) ) ? (int) round( $num( $s( 'gain' ) ) ) : '',
 		'turned'     => 'turned' === $s( 'plan' ) ? 1 : '',
 		'conditions' => implode( ' ', $cond ),
 	);
+}
+
+/**
+ * Tours array from any of the debrief formats: the app's export ({app:"tour-debrief",tours}),
+ * the cloud-sync file ({app:"debrief",data:{"avy.tours.v1":[…]}}) or a bare list.
+ */
+function tourbook_debrief_source( $data ) {
+	if ( ! is_array( $data ) ) {
+		return null;
+	}
+	if ( isset( $data['tours'] ) && is_array( $data['tours'] ) ) {
+		return $data['tours'];
+	}
+	if ( isset( $data['data']['avy.tours.v1'] ) && is_array( $data['data']['avy.tours.v1'] ) ) {
+		return $data['data']['avy.tours.v1'];
+	}
+	if ( isset( $data[0] ) ) {
+		return $data;
+	}
+	return null;
+}
+
+/** Public tour list (newest first) from decoded debrief JSON, or null if the format is unknown. */
+function tourbook_debrief_list( $data ) {
+	$src = tourbook_debrief_source( $data );
+	if ( null === $src ) {
+		return null;
+	}
+	$list = array();
+	foreach ( $src as $d ) {
+		$p = tourbook_debrief_public( $d );
+		if ( $p ) {
+			$list[] = $p;
+		}
+	}
+	usort(
+		$list,
+		function ( $a, $b ) {
+			return strcmp( $b['date'], $a['date'] );
+		}
+	);
+	return $list;
+}
+
+/** Decode the debrief app's compact track ({t0,p}: polyline-style deltas of lat, lon, ele, seconds). */
+function tourbook_decode_track( $trk ) {
+	$s   = $trk['p'];
+	$n   = strlen( $s );
+	$out = array();
+	$cur = array( 0, 0, 0, 0 );
+	$i   = 0;
+	$j   = 0;
+	while ( $i < $n ) {
+		$r  = 0;
+		$sh = 0;
+		do {
+			$b   = ord( $s[ $i++ ] ) - 63;
+			$r  |= ( $b & 0x1f ) << $sh;
+			$sh += 5;
+		} while ( $b >= 0x20 && $i < $n );
+		$cur[ $j ] += ( $r & 1 ) ? ~( $r >> 1 ) : ( $r >> 1 );
+		if ( 4 === ++$j ) {
+			$out[] = array( $cur[0] / 1e5, $cur[1] / 1e5, $cur[2], $trk['t0'] ? $trk['t0'] + $cur[3] : null );
+			$j     = 0;
+		}
+	}
+	return $out;
+}
+
+/** Save a debrief track as a GPX file in the media library and attach it to the tour. */
+function tourbook_attach_track( $post_id, $trk, $title ) {
+	$pts = tourbook_decode_track( $trk );
+	if ( count( $pts ) < 2 ) {
+		return 0;
+	}
+	// Leave out the first and last metres (privacy setting) from the public file as well.
+	$trim = max( 0, (int) get_option( 'tourbook_trim_m', 200 ) ) / 1000;
+	if ( $trim ) {
+		$cum = array( 0.0 );
+		for ( $i = 1, $n = count( $pts ); $i < $n; $i++ ) {
+			$cum[] = $cum[ $i - 1 ] + tourbook_haversine( $pts[ $i - 1 ][0], $pts[ $i - 1 ][1], $pts[ $i ][0], $pts[ $i ][1] );
+		}
+		$len = end( $cum );
+		if ( $len > 4 * $trim ) {
+			$keep = array();
+			foreach ( $pts as $i => $p ) {
+				if ( $cum[ $i ] >= $trim && $cum[ $i ] <= $len - $trim ) {
+					$keep[] = $p;
+				}
+			}
+			$pts = $keep;
+		}
+	}
+	$x   = '<?xml version="1.0" encoding="UTF-8"?>' . "\n" . '<gpx version="1.1" creator="Tour Book" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>' . esc_xml( $title ) . '</name><trkseg>' . "\n";
+	foreach ( $pts as $p ) {
+		$x .= sprintf( '<trkpt lat="%.5F" lon="%.5F"><ele>%d</ele>%s</trkpt>', $p[0], $p[1], $p[2], $p[3] ? '<time>' . gmdate( 'Y-m-d\TH:i:s\Z', (int) $p[3] ) . '</time>' : '' ) . "\n";
+	}
+	$x   .= '</trkseg></trk></gpx>' . "\n";
+	$name = sanitize_file_name( $title ) . '-' . strtolower( wp_generate_password( 8, false ) ) . '.gpx';
+	$up   = wp_upload_bits( $name, null, $x );
+	if ( ! empty( $up['error'] ) ) {
+		return 0;
+	}
+	$att = wp_insert_attachment(
+		array(
+			'post_mime_type' => 'application/gpx+xml',
+			'post_title'     => $title . ' (GPX)',
+			'post_status'    => 'inherit',
+		),
+		$up['file'],
+		$post_id
+	);
+	if ( ! $att || is_wp_error( $att ) ) {
+		return 0;
+	}
+	update_post_meta( $post_id, '_tb_gpx', $att );
+	tourbook_sync_track( $post_id );
+	return $att;
+}
+
+/**
+ * Create a draft tour from a public debrief entry.
+ *
+ * @param array       $t        Output of tourbook_debrief_public().
+ * @param string|null $activity Force an activity, or null to use the debrief's own (ski tour / run).
+ * @param bool        $peaks    Add the tour name to the peak register.
+ * @return int Post id or 0.
+ */
+function tourbook_create_from_debrief( $t, $activity = null, $peaks = true ) {
+	$id = wp_insert_post(
+		array(
+			'post_type'   => 'tour',
+			'post_status' => 'draft',
+			'post_title'  => $t['title'],
+		),
+		true
+	);
+	if ( is_wp_error( $id ) ) {
+		return 0;
+	}
+	$fields = $t;
+	if ( $activity && array_key_exists( $activity, tourbook_activities() ) ) {
+		$fields['activity'] = $activity;
+	}
+	unset( $fields['title'], $fields['debrief_id'], $fields['trk'] );
+	tourbook_save_fields( $id, $fields, true );
+	if ( $t['debrief_id'] ) {
+		update_post_meta( $id, '_tb_debrief_id', $t['debrief_id'] );
+		tourbook_mark_seen( array( $t['debrief_id'] ) );
+	}
+	if ( ! empty( $t['trk'] ) ) {
+		tourbook_attach_track( $id, $t['trk'], $t['title'] );
+	}
+	if ( $peaks && ! $t['turned'] && 'ski' === $fields['activity'] ) {
+		$term = term_exists( $t['title'], 'tour_peak' );
+		if ( ! $term ) {
+			$term = wp_insert_term( $t['title'], 'tour_peak' );
+			if ( ! is_wp_error( $term ) && $t['high'] ) {
+				update_term_meta( $term['term_id'], '_tb_height', $t['high'] );
+			}
+		}
+		if ( ! is_wp_error( $term ) ) {
+			wp_set_object_terms( $id, array( (int) $term['term_id'] ), 'tour_peak' );
+		}
+	}
+	return $id;
+}
+
+/** Debrief ids that were imported once (so a deleted draft is not created again by the automatic import). */
+function tourbook_seen() {
+	$s = get_option( 'tourbook_seen', array() );
+	return is_array( $s ) ? $s : array();
+}
+function tourbook_mark_seen( $ids ) {
+	$s = tourbook_seen();
+	foreach ( $ids as $id ) {
+		$s[ $id ] = 1;
+	}
+	update_option( 'tourbook_seen', $s, false );
 }
 
 /** Map debrief id => existing tour post id. */
@@ -131,7 +322,7 @@ function tourbook_import_page() {
 	if ( isset( $_POST['tourbook_create'] ) && check_admin_referer( 'tourbook_import_create' ) ) {
 		$list    = get_transient( $key );
 		$pick    = isset( $_POST['pick'] ) ? array_map( 'absint', (array) wp_unslash( $_POST['pick'] ) ) : array();
-		$act     = isset( $_POST['activity'] ) ? sanitize_key( wp_unslash( $_POST['activity'] ) ) : 'ski';
+		$act     = isset( $_POST['activity'] ) ? sanitize_key( wp_unslash( $_POST['activity'] ) ) : 'auto';
 		$peaks   = ! empty( $_POST['peaks'] );
 		$done    = tourbook_imported_ids();
 		$created = 0;
@@ -144,37 +335,9 @@ function tourbook_import_page() {
 				if ( $t['debrief_id'] && isset( $done[ $t['debrief_id'] ] ) ) {
 					continue;
 				}
-				$id = wp_insert_post(
-					array(
-						'post_type'   => 'tour',
-						'post_status' => 'draft',
-						'post_title'  => $t['title'],
-					),
-					true
-				);
-				if ( is_wp_error( $id ) ) {
-					continue;
+				if ( tourbook_create_from_debrief( $t, 'auto' === $act ? null : $act, $peaks ) ) {
+					$created++;
 				}
-				$fields             = $t;
-				$fields['activity'] = $act;
-				unset( $fields['title'], $fields['debrief_id'] );
-				tourbook_save_fields( $id, $fields, true );
-				if ( $t['debrief_id'] ) {
-					update_post_meta( $id, '_tb_debrief_id', $t['debrief_id'] );
-				}
-				if ( $peaks && ! $t['turned'] ) {
-					$term = term_exists( $t['title'], 'tour_peak' );
-					if ( ! $term ) {
-						$term = wp_insert_term( $t['title'], 'tour_peak' );
-						if ( ! is_wp_error( $term ) && $t['high'] ) {
-							update_term_meta( $term['term_id'], '_tb_height', $t['high'] );
-						}
-					}
-					if ( ! is_wp_error( $term ) ) {
-						wp_set_object_terms( $id, array( (int) $term['term_id'] ), 'tour_peak' );
-					}
-				}
-				$created++;
 			}
 		}
 		delete_transient( $key );
@@ -194,30 +357,11 @@ function tourbook_import_page() {
 		} elseif ( ! empty( $_POST['paste'] ) ) {
 			$raw = wp_unslash( $_POST['paste'] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
 		}
-		$data = json_decode( (string) $raw, true );
-		$src  = null;
-		if ( is_array( $data ) && isset( $data['tours'] ) && is_array( $data['tours'] ) ) {
-			$src = $data['tours'];
-		} elseif ( is_array( $data ) && isset( $data[0] ) ) {
-			$src = $data;
-		}
-		if ( null === $src ) {
+		$list = tourbook_debrief_list( json_decode( (string) $raw, true ) );
+		unset( $raw );
+		if ( null === $list ) {
 			$error = __( 'This does not look like a Tour Debrief export. In the debrief app use Settings → Export backup (.json).', 'tourbook' );
 		} else {
-			$list = array();
-			foreach ( $src as $d ) {
-				$p = tourbook_debrief_public( $d );
-				if ( $p ) {
-					$list[] = $p;
-				}
-			}
-			unset( $data, $src, $raw );
-			usort(
-				$list,
-				function ( $a, $b ) {
-					return strcmp( $b['date'], $a['date'] );
-				}
-			);
 			set_transient( $key, $list, HOUR_IN_SECONDS );
 			if ( ! $list ) {
 				$error = __( 'No tours with a date and a name were found in the file.', 'tourbook' );
@@ -242,7 +386,7 @@ function tourbook_import_page() {
 		foreach ( $list as $i => $t ) {
 			$have = $t['debrief_id'] && isset( $done[ $t['debrief_id'] ] ) ? $done[ $t['debrief_id'] ] : 0;
 			echo '<tr><th class="check-column">' . ( $have ? '' : '<input type="checkbox" name="pick[]" value="' . esc_attr( $i ) . '">' ) . '</th>';
-			echo '<td>' . esc_html( tourbook_date( $t['date'] ) ) . '</td><td><strong>' . esc_html( $t['title'] ) . '</strong>' . ( $t['turned'] ? ' <em>' . esc_html__( '(turned back)', 'tourbook' ) . '</em>' : '' );
+			echo '<td>' . esc_html( tourbook_date( $t['date'] ) ) . '</td><td><strong>' . esc_html( $t['title'] ) . '</strong>' . ( $t['turned'] ? ' <em>' . esc_html__( '(turned back)', 'tourbook' ) . '</em>' : '' ) . '<br>' . esc_html( tourbook_activities()[ $t['activity'] ] ) . ( $t['trk'] ? ' · ' . esc_html__( 'GPS track', 'tourbook' ) : '' );
 			if ( $have ) {
 				echo '<br><a href="' . esc_url( get_edit_post_link( $have ) ) . '">' . esc_html__( 'Already imported', 'tourbook' ) . '</a>';
 			}
@@ -251,7 +395,7 @@ function tourbook_import_page() {
 			echo '<td>' . esc_html( $t['conditions'] ) . '</td></tr>';
 		}
 		echo '</tbody></table>';
-		echo '<p><label>' . esc_html__( 'Activity for these tours', 'tourbook' ) . ' <select name="activity">';
+		echo '<p><label>' . esc_html__( 'Activity for these tours', 'tourbook' ) . ' <select name="activity"><option value="auto">' . esc_html__( 'As in the debrief (ski tour or run)', 'tourbook' ) . '</option>';
 		foreach ( tourbook_activities() as $k => $l ) {
 			echo '<option value="' . esc_attr( $k ) . '">' . esc_html( $l ) . '</option>';
 		}

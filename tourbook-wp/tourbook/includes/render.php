@@ -101,7 +101,7 @@ function tourbook_tour_head( $t ) {
 		$stats[] = array( $t['time'], __( 'time', 'tourbook' ) );
 	}
 	if ( $t['high'] ) {
-		$stats[] = array( tourbook_num( $t['high'] ) . ' m', $t['turned'] ? __( 'high point', 'tourbook' ) : __( 'summit', 'tourbook' ) );
+		$stats[] = array( tourbook_num( $t['high'] ) . ' m', ( $t['turned'] || ! $t['peaks'] ) ? __( 'high point', 'tourbook' ) : __( 'summit', 'tourbook' ) );
 	}
 	if ( $stats ) {
 		$h .= tourbook_stat_strip( $stats );

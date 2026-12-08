@@ -10,6 +10,12 @@ cd tourbook-wp && rm -f tourbook.zip && zip -rq tourbook.zip tourbook -x '*.DS_S
 Install: WordPress admin → Plugins → Add New Plugin → Upload Plugin → choose `tourbook.zip` → Install → Activate.
 Then Tour book → Start here.
 
+Automatic import (v1.1, `includes/auto.php`): Tour book → Settings takes a read-only fine-grained GitHub token
+for `ljk-glitch/app-data`. Daily WP-cron (and "Check now") reads `debrief.json` (cloud-sync format,
+`data["avy.tours.v1"]`) and creates drafts for unseen debrief ids, with activity from `kind` and the GPS track
+(`trk`, decoded to a GPX attachment). Ids once imported are remembered in option `tourbook_seen`, so a binned
+draft is not recreated. Route start/end is trimmed (default 200 m) on the map and in generated GPX files.
+
 Privacy rule: the importer (`includes/import.php`, `tourbook_debrief_public()`) only keeps date, name, region,
-danger, avalanche problems, weather/snow, high point, distance, vertical and "turned back". Everything else in a
+danger, avalanche problems, weather/snow, high point, distance, vertical, duration, start town, activity, GPS track and "turned back". Everything else in a
 debrief is dropped while reading. Keep it that way when adding fields.

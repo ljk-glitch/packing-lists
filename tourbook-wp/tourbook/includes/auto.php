@@ -1,0 +1,277 @@
+<?php
+/**
+ * Automatic import: once a day (and on "Check now") read the debrief app's cloud-sync file from a private
+ * GitHub repository and create a draft for every tour not seen before. Only public fields are kept.
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+function tourbook_auto_defaults() {
+	return array(
+		'enabled' => 0,
+		'repo'    => 'ljk-glitch/app-data',
+		'path'    => 'debrief.json',
+		'token'   => '',
+		'since'   => '',
+	);
+}
+
+function tourbook_auto_settings() {
+	return wp_parse_args( (array) get_option( 'tourbook_auto', array() ), tourbook_auto_defaults() );
+}
+
+add_action(
+	'admin_menu',
+	function () {
+		add_submenu_page( 'edit.php?post_type=tour', __( 'Tour book settings', 'tourbook' ), __( 'Settings', 'tourbook' ), 'manage_options', 'tourbook-settings', 'tourbook_settings_page' );
+	}
+);
+
+/* ---------- Schedule ---------- */
+
+add_action( 'tourbook_auto_import', 'tourbook_run_auto_import' );
+
+function tourbook_reschedule() {
+	$s    = tourbook_auto_settings();
+	$next = wp_next_scheduled( 'tourbook_auto_import' );
+	if ( $s['enabled'] && $s['token'] && ! $next ) {
+		wp_schedule_event( time() + 300, 'daily', 'tourbook_auto_import' );
+	} elseif ( ( ! $s['enabled'] || ! $s['token'] ) && $next ) {
+		wp_clear_scheduled_hook( 'tourbook_auto_import' );
+	}
+}
+register_deactivation_hook(
+	TOURBOOK_FILE,
+	function () {
+		wp_clear_scheduled_hook( 'tourbook_auto_import' );
+	}
+);
+
+/* ---------- Fetch and import ---------- */
+
+/**
+ * Read the sync file from GitHub.
+ *
+ * @return array|WP_Error Decoded JSON.
+ */
+function tourbook_fetch_debriefs( $s ) {
+	if ( ! $s['token'] || ! preg_match( '#^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$#', $s['repo'] ) ) {
+		return new WP_Error( 'tourbook_auto', __( 'Add the repository and a token first.', 'tourbook' ) );
+	}
+	$path = implode( '/', array_map( 'rawurlencode', explode( '/', ltrim( $s['path'], '/' ) ) ) );
+	$r    = wp_remote_get(
+		'https://api.github.com/repos/' . $s['repo'] . '/contents/' . $path,
+		array(
+			'timeout' => 30,
+			'headers' => array(
+				'Authorization'        => 'Bearer ' . $s['token'],
+				'Accept'               => 'application/vnd.github.raw+json',
+				'X-GitHub-Api-Version' => '2022-11-28',
+				'User-Agent'           => 'tourbook-wordpress-plugin',
+			),
+		)
+	);
+	if ( is_wp_error( $r ) ) {
+		return $r;
+	}
+	$code = wp_remote_retrieve_response_code( $r );
+	if ( 200 !== $code ) {
+		$why = array(
+			401 => __( 'GitHub did not accept the token. It may have expired; create a new one.', 'tourbook' ),
+			403 => __( 'The token has no access to this repository, or GitHub is rate limiting.', 'tourbook' ),
+			404 => __( 'File or repository not found. Check the names, and that the token can read this repository.', 'tourbook' ),
+		);
+		/* translators: %d: HTTP status */
+		return new WP_Error( 'tourbook_auto', isset( $why[ $code ] ) ? $why[ $code ] : sprintf( __( 'GitHub answered with error %d.', 'tourbook' ), $code ) );
+	}
+	$data = json_decode( wp_remote_retrieve_body( $r ), true );
+	if ( ! is_array( $data ) ) {
+		return new WP_Error( 'tourbook_auto', __( 'The file is not valid JSON.', 'tourbook' ) );
+	}
+	return $data;
+}
+
+/**
+ * Create drafts for new tours, and fill empty fields / missing tracks of drafts made earlier.
+ *
+ * @return array created, updated, error.
+ */
+function tourbook_run_auto_import() {
+	$s      = tourbook_auto_settings();
+	$result = array(
+		'time'    => time(),
+		'created' => array(),
+		'updated' => 0,
+		'error'   => '',
+	);
+	$data = tourbook_fetch_debriefs( $s );
+	if ( is_wp_error( $data ) ) {
+		$result['error'] = $data->get_error_message();
+		$list            = null;
+	} else {
+		$list = tourbook_debrief_list( $data );
+		if ( null === $list ) {
+			$result['error'] = __( 'The file does not contain debriefs.', 'tourbook' );
+		}
+	}
+	unset( $data );
+	if ( null === $list ) {
+		update_option( 'tourbook_auto_last', $result, false );
+		return $result;
+	}
+
+	$seen     = tourbook_seen();
+	$existing = tourbook_imported_ids();
+	foreach ( $list as $t ) {
+		if ( ! $t['debrief_id'] ) {
+			continue;
+		}
+		if ( isset( $existing[ $t['debrief_id'] ] ) ) {
+			$pid = $existing[ $t['debrief_id'] ];
+			if ( 'draft' === get_post_status( $pid ) && tourbook_fill_draft( $pid, $t ) ) {
+				$result['updated']++;
+			}
+			continue;
+		}
+		if ( isset( $seen[ $t['debrief_id'] ] ) || ( $s['since'] && $t['date'] < $s['since'] ) ) {
+			continue;
+		}
+		$pid = tourbook_create_from_debrief( $t );
+		if ( $pid ) {
+			$result['created'][] = $pid;
+		}
+	}
+	update_option( 'tourbook_auto_last', $result, false );
+	return $result;
+}
+
+/** Fill fields that are still empty in a draft (e.g. the track was added in the app later). */
+function tourbook_fill_draft( $pid, $t ) {
+	$changed = false;
+	foreach ( array( 'region', 'start', 'distance', 'vert', 'high', 'time', 'danger', 'conditions' ) as $k ) {
+		if ( '' !== (string) $t[ $k ] && '' === (string) get_post_meta( $pid, '_tb_' . $k, true ) ) {
+			tourbook_save_fields( $pid, array( $k => $t[ $k ] ), true );
+			$changed = true;
+		}
+	}
+	if ( ! empty( $t['trk'] ) && ! get_post_meta( $pid, '_tb_gpx', true ) && tourbook_attach_track( $pid, $t['trk'], $t['title'] ) ) {
+		$changed = true;
+	}
+	return $changed;
+}
+
+/* ---------- Notice on the tour list ---------- */
+
+add_action(
+	'admin_notices',
+	function () {
+		$screen = get_current_screen();
+		if ( ! $screen || 'edit-tour' !== $screen->id || ! current_user_can( 'edit_posts' ) ) {
+			return;
+		}
+		$last = get_option( 'tourbook_auto_last' );
+		if ( ! is_array( $last ) ) {
+			return;
+		}
+		if ( $last['error'] && tourbook_auto_settings()['enabled'] ) {
+			echo '<div class="notice notice-warning"><p>' . esc_html__( 'Automatic debrief import failed:', 'tourbook' ) . ' ' . esc_html( $last['error'] ) . ' <a href="' . esc_url( admin_url( 'edit.php?post_type=tour&page=tourbook-settings' ) ) . '">' . esc_html__( 'Settings', 'tourbook' ) . '</a></p></div>';
+			return;
+		}
+		$new = array_filter(
+			(array) $last['created'],
+			function ( $id ) {
+				return 'draft' === get_post_status( $id );
+			}
+		);
+		if ( $new ) {
+			$links = array();
+			foreach ( $new as $id ) {
+				$links[] = '<a href="' . esc_url( get_edit_post_link( $id ) ) . '">' . esc_html( get_the_title( $id ) ) . '</a>';
+			}
+			/* translators: %d: number of drafts */
+			echo '<div class="notice notice-info"><p>' . esc_html( sprintf( _n( '%d new draft from your debriefs:', '%d new drafts from your debriefs:', count( $new ), 'tourbook' ), count( $new ) ) ) . ' ' . wp_kses_post( implode( ', ', $links ) ) . '. ' . esc_html__( 'Write the report, add photos, publish. Move a draft to the bin if you don\'t want it; it won\'t come back.', 'tourbook' ) . '</p></div>';
+		}
+	}
+);
+
+/* ---------- Settings page ---------- */
+
+function tourbook_settings_page() {
+	if ( ! current_user_can( 'manage_options' ) ) {
+		return;
+	}
+	$s   = tourbook_auto_settings();
+	$msg = '';
+	if ( isset( $_POST['tourbook_settings'] ) && check_admin_referer( 'tourbook_settings' ) ) {
+		$in           = wp_unslash( $_POST ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+		$s['enabled'] = empty( $in['tb_enabled'] ) ? 0 : 1;
+		$s['repo']    = sanitize_text_field( isset( $in['tb_repo'] ) ? trim( $in['tb_repo'] ) : '' );
+		$s['path']    = sanitize_text_field( isset( $in['tb_path'] ) ? trim( $in['tb_path'] ) : '' );
+		$s['since']   = isset( $in['tb_since'] ) && preg_match( '/^\d{4}-\d{2}-\d{2}$/', $in['tb_since'] ) ? $in['tb_since'] : '';
+		if ( ! empty( $in['tb_token'] ) ) {
+			$s['token'] = preg_replace( '/[^A-Za-z0-9_]/', '', $in['tb_token'] );
+		}
+		if ( ! empty( $in['tb_forget'] ) ) {
+			$s['token']   = '';
+			$s['enabled'] = 0;
+		}
+		update_option( 'tourbook_auto', $s, false );
+		update_option( 'tourbook_trim_m', max( 0, min( 2000, (int) ( isset( $in['tb_trim'] ) ? $in['tb_trim'] : 200 ) ) ) );
+		tourbook_reschedule();
+		$msg = __( 'Settings saved.', 'tourbook' );
+	}
+	if ( isset( $_POST['tourbook_check'] ) && check_admin_referer( 'tourbook_settings' ) ) {
+		$r   = tourbook_run_auto_import();
+		$msg = $r['error'] ? $r['error'] : sprintf(
+			/* translators: 1: new drafts, 2: updated drafts */
+			__( 'Checked. %1$d new drafts, %2$d drafts filled in.', 'tourbook' ),
+			count( $r['created'] ),
+			$r['updated']
+		);
+	}
+	$last = get_option( 'tourbook_auto_last' );
+	$next = wp_next_scheduled( 'tourbook_auto_import' );
+
+	echo '<div class="wrap"><h1>' . esc_html__( 'Tour book settings', 'tourbook' ) . '</h1>';
+	if ( $msg ) {
+		echo '<div class="notice notice-info"><p>' . esc_html( $msg ) . '</p></div>';
+	}
+	echo '<form method="post">';
+	wp_nonce_field( 'tourbook_settings' );
+	echo '<h2>' . esc_html__( 'Automatic import from the debrief app', 'tourbook' ) . '</h2>';
+	echo '<p style="max-width:720px">' . esc_html__( 'Your debrief app backs itself up to a private GitHub repository (cloud sync). Once a day the tour book reads that file and creates a draft for every new tour, with the GPS track if the tour has one. Only public fields are kept; partners, group, decisions, reasons, story and lessons are dropped while reading. Nothing is published automatically.', 'tourbook' ) . '</p>';
+	echo '<table class="form-table"><tbody>';
+	echo '<tr><th scope="row">' . esc_html__( 'Turn on', 'tourbook' ) . '</th><td><label><input type="checkbox" name="tb_enabled" value="1"' . checked( $s['enabled'], 1, false ) . '> ' . esc_html__( 'Check for new debriefs every day', 'tourbook' ) . '</label></td></tr>';
+	echo '<tr><th scope="row"><label for="tb_repo">' . esc_html__( 'Repository', 'tourbook' ) . '</label></th><td><input id="tb_repo" name="tb_repo" class="regular-text" value="' . esc_attr( $s['repo'] ) . '"></td></tr>';
+	echo '<tr><th scope="row"><label for="tb_path">' . esc_html__( 'File', 'tourbook' ) . '</label></th><td><input id="tb_path" name="tb_path" class="regular-text" value="' . esc_attr( $s['path'] ) . '"></td></tr>';
+	echo '<tr><th scope="row"><label for="tb_token">' . esc_html__( 'GitHub token', 'tourbook' ) . '</label></th><td><input id="tb_token" name="tb_token" type="password" class="regular-text" autocomplete="new-password" placeholder="' . esc_attr( $s['token'] ? __( 'Saved. Leave empty to keep it.', 'tourbook' ) : 'github_pat_…' ) . '">';
+	if ( $s['token'] ) {
+		echo ' <label><input type="checkbox" name="tb_forget" value="1"> ' . esc_html__( 'Remove token', 'tourbook' ) . '</label>';
+	}
+	echo '<p class="description">' . wp_kses_post( __( 'Create a <strong>read-only</strong> token: GitHub → Settings → Developer settings → Fine-grained tokens → Generate. Repository access: only the app-data repository. Permissions: Contents → Read-only. Use a separate token from the one in your apps.', 'tourbook' ) ) . '</p></td></tr>';
+	echo '<tr><th scope="row"><label for="tb_since">' . esc_html__( 'Only tours from', 'tourbook' ) . '</label></th><td><input id="tb_since" name="tb_since" type="date" value="' . esc_attr( $s['since'] ) . '"><p class="description">' . esc_html__( 'Leave empty to bring in all past tours as drafts the first time.', 'tourbook' ) . '</p></td></tr>';
+	echo '</tbody></table>';
+	echo '<h2>' . esc_html__( 'Route privacy', 'tourbook' ) . '</h2><table class="form-table"><tbody>';
+	echo '<tr><th scope="row"><label for="tb_trim">' . esc_html__( 'Hide start and end of routes', 'tourbook' ) . '</label></th><td><input id="tb_trim" name="tb_trim" type="number" min="0" max="2000" step="50" value="' . esc_attr( (int) get_option( 'tourbook_trim_m', 200 ) ) . '"> m<p class="description">' . esc_html__( 'The first and last metres of every route are left off the map, so a run that starts at home does not show where you live. 0 shows everything.', 'tourbook' ) . '</p></td></tr>';
+	echo '</tbody></table>';
+	echo '<p class="submit"><button class="button button-primary" name="tourbook_settings" value="1">' . esc_html__( 'Save settings', 'tourbook' ) . '</button> ';
+	if ( $s['token'] ) {
+		echo '<button class="button" name="tourbook_check" value="1">' . esc_html__( 'Check now', 'tourbook' ) . '</button>';
+	}
+	echo '</p></form>';
+	if ( is_array( $last ) ) {
+		echo '<p class="description">' . esc_html(
+			sprintf(
+				/* translators: 1: date and time, 2: result */
+				__( 'Last check: %1$s, %2$s', 'tourbook' ),
+				wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $last['time'] ),
+				$last['error'] ? $last['error'] : sprintf( _n( '%d new draft.', '%d new drafts.', count( $last['created'] ), 'tourbook' ), count( $last['created'] ) )
+			)
+		);
+		if ( $next ) {
+			echo ' ' . esc_html( sprintf( /* translators: date and time */ __( 'Next check: %s.', 'tourbook' ), wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $next ) ) );
+		}
+		echo '</p>';
+	}
+	echo '</div>';
+}

@@ -111,8 +111,24 @@ function tourbook_parse_gpx( $path ) {
 		'min'     => null === $min ? 0 : (int) round( $min ),
 		'seconds' => (int) $seconds,
 		'profile' => $profile,
-		'line'    => tourbook_simplify( array_map( function ( $p ) { return array( round( $p[0], 5 ), round( $p[1], 5 ) ); }, $pts ), 600 ),
+		'line'    => tourbook_simplify( tourbook_trim_line( $pts, $cum, $dist ), 600 ),
 	);
+}
+
+/**
+ * Map line without the first and last few hundred metres (Tour book → Settings), so a run that starts
+ * at your door doesn't show where you live. Distance and profile still use the whole track.
+ */
+function tourbook_trim_line( $pts, $cum, $dist ) {
+	$trim = max( 0, (int) get_option( 'tourbook_trim_m', 200 ) ) / 1000;
+	$out  = array();
+	foreach ( $pts as $i => $p ) {
+		if ( $dist > 4 * $trim && ( $cum[ $i ] < $trim || $cum[ $i ] > $dist - $trim ) ) {
+			continue;
+		}
+		$out[] = array( round( $p[0], 5 ), round( $p[1], 5 ) );
+	}
+	return $out;
 }
 
 /** Great-circle distance in km. */
@@ -149,7 +165,7 @@ function tourbook_sync_track( $post_id ) {
 		return;
 	}
 	$path = get_attached_file( $att );
-	$sig  = $att . ':' . ( $path && file_exists( $path ) ? filemtime( $path ) : 0 );
+	$sig  = tourbook_track_sig( $att, $path );
 	if ( get_post_meta( $post_id, '_tb_track_src', true ) === $sig ) {
 		return;
 	}
@@ -179,8 +195,16 @@ function tourbook_sync_track( $post_id ) {
 	}
 }
 
-/** Decoded cached track of a tour, or null. */
+function tourbook_track_sig( $att, $path ) {
+	return $att . ':' . ( $path && file_exists( $path ) ? filemtime( $path ) : 0 ) . ':' . (int) get_option( 'tourbook_trim_m', 200 );
+}
+
+/** Decoded cached track of a tour, or null. Re-parses once if the file or the trim setting changed. */
 function tourbook_track( $post_id ) {
+	$att = (int) get_post_meta( $post_id, '_tb_gpx', true );
+	if ( $att && get_post_meta( $post_id, '_tb_track_src', true ) !== tourbook_track_sig( $att, get_attached_file( $att ) ) ) {
+		tourbook_sync_track( $post_id );
+	}
 	$j = get_post_meta( $post_id, '_tb_track', true );
 	if ( ! $j ) {
 		return null;
