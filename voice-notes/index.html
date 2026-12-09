@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob: data:; connect-src 'self' https://api.github.com https://api.dropboxapi.com https://content.dropboxapi.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14161a" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#f4f1ea" media="(prefers-color-scheme: light)">
@@ -476,7 +477,7 @@ async function saveNote(){
 
 /* ---------- lesson picker sheet ---------- */
 function catSelect(val){
-  return `<select>${CATS.map(c=>`<option value="${c.id}" ${c.id===val?"selected":""}>${c.icon} ${c.label}</option>`).join("")}</select>`;
+  return `<select>${CATS.map(c=>`<option value="${esc(c.id)}" ${c.id===val?"selected":""}>${c.icon} ${c.label}</option>`).join("")}</select>`;
 }
 function openLessonPicker(note, cands){
   const body = `
@@ -575,13 +576,13 @@ async function openNote(id){
   }
   openSheet(`
     <div class="row" style="justify-content:space-between;margin-top:4px">
-      <span class="tag ${n.phase}">${PHASES.find(p=>p.id===n.phase)?.label||n.phase}</span>
+      <span class="tag ${esc(n.phase)}">${esc(PHASES.find(p=>p.id===n.phase)?.label||n.phase)}</span>
       <span class="sub">${new Date(n.created).toLocaleString("en-GB",{weekday:"short",day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"})}</span>
     </div>
     <label class="f">Race</label>
-    <select id="nRace"><option value="">No race (general)</option>${S.races.map(r=>`<option value="${r.id}" ${r.id===n.raceId?"selected":""}>${esc(raceLabel(r))}</option>`).join("")}</select>
+    <select id="nRace"><option value="">No race (general)</option>${S.races.map(r=>`<option value="${esc(r.id)}" ${r.id===n.raceId?"selected":""}>${esc(raceLabel(r))}</option>`).join("")}</select>
     <label class="f">When</label>
-    <div class="chips" id="nPhase">${PHASES.map(p=>`<button class="chip" data-p="${p.id}" aria-pressed="${p.id===n.phase}">${p.label}</button>`).join("")}</div>
+    <div class="chips" id="nPhase">${PHASES.map(p=>`<button class="chip" data-p="${esc(p.id)}" aria-pressed="${p.id===n.phase}">${p.label}</button>`).join("")}</div>
     ${audioHtml}
     <label class="f">Transcript</label>
     <textarea id="nText">${esc(n.text)}</textarea>
@@ -610,10 +611,10 @@ async function openNote(id){
 function renderRecord(){
   $("#todayLbl").textContent = fmtDate(Date.now(),{weekday:"short",day:"numeric",month:"short"});
   const sel = $("#raceSel");
-  sel.innerHTML = `<option value="">No race (general)</option>` + S.races.map(r=>`<option value="${r.id}">${esc(raceLabel(r))}</option>`).join("");
+  sel.innerHTML = `<option value="">No race (general)</option>` + S.races.map(r=>`<option value="${esc(r.id)}">${esc(raceLabel(r))}</option>`).join("");
   if(S.raceId && !raceById(S.raceId)) S.raceId="";
   sel.value = S.raceId;
-  $("#phaseChips").innerHTML = PHASES.map(p=>`<button class="chip" data-p="${p.id}" aria-pressed="${p.id===S.phase}">${p.label}</button>`).join("");
+  $("#phaseChips").innerHTML = PHASES.map(p=>`<button class="chip" data-p="${esc(p.id)}" aria-pressed="${p.id===S.phase}">${p.label}</button>`).join("");
   const pr = PROMPTS[S.phase] || [];
   $("#prompts").innerHTML = pr.map(p=>`• ${esc(p)}`).join("<br>");
 }
@@ -639,7 +640,7 @@ function snippet(text, q){
 }
 function renderJournal(){
   const q = $("#q").value.trim().toLowerCase();
-  $("#filterChips").innerHTML = [{id:"all",label:"All"},...PHASES].map(p=>`<button class="chip" data-f="${p.id}" aria-pressed="${p.id===S.filter}">${p.label}</button>`).join("");
+  $("#filterChips").innerHTML = [{id:"all",label:"All"},...PHASES].map(p=>`<button class="chip" data-f="${esc(p.id)}" aria-pressed="${p.id===S.filter}">${p.label}</button>`).join("");
   const match = n => {
     if(S.filter!=="all" && n.phase!==S.filter) return false;
     if(!q) return true;
@@ -665,8 +666,8 @@ function renderJournal(){
     html += `<div class="race-h"><b>${esc(r?r.name:"General")}</b><span>${r?esc([r.kind, fmtDate(r.date)].filter(Boolean).join(" · ")):""}</span></div>`;
     if(r?.goal) html += `<div class="sub" style="margin:-4px 0 8px">Goal: ${esc(r.goal)}</div>`;
     if(hasBoth && !q) html += `<button class="btn small ghost" style="margin-bottom:8px" data-cmp="${k}">⇄ Plan vs reality</button>`;
-    html += list.map(n=>`<button class="note" data-id="${n.id}">
-      <div class="meta"><span class="tag ${n.phase}">${PHASES.find(p=>p.id===n.phase)?.label}</span>
+    html += list.map(n=>`<button class="note" data-id="${esc(n.id)}">
+      <div class="meta"><span class="tag ${esc(n.phase)}">${esc(PHASES.find(p=>p.id===n.phase)?.label)}</span>
       <span>${new Date(n.created).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}</span>
       ${n.hasAudio?`<span>🎙 ${fmtDur(n.dur||0)}</span>`:""}
       ${S.lessons.some(l=>l.noteId===n.id)?`<span>⭐ ${S.lessons.filter(l=>l.noteId===n.id).length}</span>`:""}</div>
@@ -696,7 +697,7 @@ function renderBrief(){
   const today = todayISO();
   const upcoming = S.races.filter(r=>r.date>=today).sort((a,b)=>a.date.localeCompare(b.date));
   const sel = $("#briefRace"), prev = sel.value || ls.get("briefRace","");
-  sel.innerHTML = `<option value="">Any next race</option>` + upcoming.concat(S.races.filter(r=>!(r.date>=today))).map(r=>`<option value="${r.id}">${esc(raceLabel(r))}${r.date>=today?"":" (past)"}</option>`).join("");
+  sel.innerHTML = `<option value="">Any next race</option>` + upcoming.concat(S.races.filter(r=>!(r.date>=today))).map(r=>`<option value="${esc(r.id)}">${esc(raceLabel(r))}${r.date>=today?"":" (past)"}</option>`).join("");
   sel.value = raceById(prev) ? prev : (upcoming[0]?.id || "");
   const target = raceById(sel.value);
   // Rank lessons: pinned first, then same race type, then newest.
@@ -708,13 +709,13 @@ function renderBrief(){
   $("#briefCount").textContent = total ? `${nd} of ${total} read${target?` for ${target.name}`:""}` : "";
   $("#briefProg").style.width = total ? (nd/total*100)+"%" : "0";
   const cats = CATS.filter(c=>S.lessons.some(l=>l.cat===c.id));
-  $("#briefFilter").innerHTML = cats.length>1 ? [{id:"all",label:"All",icon:""},...cats].map(c=>`<button class="chip" data-c="${c.id}" aria-pressed="${c.id===S.briefCat}">${c.icon} ${c.label}</button>`).join("") : "";
+  $("#briefFilter").innerHTML = cats.length>1 ? [{id:"all",label:"All",icon:""},...cats].map(c=>`<button class="chip" data-c="${esc(c.id)}" aria-pressed="${c.id===S.briefCat}">${c.icon} ${c.label}</button>`).join("") : "";
   if(!S.lessons.length){
     $("#briefList").innerHTML = `<div class="empty"><b>Your briefing is empty</b>After a race, record what happened. Sentences like "next time…", "nächstes Mal…" or "too fast on the first climb" get picked up as lessons and land here, ready to reread before the next start.</div>`; return;
   }
   const pinned = L.filter(l=>l.pinned);
   const rest = L.filter(l=>!l.pinned);
-  const row = l => { const r = raceById(l.raceId); return `<div class="lesson" data-id="${l.id}">
+  const row = l => { const r = raceById(l.raceId); return `<div class="lesson" data-id="${esc(l.id)}">
     <button class="dot ${done.has(l.id)?"done":""}" data-act="read" aria-label="Mark read">${done.has(l.id)?"✓":""}</button>
     <div class="lt">${esc(l.text)}<div class="src">${r?esc(r.name)+" · "+fmtDate(r.date,{month:"short",year:"numeric"}):fmtDate(l.created,{month:"short",year:"numeric"})}${target&&r&&r.kind===target.kind?" · same type":""}</div></div>
     <button class="pin ${l.pinned?"on":""}" data-act="pin" aria-label="${l.pinned?"Unpin":"Pin"}">📌</button></div>`; };
@@ -776,7 +777,7 @@ $("#readAloudBtn").onclick = () => {
 async function renderMore(){
   $("#raceList").innerHTML = S.races.length ? S.races.map(r=>{
     const n = S.notes.filter(x=>x.raceId===r.id).length;
-    return `<button class="note" data-race="${r.id}"><div class="meta"><span>${esc(r.kind||"")}</span><span>${fmtDate(r.date)}</span><span>${n} note${n===1?"":"s"}</span></div><b>${esc(r.name)}</b>${r.goal?`<div class="sub">${esc(r.goal)}</div>`:""}</button>`;
+    return `<button class="note" data-race="${esc(r.id)}"><div class="meta"><span>${esc(r.kind||"")}</span><span>${fmtDate(r.date)}</span><span>${n} note${n===1?"":"s"}</span></div><b>${esc(r.name)}</b>${r.goal?`<div class="sub">${esc(r.goal)}</div>`:""}</button>`;
   }).join("") : `<p class="sub">No races yet.</p>`;
   $("#langSel").value = ls.get("lang","de-CH");
   $("#liveStt").checked = ls.get("live", true);
