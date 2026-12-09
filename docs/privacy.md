@@ -36,7 +36,7 @@ The Impressum and Datenschutz pages are WordPress pages written by hand by the o
 - [ ] Mentions that map tiles are loaded from swisstopo and OpenTopoMap/OSM (visitor IP reaches them).
 - [ ] States whether cookies are set.
 - [ ] Contact for access/deletion requests.
-- [ ] Reviewed date, repeated with the six-month credential routine ([security.md](security.md#7c-planned-credential-rotation-routine)).
+- [ ] Reviewed date, repeated with the six-month credential routine ([security.md](security.md#7c-credential-rotation-routine)).
 
 ## Retention and deletion
 

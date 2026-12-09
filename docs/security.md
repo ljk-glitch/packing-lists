@@ -93,9 +93,9 @@ The setup page asks for a **90-day** fine-grained token, rejects classic tokens 
 
 Independent Analytics (WordPress plugin, owner-installed; settings **Unverified**) records visitor statistics on the server. Policy: **retention twelve months**; older data is deleted. Visitors' data stays in the site's own database (no third-party analytics service is known). Keep the Datenschutz (privacy policy) page in step with what the plugin collects, treat the analytics database like any other personal data in backups, and include the plugin in the update routine.
 
-## 7c. Planned credential rotation routine
+## 7c. Credential rotation routine
 
-**Planned (owner decision, not yet automated):** every six months rotate all credentials: GitHub sync token, GitHub plugin token, Nolio token(s), Dropbox authorisation if used, WordPress admin passwords and any hosting-panel/SFTP passwords. Put a recurring calendar reminder in place, follow [runbook.md](runbook.md#rotate-tokens), revoke the old credential first, deploy any hardened app version **before** entering new credentials into it, and note the date (not the secret) in `CHANGELOG.md`.
+**Owner decision (manual, not automated; last done 9 December 2026, next due about 9 June 2027):** every six months rotate all credentials: GitHub sync token, GitHub plugin token, Nolio token(s), Dropbox authorisation if used, WordPress admin passwords and any hosting-panel/SFTP passwords. Put a recurring calendar reminder in place, follow [runbook.md](runbook.md#rotate-tokens), revoke the old credential first, deploy any hardened app version **before** entering new credentials into it, and note the date (not the secret) in `CHANGELOG.md`.
 
 ## 8. Application security controls in the plugin (Implemented)
 
