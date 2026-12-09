@@ -111,3 +111,9 @@ Photo acknowledgement (v1.3.44): the public list `GET /wp-json/tourbook/v1/photo
 app removes a file from the inbox only when id and fingerprint both match, with an ordinary commit (no force-push). Photos
 imported by older versions get their fingerprint recorded on the next import run (option `tourbook_inbox_sha`). Update the
 plugin and the debrief app together: the new app does not empty the inbox against the old plugin.
+
+## Safety disclaimer and dated conditions (v1.3.45)
+- Every tour report (ski tours, trail runs, races, future ones) shows one line, "Recorded route, not a route recommendation. Conditions change.", in small muted text (about 5:1 contrast, no box). Built in `tourbook_disclaimer()` (`includes/render.php`), printed once per tour per request, not stored in the post content. Text can be changed with the `tourbook_disclaimer_text` filter.
+- Placement: directly above the GPX button (`tourbook_part_gpx()`, used by the GPX widget and the non-Elementor layout). When the tour has no public GPX it comes straight after the route information (route widget); the facts widget is a safety net if the route widget was removed from a custom template.
+- Facts block: "Avalanche danger on <date>" and "Conditions on <date>" use the tour date; the note names the SLF bulletin of that day and keeps the links to whiterisk.ch / slf.ch for the current bulletin.
+- Changelog: 1.3.45 adds the above. Follows 1.3.44 (photo acknowledgement, PR 32).
