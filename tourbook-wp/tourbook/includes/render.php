@@ -637,10 +637,21 @@ function tourbook_season_html( $a ) {
 	}
 	$tours = tourbook_tours( array( 'activity' => $a['activity'], 'from' => $from, 'to' => $to ) );
 	$s     = tourbook_totals( $tours );
-	$top   = null;
+	// Highest point: the highest summit reached (also on a day that turned back later), else the
+	// high point of a tour that went as planned.
+	$top = null;
 	foreach ( $tours as $t ) {
+		foreach ( (array) $t['peaks'] as $p ) {
+			$ph = is_object( $p ) ? (int) get_term_meta( $p->term_id, '_tb_height', true ) : 0;
+			if ( ! $ph && 1 === count( $t['peaks'] ) && $t['high'] ) {
+				$ph = (int) $t['high'];
+			}
+			if ( $ph && ( ! $top || $ph > $top['high'] ) ) {
+				$top = array( 'high' => $ph, 'name' => $p->name );
+			}
+		}
 		if ( ! $t['turned'] && $t['high'] && ( ! $top || $t['high'] > $top['high'] ) ) {
-			$top = $t;
+			$top = array( 'high' => (int) $t['high'], 'name' => 1 === count( $t['peaks'] ) ? $t['peaks'][0]->name : '' );
 		}
 	}
 	$label = trim( (string) $a['label'] );
@@ -670,7 +681,7 @@ function tourbook_season_html( $a ) {
 	$h .= $cell( tourbook_num( $s['vert'] ), 'm', __( 'vertical', 'tourbook' ) );
 	$h .= $cell( tourbook_num( $s['summits'] ), '', _n( 'summit', 'summits', $s['summits'], 'tourbook' ) );
 	if ( $top ) {
-		$h .= $cell( tourbook_num( $top['high'] ), 'm', __( 'highest', 'tourbook' ), 1 === count( $top['peaks'] ) ? $top['peaks'][0]->name : '' );
+		$h .= $cell( tourbook_num( $top['high'] ), 'm', __( 'highest', 'tourbook' ), $top['name'] );
 	} else {
 		$h .= $cell( '–', '', __( 'highest', 'tourbook' ) );
 	}

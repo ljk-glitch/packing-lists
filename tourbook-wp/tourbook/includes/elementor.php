@@ -214,17 +214,83 @@ function tourbook_overview_design() {
 	);
 }
 
+/** Overview page: Elementor Canvas on a white background, like the mockup. */
+function tourbook_overview_page_settings() {
+	return array(
+		'template'              => 'elementor_canvas',
+		'background_background' => 'classic',
+		'background_color'      => '#FFFFFF',
+	);
+}
+
+/**
+ * Put the overview design on a page (Settings → Overview page). The page's previous Elementor
+ * layout is kept in _tb_prev_elementor so it can be put back with one click.
+ */
+function tourbook_apply_overview( $page_id ) {
+	$page_id = (int) $page_id;
+	if ( 'page' !== get_post_type( $page_id ) || ! current_user_can( 'edit_post', $page_id ) ) {
+		return false;
+	}
+	$prev = array(
+		'data'     => (string) get_post_meta( $page_id, '_elementor_data', true ),
+		'settings' => get_post_meta( $page_id, '_elementor_page_settings', true ),
+		'mode'     => (string) get_post_meta( $page_id, '_elementor_edit_mode', true ),
+		'template' => (string) get_post_meta( $page_id, '_wp_page_template', true ),
+		'time'     => time(),
+	);
+	update_post_meta( $page_id, '_tb_prev_elementor', wp_slash( $prev ) );
+	update_post_meta( $page_id, '_elementor_edit_mode', 'builder' );
+	update_post_meta( $page_id, '_elementor_template_type', 'wp-page' );
+	update_post_meta( $page_id, '_elementor_version', defined( 'ELEMENTOR_VERSION' ) ? ELEMENTOR_VERSION : '3.0.0' );
+	update_post_meta( $page_id, '_elementor_data', wp_slash( wp_json_encode( tourbook_overview_design() ) ) );
+	update_post_meta( $page_id, '_elementor_page_settings', tourbook_overview_page_settings() );
+	update_post_meta( $page_id, '_wp_page_template', 'elementor_canvas' );
+	tourbook_el_clear_cache( $page_id );
+	return true;
+}
+
+/** Put back the layout a page had before tourbook_apply_overview(). */
+function tourbook_restore_overview( $page_id ) {
+	$page_id = (int) $page_id;
+	$prev    = get_post_meta( $page_id, '_tb_prev_elementor', true );
+	if ( ! is_array( $prev ) || ! current_user_can( 'edit_post', $page_id ) ) {
+		return false;
+	}
+	foreach ( array( 'data' => '_elementor_data', 'mode' => '_elementor_edit_mode', 'template' => '_wp_page_template' ) as $k => $meta ) {
+		if ( '' === (string) $prev[ $k ] ) {
+			delete_post_meta( $page_id, $meta );
+		} else {
+			update_post_meta( $page_id, $meta, wp_slash( $prev[ $k ] ) );
+		}
+	}
+	if ( $prev['settings'] ) {
+		update_post_meta( $page_id, '_elementor_page_settings', $prev['settings'] );
+	} else {
+		delete_post_meta( $page_id, '_elementor_page_settings' );
+	}
+	delete_post_meta( $page_id, '_tb_prev_elementor' );
+	tourbook_el_clear_cache( $page_id );
+	return true;
+}
+
+/** Drop Elementor's generated CSS of a page so it is rebuilt. */
+function tourbook_el_clear_cache( $page_id ) {
+	delete_post_meta( $page_id, '_elementor_css' );
+	delete_post_meta( $page_id, '_elementor_element_cache' );
+	if ( class_exists( '\Elementor\Plugin' ) && isset( \Elementor\Plugin::$instance->files_manager ) ) {
+		\Elementor\Plugin::$instance->files_manager->clear_cache();
+	}
+	clean_post_cache( $page_id );
+}
+
 /** The overview page as an Elementor export file (Templates → Saved Templates → Import). */
 function tourbook_overview_export() {
 	return array(
 		'content'       => tourbook_overview_design(),
-		'page_settings' => array(
-			'template'              => 'elementor_canvas',
-			'background_background' => 'classic',
-			'__globals__'           => array( 'background_color' => 'globals/colors?id=8eb6b9d' ),
-		),
+		'page_settings' => tourbook_overview_page_settings(),
 		'version'       => '0.4',
-		'title'         => 'tour book – overview',
+		'title'         => 'tour book – overview ' . TOURBOOK_VERSION,
 		'type'          => 'page',
 	);
 }

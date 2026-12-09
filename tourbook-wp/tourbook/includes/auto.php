@@ -340,6 +340,18 @@ function tourbook_settings_page() {
 		tourbook_reschedule();
 		$msg = __( 'Settings saved.', 'tourbook' );
 	}
+	if ( isset( $_POST['tourbook_overview_apply'] ) && check_admin_referer( 'tourbook_settings' ) ) {
+		$pid = isset( $_POST['tb_overview_page'] ) ? absint( $_POST['tb_overview_page'] ) : 0;
+		if ( empty( $_POST['tb_overview_ok'] ) ) {
+			$msg = __( 'Tick the box to confirm that the page layout may be replaced.', 'tourbook' );
+		} else {
+			$msg = tourbook_apply_overview( $pid ) ? __( 'The overview design is on the page now. Open it to check, or put the old layout back below.', 'tourbook' ) : __( 'Could not change that page.', 'tourbook' );
+		}
+	}
+	if ( isset( $_POST['tourbook_overview_undo'] ) && check_admin_referer( 'tourbook_settings' ) ) {
+		$pid = isset( $_POST['tourbook_overview_undo'] ) ? absint( $_POST['tourbook_overview_undo'] ) : 0;
+		$msg = tourbook_restore_overview( $pid ) ? __( 'The previous layout is back.', 'tourbook' ) : __( 'Nothing to put back.', 'tourbook' );
+	}
 	if ( isset( $_POST['tourbook_nolio_check'] ) && check_admin_referer( 'tourbook_settings' ) ) {
 		$err = tourbook_nolio_test();
 		$msg = $err ? $err : __( 'Nolio key works. Season numbers are read in the background and refreshed daily.', 'tourbook' );
@@ -395,6 +407,20 @@ function tourbook_settings_page() {
 			echo '<option value="' . esc_attr( $tp->ID ) . '"' . selected( $cur, $tp->ID, false ) . '>' . esc_html( $tp->post_title ) . '</option>';
 		}
 		echo '</select><p class="description">' . esc_html__( 'To change the design: import tourbook-tour-template.json under Templates → Saved Templates → Import, edit it in Elementor, then pick it here. Every new tour starts as a copy of it.', 'tourbook' ) . ' <a href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=tourbook_el_export' ), 'tourbook_el_export' ) ) . '">' . esc_html__( 'Download the built-in design (.json)', 'tourbook' ) . '</a> · <a href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=tourbook_el_export&design=overview' ), 'tourbook_el_export' ) ) . '">' . esc_html__( 'Download the overview page design (.json)', 'tourbook' ) . '</a></p></td></tr></tbody></table>';
+		$pages = get_pages( array( 'post_status' => 'publish,draft,private', 'sort_column' => 'post_title' ) );
+		echo '<h2>' . esc_html__( 'Overview page', 'tourbook' ) . '</h2><table class="form-table"><tbody><tr><th scope="row"><label for="tb_overview_page">' . esc_html__( 'Put the overview design on', 'tourbook' ) . '</label></th><td><select id="tb_overview_page" name="tb_overview_page">';
+		foreach ( $pages as $pg ) {
+			echo '<option value="' . esc_attr( $pg->ID ) . '"' . selected( false !== stripos( $pg->post_title, 'tour' ), true, false ) . '>' . esc_html( $pg->post_title . ( 'publish' === $pg->post_status ? '' : ' (' . $pg->post_status . ')' ) ) . '</option>';
+		}
+		echo '</select> <label><input type="checkbox" name="tb_overview_ok" value="1"> ' . esc_html__( 'replace this page\'s layout', 'tourbook' ) . '</label> <button class="button" name="tourbook_overview_apply" value="1">' . esc_html__( 'Put design on page', 'tourbook' ) . '</button>';
+		echo '<p class="description">' . esc_html__( 'Logo, title, intro, featured tour, season in numbers, map, tour cards, summit register, on a white Elementor Canvas page. The page\'s current layout is kept and can be put back here.', 'tourbook' ) . '</p>';
+		foreach ( $pages as $pg ) {
+			$prev = get_post_meta( $pg->ID, '_tb_prev_elementor', true );
+			if ( is_array( $prev ) ) {
+				echo '<p><button class="button-link" name="tourbook_overview_undo" value="' . esc_attr( $pg->ID ) . '">' . esc_html( sprintf( /* translators: page title */ __( 'Put back the previous layout of "%s"', 'tourbook' ), $pg->post_title ) ) . '</button></p>';
+			}
+		}
+		echo '</td></tr></tbody></table>';
 	}
 	$ns = tourbook_nolio_settings();
 	echo '<h2>' . esc_html__( 'Whole season from Nolio', 'tourbook' ) . '</h2>';
