@@ -73,6 +73,7 @@ function tourbook_fields() {
 		'vert'       => array( 'label' => __( 'Vertical (m)', 'tourbook' ), 'type' => 'int' ),
 		'high'       => array( 'label' => __( 'Summit / high point (m)', 'tourbook' ), 'type' => 'int' ),
 		'time'       => array( 'label' => __( 'Time', 'tourbook' ), 'type' => 'text', 'help' => __( 'e.g. "3:40" or "2 days".', 'tourbook' ) ),
+		'grade'      => array( 'label' => __( 'Difficulty', 'tourbook' ), 'type' => 'text', 'help' => __( 'Optional, hidden when empty. SAC scale, e.g. ski WS+, ZS-, S; hike T3, T5; climb II, PD.', 'tourbook' ) ),
 		'danger'     => array( 'label' => __( 'Avalanche danger', 'tourbook' ), 'type' => 'int' ),
 		'danger_sub' => array( 'label' => __( 'Danger sub-level', 'tourbook' ), 'type' => 'text' ),
 		'turned'     => array( 'label' => __( 'Turned back before the summit', 'tourbook' ), 'type' => 'bool' ),

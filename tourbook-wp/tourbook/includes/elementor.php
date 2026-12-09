@@ -288,6 +288,7 @@ function tourbook_el_defaults() {
 		'vert'       => '',
 		'high'       => '',
 		'time'       => '',
+		'grade'      => '',
 		'danger'     => '',
 		'turned'     => '',
 		'badge'      => '',
@@ -397,6 +398,7 @@ add_action(
 		$text( 'vert', __( 'Vertical (m)', 'tourbook' ) );
 		$text( 'high', __( 'Summit / high point (m)', 'tourbook' ) );
 		$text( 'time', __( 'Time', 'tourbook' ) );
+		$text( 'grade', __( 'Difficulty (optional, e.g. WS+, T4)', 'tourbook' ) );
 		$dang = array( '' => __( 'Not set', 'tourbook' ) );
 		foreach ( tourbook_danger_levels() as $lvl => $d ) {
 			foreach ( array( '-', '', '+' ) as $sub ) {
@@ -446,7 +448,7 @@ add_action(
 			return array_key_exists( 'tb_' . $k, $s ) ? $s[ 'tb_' . $k ] : ( isset( $def[ $k ] ) ? $def[ $k ] : '' );
 		};
 		$in = array();
-		foreach ( array( 'date', 'activity', 'subtitle', 'region', 'start', 'distance', 'vert', 'high', 'time', 'danger', 'badge', 'badge_text', 'goal', 'conditions', 'gear', 'fueling' ) as $k ) {
+		foreach ( array( 'date', 'activity', 'subtitle', 'region', 'start', 'distance', 'vert', 'high', 'time', 'grade', 'danger', 'badge', 'badge_text', 'goal', 'conditions', 'gear', 'fueling' ) as $k ) {
 			if ( $has( $k ) ) {
 				$in[ $k ] = (string) $get( $k );
 			}

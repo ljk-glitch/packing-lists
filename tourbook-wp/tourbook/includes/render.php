@@ -189,6 +189,9 @@ function tourbook_strip( $t ) {
 	} elseif ( ! empty( $t['goal'] ) && ! empty( $t['turned'] ) ) {
 		$cells[] = array( __( 'goal', 'tourbook' ), esc_html( $t['goal'] ) );
 	}
+	if ( ! empty( $t['grade'] ) ) {
+		$cells[] = array( __( 'grade', 'tourbook' ), esc_html( $t['grade'] ) );
+	}
 	$plan    = tourbook_plan_label( $t );
 	$cells[] = array( __( 'plan', 'tourbook' ), esc_html( $plan ? $plan : __( 'as planned', 'tourbook' ) ) );
 	$h       = '<div class="tb-strip tb-' . ( tourbook_is_winter( $t['activity'] ) ? 'winter' : 'summer' ) . '"><dl>';
@@ -276,6 +279,9 @@ function tourbook_part_facts( $t ) {
 	}
 	if ( $t['region'] ) {
 		$rows[] = array( __( 'Region', 'tourbook' ), esc_html( $t['region'] ) );
+	}
+	if ( ! empty( $t['grade'] ) ) {
+		$rows[] = array( __( 'Difficulty', 'tourbook' ), esc_html( $t['grade'] ) );
 	}
 	$levels = tourbook_danger_levels();
 	if ( $t['danger'] && isset( $levels[ $t['danger'] ] ) ) {
