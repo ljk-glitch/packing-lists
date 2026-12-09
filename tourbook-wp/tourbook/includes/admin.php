@@ -492,6 +492,8 @@ function tourbook_start_page() {
 		echo '<tr><td><code>' . esc_html( $code ) . '</code></td><td>' . esc_html( $desc ) . '</td></tr>';
 	}
 	echo '</tbody></table>';
-	echo '<p>' . wp_kses_post( sprintf( __( 'All published tours are also listed at <a href="%s">%s</a>.', 'tourbook' ), esc_url( get_post_type_archive_link( 'tour' ) ), esc_html( get_post_type_archive_link( 'tour' ) ) ) ) . '</p>';
+	if ( get_post_type_archive_link( 'tour' ) ) {
+		echo '<p>' . wp_kses_post( sprintf( __( 'All published tours are also listed at <a href="%s">%s</a>.', 'tourbook' ), esc_url( get_post_type_archive_link( 'tour' ) ), esc_html( get_post_type_archive_link( 'tour' ) ) ) ) . '</p>';
+	}
 	echo '</div>';
 }

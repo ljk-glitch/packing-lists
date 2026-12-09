@@ -91,3 +91,8 @@ v1.3.39 (Loris + outside feedback): teaser photo 4:3 by default; lowercase 16px 
 - Race reports: activity `race`. Related tours and back link in the Pager widget.
 - Speed: hero image sized to the text column and loaded first, Leaflet CSS non-blocking, scripts deferred, `assets/tourbook.min.css` (build: `python3 tools/minify-css.py tourbook/assets/tourbook.css tourbook/assets/tourbook.min.css` before zipping).
 - Tests: `tests/security-checks.php` (3 environment-only failures, same as before) and `tests/seo-checks.py` (needs `tests/seo-fixtures.php` loaded in a local WordPress).
+
+## 1.3.41 (2026-12-09)
+- `includes/privacy.php` (Tour book → Privacy): cleaning of all photos already in the media library (also homepage photos, every size and the unscaled original; Imagick, else lossless plain-PHP cleaning of JPEG/PNG/WebP), GPX clean-up (public files rewritten, old full-route files deleted after their points are kept privately), private places (radius cut-out from map, GPX and markers for all activities), peak pages and tours archive off by default (302 to the overview, out of the sitemap, summit names plain text), name check that holds a tour as draft until confirmed.
+- Tour book → Tour pages: one date format, wording of the turned back / cut short badge.
+- Test: `tests/privacy-checks.php` (local WordPress, needs three small fixture images).

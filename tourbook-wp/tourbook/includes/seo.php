@@ -415,8 +415,6 @@ add_filter(
 		$noindex = false;
 		if ( is_singular( 'tour' ) ) {
 			$noindex = ! tourbook_seo_public( get_queried_object_id() );
-		} elseif ( is_post_type_archive( 'tour' ) ) {
-			$noindex = true; // /tours/ duplicates the Tour book overview page.
 		} elseif ( is_tax( 'tour_peak' ) ) {
 			$term    = get_queried_object();
 			$noindex = $term && count( tourbook_posts_of_peak( $term->term_id ) ) < max( 1, (int) tourbook_seo( 'peak_min' ) );

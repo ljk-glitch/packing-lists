@@ -104,9 +104,9 @@ function tourbook_fields() {
 /** Wordings for the badge of a tour that did not go as planned ('' is the default). */
 function tourbook_badge_choices() {
 	return array(
-		''        => __( 'Turned back', 'tourbook' ),
-		'short'   => __( 'Cut short', 'tourbook' ),
-		'changed' => __( 'Changed plan', 'tourbook' ),
+		''        => (string) tourbook_design( 'lbl_turned' ),
+		'short'   => (string) tourbook_design( 'lbl_short' ),
+		'changed' => (string) tourbook_design( 'lbl_changed' ),
 		'custom'  => __( 'Own text', 'tourbook' ),
 	);
 }
@@ -307,11 +307,20 @@ function tourbook_km( $km ) {
 	return tourbook_num( $km, abs( $km - round( $km ) ) < 0.05 ? 0 : 1 );
 }
 
-/** Date in the site's date format. */
+/** Date format of the whole tour book (PHP date format, set in Tour book → Tour pages). */
+function tourbook_date_format() {
+	$f = (string) tourbook_design( 'date_fmt' );
+	return '' !== $f ? $f : 'j M Y';
+}
+
+/** Date from a timestamp, in the one date format of the tour book (English month names, also in a German admin). */
+function tourbook_date_ts( $ts ) {
+	return $ts ? gmdate( tourbook_date_format(), (int) $ts ) : '';
+}
+
+/** Date like "5 Dec 2026". */
 function tourbook_date( $ymd ) {
-	$ts = strtotime( $ymd . ' 12:00:00' );
-	// English like the rest of the tour book, also when the WordPress admin is in German.
-	return $ts ? gmdate( 'j F Y', $ts ) : '';
+	return tourbook_date_ts( strtotime( $ymd . ' 12:00:00' ) );
 }
 
 /** Name of the main peak of a tour (first assigned peak term, else title). */

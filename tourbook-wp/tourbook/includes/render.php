@@ -111,22 +111,21 @@ function tourbook_meta_line( $t, $with_region = true ) {
 function tourbook_badges( $t ) {
 	$h = '<span class="tb-tag tb-' . ( tourbook_is_winter( $t['activity'] ) ? 'winter' : 'summer' ) . '">' . esc_html( tourbook_label( $t ) ) . '</span>';
 	if ( $t['turned'] ) {
-		$label = __( 'Turned back', 'tourbook' );
 		$kind  = isset( $t['badge'] ) ? (string) $t['badge'] : '';
 		$own   = isset( $t['badge_text'] ) ? trim( (string) $t['badge_text'] ) : '';
 		$names = tourbook_badge_choices();
 		$first = ! empty( $t['peaks'] ) ? reset( $t['peaks'] ) : null;
 		$peak  = $first ? ( is_object( $first ) ? $first->name : (string) $first ) : '';
+		$after = trim( (string) tourbook_design( 'lbl_after' ) ); // e.g. "after reaching %s".
 		if ( 'custom' === $kind && '' !== $own ) {
 			$label = $own;
 		} elseif ( 'changed' === $kind ) {
 			$label = $names['changed'];
-		} elseif ( 'short' === $kind ) {
-			/* translators: %s: name of the summit reached before the tour was cut short */
-			$label = $peak ? sprintf( __( 'Cut short after reaching %s', 'tourbook' ), $peak ) : $names['short'];
-		} elseif ( $peak ) {
-			/* translators: %s: name of the summit reached before turning back */
-			$label = sprintf( __( 'Turned back after reaching %s', 'tourbook' ), $peak );
+		} else {
+			$label = 'short' === $kind ? $names['short'] : $names[''];
+			if ( $peak && false !== strpos( $after, '%s' ) ) {
+				$label .= ' ' . str_replace( '%s', $peak, $after );
+			}
 		}
 		$h .= '<span class="tb-tag tb-turned">' . esc_html( $label ) . '</span>';
 	}
@@ -224,7 +223,7 @@ function tourbook_strip( $t ) {
 		// Race report: category, date, result, outcome.
 		$cells = array( array( __( 'category', 'tourbook' ), esc_html( ! empty( $t['race_cat'] ) ? $t['race_cat'] : __( 'race', 'tourbook' ) ) ) );
 		if ( $ts ) {
-			$cells[] = array( __( 'date', 'tourbook' ), '<time datetime="' . esc_attr( $t['date'] ) . '">' . esc_html( gmdate( 'd.m.y', $ts ) ) . '</time>' );
+			$cells[] = array( __( 'date', 'tourbook' ), '<time datetime="' . esc_attr( $t['date'] ) . '">' . esc_html( tourbook_date_ts( $ts ) ) . '</time>' );
 		}
 		if ( ! empty( $t['result'] ) ) {
 			$cells[] = array( __( 'result', 'tourbook' ), esc_html( $t['result'] ) );
@@ -237,11 +236,11 @@ function tourbook_strip( $t ) {
 		return $h . '</dl></div>';
 	}
 	if ( $ts ) {
-		$cells[] = array( __( 'date', 'tourbook' ), '<time datetime="' . esc_attr( $t['date'] ) . '">' . esc_html( gmdate( 'd.m.y', $ts ) ) . '</time>' );
+		$cells[] = array( __( 'date', 'tourbook' ), '<time datetime="' . esc_attr( $t['date'] ) . '">' . esc_html( tourbook_date_ts( $ts ) ) . '</time>' );
 	}
 	$link = function ( $p ) {
-		$u = get_term_link( $p );
-		return is_wp_error( $u ) ? esc_html( $p->name ) : '<a href="' . esc_url( $u ) . '">' . esc_html( $p->name ) . '</a>';
+		$u = tourbook_peak_url( $p );
+		return '' === $u ? esc_html( $p->name ) : '<a href="' . esc_url( $u ) . '">' . esc_html( $p->name ) . '</a>';
 	};
 	$more = '';
 	$n    = count( $peaks );
@@ -405,7 +404,8 @@ function tourbook_part_facts( $t ) {
 		$links = array();
 		foreach ( $t['peaks'] as $p ) {
 			$ht      = (int) get_term_meta( $p->term_id, '_tb_height', true );
-			$links[] = '<a href="' . esc_url( get_term_link( $p ) ) . '">' . esc_html( $p->name ) . '</a>' . ( $ht ? ' ' . esc_html( tourbook_num( $ht ) ) . ' m' : '' );
+			$pu      = tourbook_peak_url( $p );
+			$links[] = ( '' === $pu ? esc_html( $p->name ) : '<a href="' . esc_url( $pu ) . '">' . esc_html( $p->name ) . '</a>' ) . ( $ht ? ' ' . esc_html( tourbook_num( $ht ) ) . ' m' : '' );
 		}
 		$rows[] = array( _n( 'Summit', 'Summits', count( $links ), 'tourbook' ), implode( ', ', $links ) );
 	}
@@ -489,7 +489,7 @@ function tourbook_pager( $t ) {
 		return '<a class="tb-pg tb-pg-' . $dir . ' tb-' . ( tourbook_is_winter( $x['activity'] ) ? 'winter' : 'summer' ) . '" href="' . esc_url( $x['url'] ) . '">'
 			. '<span class="tb-pg-k">' . esc_html( $lab ) . '</span>'
 			. '<span class="tb-pg-t">' . esc_html( $x['title'] ) . '</span>'
-			. '<span class="tb-pg-m">' . esc_html( tourbook_label( $x ) . ( $ts ? ' · ' . gmdate( 'd.m.y', $ts ) : '' ) ) . '</span></a>';
+			. '<span class="tb-pg-m">' . esc_html( tourbook_label( $x ) . ( $ts ? ' · ' . tourbook_date_ts( $ts ) : '' ) ) . '</span></a>';
 	};
 	return '<nav class="tb-pager" aria-label="' . esc_attr__( 'More tours', 'tourbook' ) . '">' . $cell( $older, 'older' ) . $cell( $newer, 'newer' ) . '</nav>';
 }
@@ -679,7 +679,7 @@ function tourbook_card( $t, $label = '', $intro = '' ) {
 	$cells = array( tourbook_label( $t ) );
 	$ts    = $t['date'] ? strtotime( $t['date'] . ' 12:00:00' ) : 0;
 	if ( $ts ) {
-		$cells[] = gmdate( 'd.m.y', $ts );
+		$cells[] = tourbook_date_ts( $ts );
 	}
 	$n = count( (array) $t['peaks'] );
 	if ( tourbook_is_race( $t ) ) {
@@ -931,7 +931,7 @@ function tourbook_register_html( $limit = 6, $search = true, $title = '' ) {
 		$search = remove_accents( strtolower( $r['name'] . ' ' . $r['region'] ) );
 		$h     .= '<li data-height="' . esc_attr( $r['height'] ) . '" data-last="' . esc_attr( $r['last'] ) . '" data-count="' . esc_attr( $r['count'] ) . '" data-name="' . esc_attr( remove_accents( strtolower( $r['name'] ) ) ) . '" data-q="' . esc_attr( $search ) . '"' . ( $limit && $i >= $limit ? ' class="tb-over"' : '' ) . '>';
 		$h     .= $name . '<span class="tb-rh">' . ( $r['height'] ? esc_html( tourbook_num( $r['height'] ) ) . ' m' : '–' ) . '</span>';
-		$h     .= '<span class="tb-rm">' . ( $r['region'] ? '<span>' . esc_html( $r['region'] ) . '</span>' : '' ) . $kind . '<span class="tb-rc">' . esc_html( $r['count'] ) . '×' . ( $last ? ' · ' . esc_html__( 'last', 'tourbook' ) . ' ' . esc_html( gmdate( 'd.m.y', $last ) ) : '' ) . '</span></span></li>';
+		$h     .= '<span class="tb-rm">' . ( $r['region'] ? '<span>' . esc_html( $r['region'] ) . '</span>' : '' ) . $kind . '<span class="tb-rc">' . esc_html( $r['count'] ) . '×' . ( $last ? ' · ' . esc_html__( 'last', 'tourbook' ) . ' ' . esc_html( tourbook_date_ts( $last ) ) : '' ) . '</span></span></li>';
 	}
 	$h .= '</ol><p class="tb-empty tb-rnone" hidden>' . esc_html__( 'No summit matches.', 'tourbook' ) . '</p>';
 	if ( $limit && $total > $limit ) {

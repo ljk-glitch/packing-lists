@@ -101,7 +101,7 @@ function tourbook_sc_map( $atts ) {
 			'w' => tourbook_is_winter( $t['activity'] ) ? 1 : 0,
 			't' => $t['title'],
 			'u' => esc_url_raw( $t['url'] ),
-			'd' => gmdate( 'd.m.y', strtotime( $t['date'] ) ),
+			'd' => tourbook_date_ts( strtotime( $t['date'] ) ),
 			'k' => tourbook_label( $t ),
 			'i' => $img ? $img : '',
 		);

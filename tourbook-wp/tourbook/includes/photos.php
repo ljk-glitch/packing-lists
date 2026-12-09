@@ -216,10 +216,170 @@ function tourbook_image_has_location( $file ) {
 	return null;
 }
 
-/** Remove all metadata (GPS included) from one image file; upright, colour profile kept. Needs Imagick. */
-function tourbook_strip_location( $file ) {
-	if ( ! class_exists( 'Imagick' ) || ! is_readable( $file ) || ! is_writable( $file ) ) {
+/**
+ * Lossless metadata removal without Imagick or GD: JPEG segments, PNG chunks and WebP chunks that hold EXIF,
+ * XMP, IPTC or comments are dropped (picture data untouched). A JPEG keeps a tiny EXIF block with only the
+ * orientation, so upright photos stay upright. Data appended after the picture (phone previews, gain maps)
+ * is cut off. Returns true when the file was rewritten clean.
+ */
+function tourbook_strip_plain( $file ) {
+	$data = @file_get_contents( $file ); // phpcs:ignore WordPress.PHP.NoSilencedErrors, WordPress.WP.AlternativeFunctions
+	if ( false === $data || strlen( $data ) < 12 ) {
 		return false;
+	}
+	if ( "\xFF\xD8" === substr( $data, 0, 2 ) ) {
+		$out = tourbook_jpeg_clean( $data );
+	} elseif ( "\x89PNG\r\n\x1a\n" === substr( $data, 0, 8 ) ) {
+		$out = tourbook_png_clean( $data );
+	} elseif ( 'RIFF' === substr( $data, 0, 4 ) && 'WEBP' === substr( $data, 8, 4 ) ) {
+		$out = tourbook_webp_clean( $data );
+	} else {
+		return false; // GIF, HEIC, AVIF, TIFF: not handled here, the caller keeps the photo out if it has a location.
+	}
+	if ( null === $out || false !== stripos( $out, 'GPSLatitude' ) ) {
+		return false;
+	}
+	$tmp = $file . '.tb-tmp';
+	if ( false === file_put_contents( $tmp, $out ) || ! @rename( $tmp, $file ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors, WordPress.WP.AlternativeFunctions
+		wp_delete_file( $tmp );
+		return false;
+	}
+	return true;
+}
+
+/** Orientation (1-8) from the EXIF block of a JPEG, 1 when there is none. */
+function tourbook_jpeg_orientation( $exif ) {
+	if ( 'Exif' . "\0\0" !== substr( $exif, 0, 6 ) || strlen( $exif ) < 20 ) {
+		return 1;
+	}
+	$t  = substr( $exif, 6 );
+	$be = 'MM' === substr( $t, 0, 2 );
+	if ( ! $be && 'II' !== substr( $t, 0, 2 ) ) {
+		return 1;
+	}
+	$u16 = function ( $o ) use ( $t, $be ) {
+		return strlen( $t ) >= $o + 2 ? unpack( $be ? 'n' : 'v', substr( $t, $o, 2 ) )[1] : 0;
+	};
+	$u32 = function ( $o ) use ( $t, $be ) {
+		return strlen( $t ) >= $o + 4 ? unpack( $be ? 'N' : 'V', substr( $t, $o, 4 ) )[1] : 0;
+	};
+	$ifd = $u32( 4 );
+	$n   = $u16( $ifd );
+	for ( $i = 0; $i < min( $n, 64 ); $i++ ) {
+		$e = $ifd + 2 + $i * 12;
+		if ( 0x0112 === $u16( $e ) ) {
+			$v = $u16( $e + 8 );
+			return $v >= 1 && $v <= 8 ? $v : 1;
+		}
+	}
+	return 1;
+}
+
+function tourbook_jpeg_clean( $d ) {
+	$len = strlen( $d );
+	$pos = 2;
+	$out = "\xFF\xD8";
+	$ori = 1;
+	$keep = '';
+	while ( $pos + 4 <= $len ) {
+		if ( "\xFF" !== $d[ $pos ] ) {
+			return null; // Not a well-formed JPEG: leave it alone.
+		}
+		$m = ord( $d[ $pos + 1 ] );
+		if ( 0xFF === $m ) {
+			++$pos;
+			continue;
+		}
+		if ( 0xDA === $m ) {
+			break; // Start of the picture data.
+		}
+		$sl = unpack( 'n', substr( $d, $pos + 2, 2 ) )[1];
+		if ( $sl < 2 || $pos + 2 + $sl > $len ) {
+			return null;
+		}
+		$seg  = substr( $d, $pos, 2 + $sl );
+		$body = substr( $seg, 4 );
+		if ( 0xE1 === $m && 'Exif' . "\0\0" === substr( $body, 0, 6 ) ) {
+			$ori = tourbook_jpeg_orientation( $body );
+		}
+		$drop = ( 0xE1 === $m ) || ( 0xED === $m ) || ( 0xFE === $m )
+			|| ( 0xE2 === $m && 'ICC_PROFILE' !== substr( $body, 0, 11 ) )
+			|| ( $m >= 0xE3 && $m <= 0xEF && 0xEE !== $m && 0xED !== $m );
+		if ( ! $drop ) {
+			$keep .= $seg;
+		}
+		$pos += 2 + $sl;
+	}
+	if ( $pos + 2 > $len ) {
+		return null;
+	}
+	if ( $ori > 1 ) {
+		$tiff = "MM\0*\0\0\0\x08" . "\0\x01" . "\x01\x12\0\x03\0\0\0\x01" . pack( 'n', $ori ) . "\0\0" . "\0\0\0\0";
+		$body = 'Exif' . "\0\0" . $tiff;
+		$out .= "\xFF\xE1" . pack( 'n', strlen( $body ) + 2 ) . $body;
+	}
+	$out .= $keep;
+	// Picture data up to the end-of-image marker; FF D9 cannot occur inside coded data.
+	$end = strpos( $d, "\xFF\xD9", $pos );
+	if ( false === $end ) {
+		return null;
+	}
+	return $out . substr( $d, $pos, $end + 2 - $pos );
+}
+
+function tourbook_png_clean( $d ) {
+	$len = strlen( $d );
+	$pos = 8;
+	$out = substr( $d, 0, 8 );
+	while ( $pos + 12 <= $len ) {
+		$cl   = unpack( 'N', substr( $d, $pos, 4 ) )[1];
+		$type = substr( $d, $pos + 4, 4 );
+		if ( $pos + 12 + $cl > $len ) {
+			return null;
+		}
+		if ( ! in_array( $type, array( 'eXIf', 'tEXt', 'zTXt', 'iTXt', 'tIME' ), true ) ) {
+			$out .= substr( $d, $pos, 12 + $cl );
+		}
+		$pos += 12 + $cl;
+		if ( 'IEND' === $type ) {
+			return $out;
+		}
+	}
+	return null;
+}
+
+function tourbook_webp_clean( $d ) {
+	$len = strlen( $d );
+	$pos = 12;
+	$out = '';
+	while ( $pos + 8 <= $len ) {
+		$type = substr( $d, $pos, 4 );
+		$cl   = unpack( 'V', substr( $d, $pos + 4, 4 ) )[1];
+		$tot  = 8 + $cl + ( $cl & 1 );
+		if ( $pos + 8 + $cl > $len ) {
+			return null;
+		}
+		$chunk = substr( $d, $pos, $tot );
+		if ( 'EXIF' === $type || 'XMP ' === $type ) {
+			$pos += $tot;
+			continue;
+		}
+		if ( 'VP8X' === $type && $cl >= 10 ) {
+			$chunk[8] = chr( ord( $chunk[8] ) & ~0x0C ); // EXIF and XMP flags off.
+		}
+		$out .= $chunk;
+		$pos += $tot;
+	}
+	return 'RIFF' . pack( 'V', strlen( $out ) + 4 ) . 'WEBP' . $out;
+}
+
+/** Remove all metadata (GPS included) from one image file; upright, colour profile kept. Imagick, else plain PHP. */
+function tourbook_strip_location( $file ) {
+	if ( ! is_readable( $file ) || ! is_writable( $file ) ) {
+		return false;
+	}
+	if ( ! class_exists( 'Imagick' ) ) {
+		return tourbook_strip_plain( $file ); // No Imagick: lossless clean-up in plain PHP (JPEG, PNG, WebP).
 	}
 	try {
 		$im = new Imagick( $file );
@@ -457,7 +617,7 @@ add_action(
 			return;
 		}
 		if ( ! class_exists( 'Imagick' ) ) {
-			echo '<div class="notice notice-warning"><p><strong>' . esc_html__( 'Tour book:', 'tourbook' ) . '</strong> ' . esc_html__( 'this server has no Imagick, so location data cannot be removed from photos. Photos that contain a GPS position are refused for tours and left out of tour galleries. Remove the location on your phone before uploading (iPhone: Share → Options → Location off), or ask your host to enable the PHP Imagick extension.', 'tourbook' ) . '</p></div>';
+			echo '<div class="notice notice-info"><p><strong>' . esc_html__( 'Tour book:', 'tourbook' ) . '</strong> ' . esc_html__( 'this server has no Imagick. Location data is removed from JPEG, PNG and WebP photos directly in the file (the picture is not changed). Other formats (HEIC, AVIF, TIFF, GIF) that contain a location are refused and left out of tour galleries; export them as JPEG, or ask your host to enable the PHP Imagick extension.', 'tourbook' ) . '</p></div>';
 		}
 		$post_id = isset( $_GET['post'] ) ? absint( $_GET['post'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification
 		$bad     = $post_id ? (array) get_post_meta( $post_id, '_tb_photo_warn', true ) : array();
@@ -488,12 +648,12 @@ add_filter(
 		if ( empty( $upload['file'] ) || empty( $upload['type'] ) || ! in_array( $upload['type'], $types, true ) ) {
 			return $upload;
 		}
-		if ( ! apply_filters( 'tourbook_strip_location', tourbook_uploading_for_tour(), $upload ) ) {
+		if ( ! apply_filters( 'tourbook_strip_location', tourbook_uploading_for_tour() || tourbook_priv( 'strip_all' ), $upload ) ) {
 			return $upload;
 		}
 		// With Imagick every tour photo loses all its metadata, GPS or not; without it, only photos
 		// that are known to carry no position get through.
-		if ( class_exists( 'Imagick' ) ? tourbook_strip_location( $upload['file'] ) : false === tourbook_image_has_location( $upload['file'] ) ) {
+		if ( tourbook_strip_location( $upload['file'] ) || false === tourbook_image_has_location( $upload['file'] ) ) {
 			return $upload;
 		}
 		wp_delete_file( $upload['file'] );

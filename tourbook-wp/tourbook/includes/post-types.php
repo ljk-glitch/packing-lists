@@ -53,7 +53,7 @@ function tourbook_register_types() {
 			),
 			'public'        => true,
 			'show_in_rest'  => true,
-			'has_archive'   => 'tours',
+			'has_archive'   => tourbook_priv( 'archive' ) ? 'tours' : false,
 			'rewrite'       => array( 'slug' => 'tours', 'with_front' => false ),
 			'menu_icon'     => 'dashicons-location-alt',
 			'menu_position' => 6,
@@ -75,11 +75,12 @@ function tourbook_register_types() {
 				'not_found'     => __( 'No peaks yet', 'tourbook' ),
 				'menu_name'     => __( 'Peaks', 'tourbook' ),
 			),
-			'public'            => true,
-			'hierarchical'      => false,
-			'show_in_rest'      => true,
-			'show_admin_column' => true,
-			'rewrite'           => array( 'slug' => 'peak', 'with_front' => false ),
+			'public'             => true,
+			'publicly_queryable' => (bool) tourbook_priv( 'peaks' ), // Off by default: no public peak pages (Tour book → Privacy).
+			'hierarchical'       => false,
+			'show_in_rest'       => true,
+			'show_admin_column'  => true,
+			'rewrite'            => tourbook_priv( 'peaks' ) ? array( 'slug' => 'peak', 'with_front' => false ) : false,
 		)
 	);
 
@@ -198,7 +199,7 @@ add_filter(
 add_action(
 	'template_redirect',
 	function () {
-		if ( is_tax( 'tour_peak' ) ) {
+		if ( tourbook_priv( 'peaks' ) && is_tax( 'tour_peak' ) ) {
 			$term = get_queried_object();
 			if ( $term && ! $term->count && ! current_user_can( 'edit_posts' ) ) {
 				global $wp_query;

@@ -23,6 +23,11 @@ function tourbook_design_defaults() {
 		'layout'     => 'elementor_header_footer', // Page layout of tours: elementor_header_footer | elementor_canvas | default.
 		'back_text'  => '← back to tour book',
 		'back_url'   => '',
+		'date_fmt'   => 'j M Y',  // One date format everywhere (PHP date format).
+		'lbl_turned' => 'Turned back',
+		'lbl_short'  => 'Cut short',
+		'lbl_changed' => 'Changed plan',
+		'lbl_after'  => 'after reaching %s', // Added when the tour has a summit. Empty = left out.
 		'redirect'   => 1,
 		'redirect_from' => 'tourbook',
 		'redirect_to'   => '/tour-book/',
@@ -67,6 +72,11 @@ function tourbook_design_sanitize( $in ) {
 		'layout'   => isset( $in['layout'] ) && in_array( $in['layout'], array( 'elementor_header_footer', 'elementor_canvas', 'default' ), true ) ? $in['layout'] : $d['layout'],
 		'back_text' => isset( $in['back_text'] ) ? trim( sanitize_text_field( $in['back_text'] ) ) : $d['back_text'],
 		'back_url' => isset( $in['back_url'] ) ? esc_url_raw( trim( (string) $in['back_url'] ), array( 'http', 'https' ) ) : '',
+		'date_fmt' => isset( $in['date_fmt'] ) && in_array( $in['date_fmt'], array( 'j F Y', 'j M Y', 'd.m.Y', 'd.m.y', 'Y-m-d' ), true ) ? $in['date_fmt'] : $d['date_fmt'],
+		'lbl_turned' => isset( $in['lbl_turned'] ) && '' !== trim( $in['lbl_turned'] ) ? sanitize_text_field( $in['lbl_turned'] ) : $d['lbl_turned'],
+		'lbl_short' => isset( $in['lbl_short'] ) && '' !== trim( $in['lbl_short'] ) ? sanitize_text_field( $in['lbl_short'] ) : $d['lbl_short'],
+		'lbl_changed' => isset( $in['lbl_changed'] ) && '' !== trim( $in['lbl_changed'] ) ? sanitize_text_field( $in['lbl_changed'] ) : $d['lbl_changed'],
+		'lbl_after' => isset( $in['lbl_after'] ) ? sanitize_text_field( $in['lbl_after'] ) : $d['lbl_after'],
 		'redirect' => empty( $in['redirect'] ) ? 0 : 1,
 		'redirect_from' => isset( $in['redirect_from'] ) ? trim( preg_replace( '#[^a-z0-9/_-]#', '', strtolower( (string) $in['redirect_from'] ) ), '/' ) : $d['redirect_from'],
 		'redirect_to' => isset( $in['redirect_to'] ) ? tourbook_local_path( (string) $in['redirect_to'] ) : $d['redirect_to'],
@@ -273,6 +283,16 @@ function tourbook_design_page() {
 	$num( 'map_h', __( 'Route map height, desktop', 'tourbook' ) );
 	$num( 'map_h_m', __( 'Route map height, phone', 'tourbook' ) );
 	echo '<tr><th scope="row"><label for="tbd_back_text">' . esc_html__( 'Link at the bottom', 'tourbook' ) . '</label></th><td><input id="tbd_back_text" name="back_text" class="regular-text" value="' . esc_attr( $d['back_text'] ) . '"><br><input name="back_url" class="regular-text" placeholder="' . esc_attr( tourbook_overview_url() ) . '" value="' . esc_attr( $d['back_url'] ) . '"><p class="description">' . esc_html__( 'Text and address of the link back to the tour book (address empty = the overview page). Text empty = no link.', 'tourbook' ) . '</p></td></tr>';
+	echo '</tbody></table><h2>' . esc_html__( 'Dates and wording', 'tourbook' ) . '</h2><table class="form-table"><tbody>';
+	echo '<tr><th scope="row"><label for="tbd_date_fmt">' . esc_html__( 'Date format', 'tourbook' ) . '</label></th><td><select id="tbd_date_fmt" name="date_fmt">';
+	foreach ( array( 'j F Y', 'j M Y', 'd.m.Y', 'd.m.y', 'Y-m-d' ) as $f ) {
+		echo '<option value="' . esc_attr( $f ) . '"' . selected( $d['date_fmt'], $f, false ) . '>' . esc_html( gmdate( $f, strtotime( '2026-12-05 12:00' ) ) ) . '</option>';
+	}
+	echo '</select><p class="description">' . esc_html__( 'Used for every date in the tour book: strips, cards, lists, previous/next.', 'tourbook' ) . '</p></td></tr>';
+	foreach ( array( 'lbl_turned' => __( 'Badge: turned back', 'tourbook' ), 'lbl_short' => __( 'Badge: cut short', 'tourbook' ), 'lbl_changed' => __( 'Badge: changed plan', 'tourbook' ) ) as $k => $l ) {
+		echo '<tr><th scope="row"><label for="tbd_' . esc_attr( $k ) . '">' . esc_html( $l ) . '</label></th><td><input id="tbd_' . esc_attr( $k ) . '" name="' . esc_attr( $k ) . '" class="regular-text" value="' . esc_attr( $d[ $k ] ) . '"></td></tr>';
+	}
+	echo '<tr><th scope="row"><label for="tbd_lbl_after">' . esc_html__( 'Added after a summit', 'tourbook' ) . '</label></th><td><input id="tbd_lbl_after" name="lbl_after" class="regular-text" value="' . esc_attr( $d['lbl_after'] ) . '"><p class="description">' . esc_html__( 'Used when a tour that did not go as planned reached a summit: "Cut short after reaching Pizzo Lucendro". %s is the summit. Empty = never add it. Each tour can still use its own text in Tour details.', 'tourbook' ) . '</p></td></tr>';
 	echo '</tbody></table><h2>' . esc_html__( 'Page layout of tours', 'tourbook' ) . '</h2><table class="form-table"><tbody><tr><th scope="row">' . esc_html__( 'New and imported tours', 'tourbook' ) . '</th><td>';
 	foreach ( array(
 		'elementor_header_footer' => __( 'Elementor Full Width: shows the global header and footer (recommended)', 'tourbook' ),

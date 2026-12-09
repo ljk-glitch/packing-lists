@@ -189,6 +189,20 @@ function tourbook_trim_m( $post_id ) {
  * @return array [[lat, lon, ele], …]
  */
 function tourbook_public_points( $pts, $trim_m ) {
+	$out = tourbook_public_points_trimmed( $pts, $trim_m );
+	// Private places (home…) are cut out of everything public, for every activity.
+	if ( $out && tourbook_private_places() ) {
+		$n   = count( $out );
+		$out = tourbook_private_filter( $out );
+		if ( count( $out ) < 10 && count( $out ) < $n ) {
+			return array(); // Hardly anything left outside the private places: show no route.
+		}
+	}
+	return $out;
+}
+
+/** Start and end trimmed by distance (see tourbook_public_points). */
+function tourbook_public_points_trimmed( $pts, $trim_m ) {
 	$out = array();
 	if ( $trim_m <= 0 ) {
 		foreach ( $pts as $p ) {
@@ -441,7 +455,7 @@ function tourbook_write_public_gpx( $post_id, $pts ) {
 /* ---------- Keeping it all in step ---------- */
 
 function tourbook_track_sig( $post_id ) {
-	return md5( (string) get_post_meta( $post_id, '_tb_raw', true ) ) . ':' . tourbook_trim_m( $post_id ) . ':' . TOURBOOK_TRACK_VERSION;
+	return md5( (string) get_post_meta( $post_id, '_tb_raw', true ) ) . ':' . tourbook_trim_m( $post_id ) . ':' . tourbook_private_sig() . ':' . TOURBOOK_TRACK_VERSION;
 }
 
 /**

@@ -685,7 +685,7 @@ class Tourbook_Widget_Featured extends Tourbook_Widget {
 	protected function register_controls() {
 		$tours = array( '' => __( 'Latest tour (changes by itself)', 'tourbook' ) );
 		foreach ( tourbook_tours( array( 'limit' => 200 ) ) as $t ) {
-			$tours[ (string) $t['id'] ] = $t['title'] . ' (' . gmdate( 'd.m.y', strtotime( $t['date'] . ' 12:00' ) ) . ')';
+			$tours[ (string) $t['id'] ] = $t['title'] . ' (' . tourbook_date_ts( strtotime( $t['date'] . ' 12:00' ) ) . ')';
 		}
 		$this->start_controls_section( 'content', array( 'label' => __( 'Featured tour', 'tourbook' ) ) );
 		$this->add_control( 'tour', array( 'label' => __( 'Tour', 'tourbook' ), 'type' => Controls_Manager::SELECT, 'default' => '', 'options' => $tours ) );
@@ -748,7 +748,7 @@ class Tourbook_Widget_Teaser extends Tourbook_Widget {
 	protected function register_controls() {
 		$tours = array( '' => __( 'Latest tour (changes by itself)', 'tourbook' ) );
 		foreach ( tourbook_tours( array( 'limit' => 200 ) ) as $t ) {
-			$tours[ (string) $t['id'] ] = $t['title'] . ' (' . gmdate( 'd.m.y', strtotime( $t['date'] . ' 12:00' ) ) . ')';
+			$tours[ (string) $t['id'] ] = $t['title'] . ' (' . tourbook_date_ts( strtotime( $t['date'] . ' 12:00' ) ) . ')';
 		}
 		$this->start_controls_section( 'content', array( 'label' => __( 'Tour book teaser', 'tourbook' ) ) );
 		$this->add_control( 'heading', array( 'label' => __( 'Heading', 'tourbook' ), 'type' => Controls_Manager::TEXT, 'default' => 'tour book' ) );
