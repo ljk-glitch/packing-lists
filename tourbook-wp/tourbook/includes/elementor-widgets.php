@@ -117,7 +117,7 @@ class Tourbook_Widget_Header extends Tourbook_Widget {
 		}
 		echo '<div class="tb-el-head">';
 		if ( 'yes' === $s['show_title'] ) {
-			echo '<h1 class="tb-el-title">' . esc_html( $t['title'] ) . '</h1>';
+			echo tourbook_title_html( $t ); // phpcs:ignore WordPress.Security.EscapeOutput
 		}
 		if ( 'yes' === $s['show_kicker'] ) {
 			echo tourbook_strip( $t ); // phpcs:ignore WordPress.Security.EscapeOutput

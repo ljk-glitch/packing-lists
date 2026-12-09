@@ -113,6 +113,37 @@ function tourbook_badges( $t ) {
 	return $h;
 }
 
+/** Faint contour lines (SVG) behind the tour title; the shape varies per tour. */
+function tourbook_contours( $seed ) {
+	$s   = ( (int) $seed % 97 ) / 10;
+	$out = '<svg class="tb-topo" viewBox="0 0 390 140" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">';
+	for ( $i = 0; $i < 9; $i++ ) {
+		$r   = 30 + $i * 22;
+		$pts = array();
+		for ( $a = 0; $a <= 360; $a += 15 ) {
+			$t     = deg2rad( $a );
+			$k     = 1 + 0.18 * sin( 3 * $t + $i * 0.5 + $s ) + 0.08 * cos( 5 * $t + $s );
+			$pts[] = round( 195 + $r * 1.6 * $k * cos( $t ), 1 ) . ',' . round( 70 + $r * 0.55 * $k * sin( $t ), 1 );
+		}
+		$out .= '<polygon points="' . implode( ' ', $pts ) . '"/>';
+	}
+	return $out . '</svg>';
+}
+
+/** Tour title over contour lines: bold first part, light rest ("Pizzo Lucendro" / "+ Couloirs"). */
+function tourbook_title_html( $t ) {
+	$title = (string) $t['title'];
+	$main  = $title;
+	$rest  = '';
+	if ( preg_match( '/^(.+?)\s+([+&–—-]\s*.+)$/u', $title, $m ) ) {
+		$main = $m[1];
+		$rest = $m[2];
+	}
+	$h = '<div class="tb-title tb-' . ( tourbook_is_winter( $t['activity'] ) ? 'winter' : 'summer' ) . '">' . tourbook_contours( $t['id'] );
+	$h .= '<h1 class="tb-el-title"><b>' . esc_html( $main ) . '</b>' . ( $rest ? '<span>' . esc_html( $rest ) . '</span>' : '' ) . '</h1></div>';
+	return $h;
+}
+
 /** The plan wording of a tour: '' when it went as planned, else Turned back / Cut short / Changed plan / own text. */
 function tourbook_plan_label( $t ) {
 	if ( empty( $t['turned'] ) ) {
