@@ -1,0 +1,317 @@
+/* Tour Debrief: data vocabulary, validation and merge rules.
+   Every record that enters the app (local storage, a file import, a pasted backup, the cloud sync copy, the Nolio API)
+   goes through cleanTour() first. It builds a NEW object from an explicit list of fields, so nothing unexpected
+   (extra fields, "__proto__", markup in an enum, a script in an id) can pass through. Loaded in the browser as
+   window.DebriefSchema and in Node (tests) via require(). No dependencies. */
+(function(root){
+"use strict";
+
+/* ---------- vocabulary (labels are shown in the UI; the KEYS are what may be stored) ---------- */
+const V={
+  ASPECTS:["N","NE","E","SE","S","SW","W","NW"],
+  DANGER:[null,{n:"Low",c:"var(--d1)"},{n:"Moderate",c:"var(--d2)"},{n:"Considerable",c:"var(--d3)"},{n:"High",c:"var(--d4)"},{n:"Very high",c:"var(--d5)"}],
+  PROBLEMS:{newsnow:"New snow",wind:"Wind slab",pwl:"Persistent weak layer",wet:"Wet snow",glide:"Gliding snow"},
+  WIND:{calm:"Calm",light:"Light",moderate:"Moderate",strong:"Strong",storm:"Stormy"},
+  VIS:{good:"Good",flat:"Flat light",poor:"Poor / whiteout"},
+  TEMP:{cold:"Cold",stable:"Stable",warming:"Warming fast",rain:"Rain on snow"},
+  NEWSNOW:{"0":"None",lt10:"< 10 cm","10to30":"10–30 cm",gt30:"> 30 cm"},
+  SIGNS:{whumpf:"Whumpfs",cracks:"Shooting cracks",avalanches:"Fresh avalanches",drifts:"Fresh wind drifts",warming:"Rapid warming / wet",none:"None noticed"},
+  STEEP:{lt30:"< 30°","30":"30–34°","35":"35–39°","40":"40–44°","45":"45°+"},
+  TRAPS:{gully:"Gully / depression",cliff:"Cliffs below",convex:"Convex rolls",glacier:"Crevasses",none:"None"},
+  GROUP:{"1":"Solo","2":"2","3":"3","4":"4","5":"5+"},
+  PLAN:{asplanned:"As planned",safer:"Changed to safer",turned:"Turned back",bigger:"Went bigger"},
+  GUT:{"1":"Relaxed","2":"Fine","3":"Unsure","4":"Uneasy","5":"Scared"},
+  VOICED:{yes:"Yes",no:"No, kept quiet",nothing:"Had none"},
+  REASONS:{felt:"Felt fine",tests:"Snow tests were good",nosigns:"No signs of instability",bulletin:"Bulletin was favourable",terrain:"Low-consequence terrain",spacing:"Good spacing / one at a time",stable:"Stable weather",known:"Knew current conditions",group:"Group agreed"},
+  TURN:{signs:"Signs of instability",tests:"Poor snow test results",wind:"Wind loading",warming:"Warming / wet snow",worse:"Worse than expected",vis:"Poor visibility",time:"Time / turnaround time",tired:"Fatigue",uneasy:"Someone in the group uneasy",gut:"Gut feeling",terrain:"Terrain too exposed",bulletin:"Bulletin / core zone"},
+  HUMAN:{familiar:"Familiar terrain",acceptance:"Wanted to impress",commit:"Committed to the plan",expert:"Trusted the leader",tracks:"Tracks / powder fever",social:"Other groups there",time:"Time pressure",tired:"Fatigue"},
+  OUTCOME:{none:"Nothing happened",minor:"Small sign / slough",close:"Close call",caught:"Caught / involved"},
+  HINDSIGHT:{yes:"Yes",mostly:"Mostly",no:"No"},
+};
+
+/* ---------- limits ---------- */
+const LIM={
+  json:25*1024*1024,      // one backup file / pasted text / sync copy
+  tours:5000, tourBytes:600*1024,
+  trkChars:400000, trkPoints:20000,
+  peaks:40, tombs:20000, hist:60,
+  tombDays:365,
+};
+
+const ID_RE=/^[A-Za-z0-9_-]{1,40}$/;
+const DANGEROUS=["__proto__","constructor","prototype"];
+const isId=s=>typeof s==="string"&&ID_RE.test(s)&&!DANGEROUS.includes(s);
+const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+const isObj=v=>!!v&&typeof v==="object"&&!Array.isArray(v);
+
+/* any object key in the data that could poison prototypes: the whole record is refused */
+function hasDangerousKey(v,depth){
+  if(depth>8) return true;
+  if(Array.isArray(v)){ for(const x of v) if(x&&typeof x==="object"&&hasDangerousKey(x,depth+1)) return true; return false; }
+  if(v&&typeof v==="object"){
+    for(const k of Object.keys(v)){ if(DANGEROUS.includes(k)) return true; if(v[k]&&typeof v[k]==="object"&&hasDangerousKey(v[k],depth+1)) return true; }
+  }
+  return false;
+}
+
+/* ---------- field cleaners ---------- */
+const CTRL=/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u2028\u2029\u202a-\u202e\u2066-\u2069]/g;
+function str(v,max){ if(typeof v!=="string") return ""; return v.replace(CTRL,"").slice(0,max); }
+function oneLine(v,max){ return str(v,max).replace(/[\r\n\t]+/g," "); }
+function numStr(v,max,dec){ // numbers are kept as strings, like the form's inputs
+  if(typeof v==="number") v=String(v); if(typeof v!=="string") return "";
+  const s=v.trim().replace(",","."); if(!/^\d{1,7}(\.\d{1,3})?$/.test(s)) return "";
+  const x=parseFloat(s); if(!isFinite(x)||x<0||x>max) return "";
+  return dec?String(x):String(Math.round(x));
+}
+function int(v,lo,hi){ const x=typeof v==="number"?v:NaN; return Number.isInteger(x)&&x>=lo&&x<=hi?x:null; }
+const enumOf=(map,v)=>typeof v==="string"&&own(map,v)?v:"";
+const enumList=(map,v)=>{ const out=[]; if(Array.isArray(v)) for(const x of v.slice(0,40)) if(typeof x==="string"&&own(map,x)&&!out.includes(x)) out.push(x); return out; };
+const aspectList=v=>{ const out=[]; if(Array.isArray(v)) for(const x of v.slice(0,16)) if(typeof x==="string"&&V.ASPECTS.includes(x)&&!out.includes(x)) out.push(x); return out; };
+function date(v){ if(typeof v!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(v)) return ""; const d=new Date(v+"T12:00:00Z"); return isFinite(d)&&d.toISOString().slice(0,10)===v&&+v.slice(0,4)>=1990&&+v.slice(0,4)<=2100?v:""; }
+const coord=(v,lim)=>typeof v==="number"&&isFinite(v)&&Math.abs(v)<=lim?Math.round(v*1e5)/1e5:null;
+
+/* encoded GPS track: only the polyline alphabet, bounded length, and it must decode to a sane point count */
+function cleanTrk(t){
+  if(!isObj(t)||typeof t.p!=="string"||t.p.length>LIM.trkChars||!/^[\x3f-\x7e]*$/.test(t.p)) return null;
+  const t0=t.t0==null?0:int(t.t0,0,4e9); if(t0===null) return null;
+  const n=trackPointCount(t.p); if(n<2||n>LIM.trkPoints) return null;
+  return {v:1,t0,p:t.p};
+}
+function trackPointCount(p){ let n=0,i=0; while(i<p.length){ let b; do{ b=p.charCodeAt(i++)-63; }while(b>=0x20&&i<p.length); n++; } return Math.floor(n/4); }
+function cleanPeaks(v){
+  const out=[]; if(!Array.isArray(v)) return out;
+  for(const p of v.slice(0,LIM.peaks)){
+    if(!isObj(p)) continue; const n=oneLine(p.n,100).trim(); if(!n) continue;
+    const o={n,e:p.e==null?null:int(Math.round(+p.e||0),0,9000)||null};
+    const la=coord(p.lat,90), lo=coord(p.lon,180); if(la!==null&&lo!==null){ o.lat=la; o.lon=lo; }
+    out.push(o);
+  }
+  return out;
+}
+function cleanNear(p){ if(!isObj(p)) return null; const n=oneLine(p.n,100).trim(); if(!n) return null; return {n,e:p.e==null?null:int(Math.round(+p.e||0),0,9000)||null,d:int(Math.round(+p.d||0),0,100000)||0}; }
+
+const FIELDS=["id","created","updated","kind","date","name","region","group","partners","danger","dangerSub","problems","coreAspects","coreElev","wind","vis","temp","newsnow","signs","aspects","maxElev","dist","gain","steep","traps","plan","keyDecision","gut","voiced","human","reasons","turnReasons","outcome","story","hindsight","lesson","dur","nolio","nolioName","startCity","trk","trkErr","peaks","peakNear","peaksChecked"];
+
+/* Returns {tour, ignored:[field names dropped]} or null when the record cannot be used. */
+function cleanTour(t){
+  if(!isObj(t)||hasDangerousKey(t,0)) return null;
+  let id=t.id; if(!isId(id)) return null;
+  const ign=Object.keys(t).filter(k=>!FIELDS.includes(k));
+  const o={
+    id, created:int(t.created,0,4e12)||0, updated:int(t.updated,0,4e12)||0,
+    kind:t.kind==="run"?"run":"", date:date(t.date),
+    name:oneLine(t.name,200), region:oneLine(t.region,80), group:enumOf(V.GROUP,t.group), partners:oneLine(t.partners,200),
+    danger:int(typeof t.danger==="string"?+t.danger:t.danger,1,5), dangerSub:["-","=","+"].includes(t.dangerSub)?t.dangerSub:"",
+    problems:enumList(V.PROBLEMS,t.problems), coreAspects:aspectList(t.coreAspects), coreElev:numStr(t.coreElev,9000),
+    wind:enumOf(V.WIND,t.wind), vis:enumOf(V.VIS,t.vis), temp:enumOf(V.TEMP,t.temp), newsnow:enumOf(V.NEWSNOW,t.newsnow),
+    signs:enumList(V.SIGNS,t.signs), aspects:aspectList(t.aspects), maxElev:numStr(t.maxElev,9000), dist:numStr(t.dist,5000,1), gain:numStr(t.gain,50000),
+    steep:enumOf(V.STEEP,t.steep), traps:enumList(V.TRAPS,t.traps), plan:enumOf(V.PLAN,t.plan),
+    keyDecision:str(t.keyDecision,5000), gut:enumOf(V.GUT,t.gut), voiced:enumOf(V.VOICED,t.voiced),
+    human:enumList(V.HUMAN,t.human), reasons:enumList(V.REASONS,t.reasons), turnReasons:enumList(V.TURN,t.turnReasons),
+    outcome:enumOf(V.OUTCOME,t.outcome), story:str(t.story,50000), hindsight:enumOf(V.HINDSIGHT,t.hindsight),
+    lesson:oneLine(t.lesson,500), dur:/^\d{1,3}:\d{2}$/.test(t.dur||"")?t.dur:"",
+    nolio:isId(t.nolio)?t.nolio:"", nolioName:oneLine(t.nolioName,200), startCity:oneLine(t.startCity,100),
+    trk:cleanTrk(t.trk), peaks:cleanPeaks(t.peaks), peakNear:cleanNear(t.peakNear),
+  };
+  if(t.peaksChecked) o.peaksChecked=1;
+  if(t.trkErr) o.trkErr=1;
+  if(!o.trk) o.trk=null;
+  if(JSON.stringify(o).length>LIM.tourBytes) return null;
+  return {tour:o,ignored:ign};
+}
+
+/* A list of records. Bad ones are dropped and counted, never repaired into something executable. */
+function cleanTours(list){
+  const out=[], seen=new Set(); let dropped=0, ignored=0;
+  if(!Array.isArray(list)) return {list:out,dropped:0,ignored:0,bad:true};
+  for(const t of list.slice(0,LIM.tours)){
+    const r=cleanTour(t); if(!r||seen.has(r.tour.id)){ dropped++; continue; }
+    seen.add(r.tour.id); out.push(r.tour); ignored+=r.ignored.length;
+  }
+  return {list:out,dropped:dropped+Math.max(0,list.length-LIM.tours),ignored};
+}
+
+/* A backup file or pasted text: size capped, the document shape checked, then every record cleaned. */
+function parseBackup(text){
+  if(typeof text!=="string") throw new Error("Not a backup");
+  if(text.length>LIM.json) throw new Error("This file is too large to be a backup (over 25 MB)");
+  let data; try{ data=JSON.parse(text); }catch(e){ throw new Error("That isn't valid JSON"); }
+  let list;
+  if(Array.isArray(data)) list=data;
+  else if(isObj(data)){
+    if(own(data,"app")&&data.app!=="tour-debrief") throw new Error("This backup is from a different app");
+    if(own(data,"version")&&data.version!==1) throw new Error("This backup has a newer format than this app knows");
+    list=data.tours;
+  } else throw new Error("Not a backup");
+  if(!Array.isArray(list)) throw new Error("No tours found");
+  const r=cleanTours(list); return r;
+}
+
+/* ---------- deletion records and history ---------- */
+function cleanTombs(o){
+  const out={}; if(!isObj(o)) return out; let n=0;
+  const old=Date.now()-LIM.tombDays*864e5;
+  for(const k of Object.keys(o)){ if(n>=LIM.tombs) break; const ts=int(o[k],0,4e12); if(isId(k)&&ts!==null&&ts>old){ out[k]=ts; n++; } }
+  return out;
+}
+const upd=t=>t.updated||t.created||0;
+/* canonical text, so two copies that say the same thing compare equal */
+function canon(v){
+  if(Array.isArray(v)) return "["+v.map(canon).join(",")+"]";
+  if(v&&typeof v==="object") return "{"+Object.keys(v).sort().filter(k=>v[k]!==undefined).map(k=>JSON.stringify(k)+":"+canon(v[k])).join(",")+"}";
+  return JSON.stringify(v===undefined?null:v);
+}
+
+/* Record-level merge of two copies of the tour list (this device and the cloud, or two devices).
+   - A tour only on one side is kept (unless the other side deleted it later than the last edit).
+   - A tour on both sides: the newest `updated` wins; on a tie the same copy wins on every device, so devices never flip-flop.
+   - A deletion (tombstone) beats an older edit; a later edit beats the deletion.
+   `replaced` lists local copies that lost, so the app can keep them in the recoverable history. */
+function mergeTours(localTours,remoteTours,localTombs,remoteTombs,now){
+  now=now||Date.now();
+  const tombs=cleanTombs(Object.assign({},localTombs));
+  for(const [k,v] of Object.entries(cleanTombs(remoteTombs))) tombs[k]=Math.max(tombs[k]||0,v);
+  const L=new Map(localTours.map(t=>[t.id,t])), R=new Map(remoteTours.map(t=>[t.id,t]));
+  const out=[], replaced=[];
+  for(const id of new Set([...L.keys(),...R.keys()])){
+    const l=L.get(id), r=R.get(id); let win=l||r;
+    if(l&&r){
+      const ul=upd(l), ur=upd(r);
+      if(ul!==ur) win=ul>ur?l:r; else win=canon(l)>=canon(r)?l:r;
+      if(win===r&&canon(l)!==canon(r)) replaced.push({rec:l,reason:"replaced by a newer copy from the cloud",at:now});
+    }
+    const ts=tombs[id];
+    if(ts){
+      if(ts>upd(win)){ if(l) replaced.push({rec:l,reason:"deleted on another device",at:now}); continue; }
+      delete tombs[id]; // edited after it was deleted: the edit wins
+    }
+    out.push(win);
+  }
+  out.sort((a,b)=>(a.created||0)-(b.created||0)||(a.id<b.id?-1:1));
+  return {tours:out,tombs,replaced};
+}
+
+function cleanHistory(h){
+  const out=[]; if(!Array.isArray(h)) return out;
+  for(const e of h.slice(-LIM.hist)){
+    if(!isObj(e)) continue; const r=cleanTour(e.rec); if(!r) continue;
+    out.push({rec:r.tour,reason:oneLine(e.reason,80),at:int(e.at,0,4e12)||0});
+  }
+  return out;
+}
+
+/* ---------- sync copy: which stored keys exist and what each may contain ---------- */
+const KEYS={
+  tours:"avy.tours.v1", tombs:"avy.tombs.v1", meta:"avy.meta.v1", nolio:"avy.nolio.v1", site:"avy.photoSite",
+};
+const SECRET_KEYS=["avy.nolio.key","nolio.key"];
+/* Returns the cleaned value, or undefined when the key or value is not allowed. */
+function validateKey(k,v){
+  if(SECRET_KEYS.includes(k)) return undefined;     // credentials are never synced
+  switch(k){
+    case KEYS.tours: { const r=cleanTours(v); return r.bad?undefined:r.list; }
+    case KEYS.tombs: return cleanTombs(v);
+    case KEYS.meta: return isObj(v)?{lastExport:int(v.lastExport,0,4e12)||0}:undefined;
+    case KEYS.nolio: return isObj(v)&&Array.isArray(v.skip)?{skip:v.skip.filter(isId).slice(-300)}:undefined;
+    case KEYS.site: { const s=siteUrl(v); return s?s:undefined; }
+  }
+  return undefined;
+}
+/* the website address the app asks about photo arrival: https only, no credentials, no path tricks */
+function siteUrl(v){
+  if(typeof v!=="string"||v.length>200) return "";
+  try{ const u=new URL(v.trim()); if(u.protocol!=="https:"||u.username||u.password||u.port||(u.pathname&&u.pathname!=="/")||u.search||u.hash) return ""; return u.origin; }catch(e){ return ""; }
+}
+
+/* Merge hook for sync.js: gets the raw text of this device's and the cloud's copy of each key. */
+function syncMerge(localLs,remoteLs,now){
+  const P=s=>{ try{ return s==null?null:JSON.parse(s); }catch(e){ return null; } };
+  const lt=cleanTours(P(localLs[KEYS.tours])||[]).list, rt=cleanTours(P(remoteLs[KEYS.tours])||[]).list;
+  const m=mergeTours(lt,rt,P(localLs[KEYS.tombs]),P(remoteLs[KEYS.tombs]),now);
+  const ls={}; ls[KEYS.tours]=JSON.stringify(m.tours); ls[KEYS.tombs]=JSON.stringify(m.tombs);
+  return {ls,replaced:m.replaced};
+}
+
+/* ---------- FIT files and track points ---------- */
+const FIT_MAX=30*1024*1024, FIT_POINTS=250000;
+/* Minimal FIT reader: GPS points (lat, lon, altitude, time) from "record" messages.
+   Every read is bounds checked; anything odd throws "Invalid FIT file" instead of reading past the end. */
+function parseFit(buf){
+  const bad=()=>new Error("Invalid FIT file");
+  const ab=buf instanceof ArrayBuffer?buf:buf.buffer.slice(buf.byteOffset,buf.byteOffset+buf.byteLength);
+  const n=ab.byteLength; if(n>FIT_MAX) throw new Error("FIT file too large"); if(n<14) throw bad();
+  const dv=new DataView(ab);
+  const hs=dv.getUint8(0); if(hs<12||hs>14||hs>n) throw bad();
+  if(String.fromCharCode(dv.getUint8(8),dv.getUint8(9),dv.getUint8(10),dv.getUint8(11))!==".FIT") throw new Error("Not a FIT file");
+  const dsz=dv.getUint32(4,true); if(dsz>n-hs) throw bad();
+  const end=hs+dsz;
+  const defs=new Array(16).fill(null), pts=[]; let p=hs, lastTs=0, msgs=0;
+  const need=(o,k)=>{ if(o<0||o+k>end) throw bad(); };
+  const rd=(o,sz,le,base)=>{ need(o,sz); const t=base&0x1f, s=t===1||t===3||t===5;
+    if(sz===1) return s?dv.getInt8(o):dv.getUint8(o);
+    if(sz===2) return s?dv.getInt16(o,le):dv.getUint16(o,le);
+    if(sz===4) return s?dv.getInt32(o,le):dv.getUint32(o,le);
+    return null; };
+  function readMsg(d,o,ts){
+    need(o,d.size);
+    if(d.g===20){
+      const v={};
+      for(const f of d.f) if(f.num===253||f.num===0||f.num===1||f.num===2||f.num===78) v[f.num]=rd(o+f.off,f.size,d.le,f.base);
+      if(v[253]!=null&&v[253]!==0xFFFFFFFF){ts=v[253];lastTs=ts}
+      const lat=v[0],lon=v[1];
+      let alt=v[78]!=null&&v[78]!==0xFFFFFFFF?v[78]/5-500:(v[2]!=null&&v[2]!==0xFFFF?v[2]/5-500:null);
+      if(lat!=null&&lon!=null&&lat!==0x7FFFFFFF&&lon!==0x7FFFFFFF&&!(lat===0&&lon===0)){
+        const la=lat*180/2147483648, lo=lon*180/2147483648;
+        if(Math.abs(la)<=90&&Math.abs(lo)<=180&&isFinite(la)&&isFinite(lo)){
+          if(alt!=null&&!(alt>=-500&&alt<=9000)) alt=null;                 // a corrupt altitude is dropped, the point stays
+          if(pts.length>=FIT_POINTS) throw new Error("FIT file has too many track points");
+          pts.push([la,lo,alt,ts!=null?ts+631065600:null]);
+        }
+      }
+    } else {
+      for(const f of d.f) if(f.num===253&&f.size===4){const t=rd(o+f.off,4,d.le,f.base);if(t!==0xFFFFFFFF)lastTs=t}
+    }
+    return o+d.size;
+  }
+  while(p<end){
+    if(++msgs>2000000) throw bad();
+    const h=dv.getUint8(p++);
+    if(h&0x80){ // compressed timestamp header
+      const d=defs[(h>>5)&3]; if(!d) throw bad();
+      const off=h&0x1f; let ts=(lastTs&~0x1f)+off; if(off<(lastTs&0x1f)) ts+=0x20; lastTs=ts;
+      p=readMsg(d,p,ts); continue;
+    }
+    const loc=h&0x0f;
+    if(h&0x40){ // definition
+      need(p,5);
+      const le=dv.getUint8(p+1)===0, g=dv.getUint16(p+2,le), nf=dv.getUint8(p+4);
+      p+=5; need(p,nf*3); const f=[]; let size=0;
+      for(let i=0;i<nf;i++){ const sz=dv.getUint8(p+1); f.push({num:dv.getUint8(p),size:sz,base:dv.getUint8(p+2),off:size}); size+=sz; p+=3; }
+      if(h&0x20){ need(p,1); const nd=dv.getUint8(p++); need(p,nd*3); for(let i=0;i<nd;i++){ size+=dv.getUint8(p+1); p+=3; } }
+      defs[loc]={g,le,f,size};
+    } else {
+      const d=defs[loc]; if(!d) throw bad();
+      p=readMsg(d,p,null);
+    }
+  }
+  return pts;
+}
+
+/* Recoverable history on this device only (not synced, not shared): tours that were deleted or replaced. */
+const HIST="debrief.hist.v1";
+function addHistory(entries){
+  try{
+    let cur=[]; try{ cur=cleanHistory(JSON.parse(root.localStorage.getItem(HIST)||"[]")); }catch(e){}
+    const seen=new Set(cur.map(e=>e.rec.id+":"+upd(e.rec)));
+    for(const e of entries){ if(!e||!e.rec||seen.has(e.rec.id+":"+upd(e.rec))) continue; cur.push({rec:e.rec,reason:e.reason||"",at:e.at||Date.now()}); }
+    cur=cur.slice(-LIM.hist);
+    while(cur.length){ try{ root.localStorage.setItem(HIST,JSON.stringify(cur)); return true; }catch(e){ cur.shift(); } }  // quota: drop the oldest first
+  }catch(e){}
+  return false;
+}
+
+const api={addHistory,oneLine,V,LIM,ID_RE,isId,hasDangerousKey,cleanTour,cleanTours,parseBackup,cleanTombs,cleanHistory,cleanTrk,mergeTours,validateKey,syncMerge,siteUrl,canon,parseFit,KEYS,SECRET_KEYS,FIT_MAX,trackPointCount};
+if(typeof module==="object"&&module.exports) module.exports=api; else root.DebriefSchema=api;
+if(root.Sync&&root.Sync.register) root.Sync.register({validate:validateKey,merge:syncMerge,secrets:SECRET_KEYS,onReplaced:addHistory});
+})(typeof window!=="undefined"?window:globalThis);

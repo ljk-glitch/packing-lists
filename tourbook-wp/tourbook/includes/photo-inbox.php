@@ -22,18 +22,49 @@ function tourbook_inbox_done() {
 	return (array) get_option( 'tourbook_inbox_done', array() );
 }
 
-/** Public, read-only: the opaque ids of photos that are on the site. Nothing else is listed. */
+/** Photo id => git blob SHA-1 of the file that was imported (what GitHub lists for that file). */
+function tourbook_inbox_shas() {
+	return (array) get_option( 'tourbook_inbox_sha', array() );
+}
+
+/** Git's own fingerprint of a file: sha1( "blob <size>\0<bytes>" ). */
+function tourbook_git_blob_sha( $bin ) {
+	return sha1( 'blob ' . strlen( $bin ) . "\0" . $bin );
+}
+
+/**
+ * Public, read-only, and deliberately NOT a list: the phone asks about specific photo ids (random 48-bit values only the
+ * private repo reveals) and gets back {id: fingerprint} for those the site has imported. Nobody can ask "what is on this
+ * site", so the endpoint exposes no counts, timing or tour information. The app removes a file from its inbox only when
+ * id AND fingerprint match the file it holds.
+ */
 add_action(
 	'rest_api_init',
 	function () {
 		register_rest_route(
 			'tourbook/v1',
-			'/photo-ids',
+			'/photo-ack',
 			array(
 				'methods'             => 'GET',
 				'permission_callback' => '__return_true',
-				'callback'            => function () {
-					$r = new WP_REST_Response( array( 'ids' => array_values( array_map( 'strval', array_keys( tourbook_inbox_done() ) ) ) ) );
+				'args'                => array(
+					'ids' => array(
+						'required'          => true,
+						'validate_callback' => function ( $v ) {
+							return is_string( $v ) && strlen( $v ) <= 40 * 13 && (bool) preg_match( '/^[a-f0-9]{12}(,[a-f0-9]{12}){0,39}$/', $v );
+						},
+					),
+				),
+				'callback'            => function ( $req ) {
+					$done = tourbook_inbox_done();
+					$shas = tourbook_inbox_shas();
+					$out  = array();
+					foreach ( array_unique( explode( ',', (string) $req['ids'] ) ) as $id ) {
+						if ( isset( $done[ $id ], $shas[ $id ] ) ) {
+							$out[ $id ] = (string) $shas[ $id ];
+						}
+					}
+					$r = new WP_REST_Response( array( 'ack' => (object) $out ) );
 					$r->header( 'Cache-Control', 'no-store' );
 					return $r;
 				},
@@ -145,11 +176,20 @@ function tourbook_inbox_run() {
 
 function tourbook_inbox_import( $s, $list, $res ) {
 	$done  = tourbook_inbox_done();
+	$shas  = tourbook_inbox_shas();
 	$tours = tourbook_imported_ids();
 	$n     = 0;
 	foreach ( $list as $path => $info ) {
 		list( $debrief, $id, $ext ) = $info;
 		if ( isset( $done[ $id ] ) ) {
+			if ( ! isset( $shas[ $id ] ) && $n < TOURBOOK_INBOX_BATCH ) { // Imported by an older version: record its fingerprint so the phone can confirm it.
+				$old = tourbook_inbox_get( $s, 'https://api.github.com/repos/' . $s['repo'] . '/contents/' . implode( '/', array_map( 'rawurlencode', explode( '/', $path ) ) ) . '?ref=' . TOURBOOK_INBOX_BRANCH, true, TOURBOOK_INBOX_MAX );
+				if ( is_string( $old ) ) {
+					$shas[ $id ] = tourbook_git_blob_sha( $old );
+					update_option( 'tourbook_inbox_sha', $shas, false );
+				}
+				++$n;
+			}
 			continue;
 		}
 		if ( ! isset( $tours[ $debrief ] ) ) {
@@ -171,6 +211,8 @@ function tourbook_inbox_import( $s, $list, $res ) {
 			continue;
 		}
 		$done[ $id ] = (int) $att;
+		$shas[ $id ] = tourbook_git_blob_sha( $bin );
+		update_option( 'tourbook_inbox_sha', $shas, false );
 		update_option( 'tourbook_inbox_done', $done, false ); // After every photo, so none is added twice.
 		$n++;
 	}
