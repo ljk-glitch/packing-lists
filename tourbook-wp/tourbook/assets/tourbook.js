@@ -126,18 +126,28 @@
 				if (cs.display !== 'grid') { return; }
 				var gap = parseFloat(cs.columnGap) || 0;
 				grid.classList.add('tb-mas-on');
-				items.forEach(function (it) {
-					it.style.gridRowEnd = '';
-					var h = it.getBoundingClientRect().height;
-					it.style.gridRowEnd = 'span ' + Math.max(1, Math.ceil((h + gap) / 2));
-				});
+				items.forEach(function (it) { it.style.gridRowEnd = ''; });
+				var hs = items.map(function (it) { return it.getBoundingClientRect().height; });
+				items.forEach(function (it, k) { it.style.gridRowEnd = 'span ' + Math.max(1, Math.ceil((hs[k] + gap) / 2)); });
+				lastI = first ? first.clientWidth : 0;
 			}
 			layout();
 			$$('img', grid).forEach(function (im) { if (!im.complete) { im.addEventListener('load', layout); } });
 			var t;
 			window.addEventListener('resize', function () { clearTimeout(t); t = setTimeout(layout, 120); });
-			var lastW = grid.clientWidth;
-			if (window.ResizeObserver) { new ResizeObserver(function () { if (grid.clientWidth === lastW) { return; } lastW = grid.clientWidth; clearTimeout(t); t = setTimeout(layout, 60); }).observe(grid); }
+			// Re-layout when the box or the column width changes (e.g. the phone column setting arrives
+			// after the first layout, or the editor switches device): both change a photo's width.
+			var first = items[0], lastW = grid.clientWidth, lastI = first ? first.clientWidth : 0;
+			if (window.ResizeObserver) {
+				var ro = new ResizeObserver(function () {
+					var w = grid.clientWidth, iw = first ? first.clientWidth : 0;
+					if (w === lastW && iw === lastI) { return; }
+					lastW = w; lastI = iw; clearTimeout(t); t = setTimeout(layout, 60);
+				});
+				ro.observe(grid);
+				if (first) { ro.observe(first); }
+			}
+			window.addEventListener('load', layout);
 		});
 	}
 
