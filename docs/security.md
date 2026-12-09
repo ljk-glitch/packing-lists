@@ -85,7 +85,7 @@ The setup page asks for a **90-day** fine-grained token, rejects classic tokens 
 
 - Fine-grained GitHub tokens can expire (max 1 year, or no expiry if the org allows). Choose 90 days and put the expiry in a calendar. On expiry: the phone shows "Token not accepted", the plugin shows "GitHub did not accept the token. It may have expired".
 - Rotate immediately if a device is lost, a token appeared in a log, screenshot or file, or if a credential may have been synchronised into Git history.
-- **Planned routine (owner decision): rotate every credential every six months**, see section 7c. Because credentials may have been synchronised before the hardening, rotate the Nolio key and the sync token **once** now, **after** the hardened app is deployed (it is) and verified: revoke the old credential first, then enter the new one only into the hardened app.
+- **Rotation log:** all credentials in use (Nolio key, GitHub sync token) were rotated on **9 December 2026**, after the hardened app went live, in the order revoke old, deploy hardened app, enter new. **Next rotation due about 9 June 2027** (six-month routine, owner decision; still a manual routine, not automated). Record each future rotation here by date only, never the credential.
 - Step-by-step: [runbook.md](runbook.md#rotate-tokens).
 - If a credential ever reached Git history, rotating (revoking) it is the fix; rewriting history is not needed while the repository is private (setup refuses a public repo).
 

@@ -49,9 +49,9 @@ Nolio:
 1. Create a new PAT with `real:read` only. Replace it in the debrief app (Data → Nolio) and in `wp-config.php` (`TOURBOOK_NOLIO_TOKEN`) or Settings.
 2. Revoke the old PAT in Nolio.
 
-After the hardening release: rotate the Nolio key and the sync token once (older copies may have been synchronised into the data repository). Order: revoke the old credential, confirm the hardened app is deployed, then enter the new credential into it only. Never enter a new credential into an old app version.
+The post-hardening rotation of the Nolio key and the sync token was done on 9 December 2026 (older copies may have been synchronised into the data repository). Order: revoke the old credential, confirm the hardened app is deployed, then enter the new credential into it only. Never enter a new credential into an old app version.
 
-Rotation routine (Planned): every six months for all credentials. Order matters: revoke the old credential, make sure the deployed app/plugin version is the hardened one, only then enter the new credential, then verify ("Check now", sync chip).
+Rotation routine: every six months for all credentials. Last done 9 December 2026; next due about 9 June 2027. Order matters: revoke the old credential, make sure the deployed app/plugin version is the hardened one, only then enter the new credential, then verify ("Check now", sync chip).
 
 ## Back up and restore
 

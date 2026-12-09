@@ -4,6 +4,7 @@ Newest first. Update in the same PR as every change (project rule). Plugin histo
 
 ## 2026-12-09
 
+- Credentials rotated (Nolio key, GitHub sync token) after the hardened app went live; next rotation due about 9 June 2027.
 - Docs reconciled with the released state: PR 32 (security hardening, merge `3d05387`) and PR 33 (safety disclaimer, plugin 1.3.45, merge `f5aa20d`). Removed the "Open PR" notes; documented `photo-ack`, record-level merge, device-only `nolio.key`, strict sync, photo-removal retry, "Check now" and the hourly photo / daily tour import timing, the test results and the untested areas (Imagick, WebKit/iOS, HEIC, real GitHub/Nolio, Elementor). Tour import and photo import to WordPress confirmed working by the owner. Credential rotation order clarified: revoke old, deploy hardened app, only then enter new credentials.
 - Released (code, for reference): PR 32 plugin 1.3.44 photo acknowledgement, PR 33 plugin 1.3.45 disclaimer.
 - Docs: added `design-system.md`, `privacy.md`, `seo.md` (Lighthouse values and photography credit are placeholders), `roadmap.md`, `decisions.md`; index and CLAUDE.md updated. Reconciliation with the released PR 32 is still pending.

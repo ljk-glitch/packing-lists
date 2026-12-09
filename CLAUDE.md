@@ -12,7 +12,7 @@ Personal mountain-documentation ecosystem for loriskaufmann.ch. Static apps (thi
 6. Apps: single-file, no build. Bump the app's `sw.js` cache name; each app deletes only its own cache prefix. New app: see [docs/other-apps.md](docs/other-apps.md).
 7. Plugin: bump version in `tourbook.php` and `readme.txt`, rebuild CSS and zip ([docs/runbook.md](docs/runbook.md)). Design: content 640 px, wide 850 px, lowercase headings, no nav bar, no Instagram feed, make things editable in widgets.
 8. Merging to `main` publishes the apps: wait for Loris's explicit go-ahead. Claude has no access to WordPress, Plesk or DNS.
-9. Released baseline: plugin 1.3.45, debrief `debrief-v20` (security hardening PR 32 and safety disclaimer PR 33 are merged). Public repo: no private infrastructure details, credentials or personal data in docs. Credentials are rotated every six months (planned routine, [docs/security.md](docs/security.md)); never enter a new credential into an old app version. Test evidence and accepted risks: [security-audit/](security-audit/).
+9. Released baseline: plugin 1.3.45, debrief `debrief-v20` (security hardening PR 32 and safety disclaimer PR 33 are merged). Public repo: no private infrastructure details, credentials or personal data in docs. Credentials are rotated every six months (last 9 Dec 2026, next about 9 Jun 2027, [docs/security.md](docs/security.md)); never enter a new credential into an old app version. Test evidence and accepted risks: [security-audit/](security-audit/).
 
 ## Where things are
 
