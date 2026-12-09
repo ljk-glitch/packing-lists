@@ -391,7 +391,7 @@ function tourbook_profile_summits( $t, $track ) {
 			}
 		}
 		if ( null === $idx && $ele ) {
-			$best = 90; // GPS heights are often off by a few tens of metres.
+			$best = 150; // GPS heights are often off by a few tens of metres.
 			foreach ( $tops as $i ) {
 				$d = abs( $prof[ $i ][1] - $ele );
 				if ( $d < $best && ! isset( $used[ $i ] ) ) {
@@ -400,7 +400,8 @@ function tourbook_profile_summits( $t, $track ) {
 				}
 			}
 		}
-		if ( null === $idx && 1 === count( $t['peaks'] ) && ! $t['turned'] ) {
+		// A summit listed on the tour was reached, so with nothing better it is the high point.
+		if ( null === $idx && ! isset( $used[ $hi ] ) ) {
 			$idx = $hi;
 		}
 		if ( null === $idx ) {

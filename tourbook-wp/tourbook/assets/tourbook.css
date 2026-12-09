@@ -251,16 +251,16 @@ select.tb-pill { padding-right: 34px; appearance: none; -webkit-appearance: none
 /* Tour title (T3): Space Grotesk over faint contour lines in the season colour. Font bundled (OFL), no Google request. */
 @font-face { font-family: "Tourbook Grotesk"; font-weight: 300; font-style: normal; font-display: swap; src: url(fonts/space-grotesk-300.woff2) format("woff2"); }
 @font-face { font-family: "Tourbook Grotesk"; font-weight: 700; font-style: normal; font-display: swap; src: url(fonts/space-grotesk-700.woff2) format("woff2"); }
-.tb-title { --tb-rule: #b4532a; position: relative; padding: 30px 0 22px; text-align: center; }
+.tb-title { --tb-rule: #b4532a; position: relative; padding: 30px 0 22px; text-align: center; overflow: hidden; }
 .tb-title.tb-winter { --tb-rule: #2f5d9e; }
-.tb-title .tb-topo { position: absolute; inset: 0 -16px; width: calc(100% + 32px); height: 100%; fill: none; stroke: var(--tb-rule); stroke-opacity: .18; stroke-width: 1; pointer-events: none; }
+.tb-title .tb-topo { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: var(--tb-rule); stroke-opacity: .18; stroke-width: 1; pointer-events: none; }
 .elementor-widget[class*="elementor-widget-tourbook-"] .tb-title h1.tb-el-title, .tb-title h1.tb-el-title { position: relative; margin: 0; font-family: "Tourbook Grotesk", "Space Grotesk", Roboto, sans-serif; font-weight: 300; font-size: 34px; line-height: 1.05; letter-spacing: -.02em; color: #2b2b2b; }
 .tb-title h1 b { display: block; font-weight: 700; }
 .tb-title h1 span { display: block; font-weight: 300; }
 @media (min-width: 700px) { .elementor-widget[class*="elementor-widget-tourbook-"] .tb-title h1.tb-el-title, .tb-title h1.tb-el-title { font-size: 44px; } }
 /* Logo: much smaller on tour pages. */
-.elementor-widget-tourbook-logo .tb-logo img { max-width: 170px !important; }
-@media (min-width: 700px) { .elementor-widget-tourbook-logo .tb-logo img { max-width: 210px !important; } }
+.elementor-widget-tourbook-logo .tb-logo img { width: 130px !important; max-width: 130px !important; }
+@media (min-width: 700px) { .elementor-widget-tourbook-logo .tb-logo img { width: 150px !important; max-width: 150px !important; } }
 
 
 
@@ -297,3 +297,10 @@ select.tb-pill { padding-right: 34px; appearance: none; -webkit-appearance: none
 .tb-pop img { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; }
 .tb-pop .tb-pop-k { display: block; padding: 9px 11px 0; font-family: ui-monospace, "SF Mono", Menlo, "Roboto Mono", Consolas, monospace; text-transform: uppercase; font-size: 9.5px; letter-spacing: .06em; }
 .tb-pop b { display: block; padding: 3px 11px 11px; font: 700 15px/1.25 "Tourbook Grotesk", Roboto, system-ui, sans-serif; }
+
+/* Strip hardening: themes and Elementor kits style dl/dt/dd (indents, widths, alignment); undo that here. */
+.tb-strip { width: 100%; max-width: 520px !important; }
+.tb-strip dl { width: 100% !important; padding: 0 !important; display: flex !important; flex-wrap: nowrap !important; }
+.tb-strip dl > div { flex: 1 1 0 !important; width: auto !important; max-width: none !important; margin: 0 !important; padding: 7px 6px !important; float: none !important; text-align: center !important; align-items: center !important; }
+.tb-strip dl > div > dt, .tb-strip dl > div > dd { margin: 0 !important; padding: 0 !important; width: auto !important; float: none !important; text-align: center !important; text-indent: 0 !important; overflow-wrap: break-word !important; word-break: normal !important; hyphens: none !important; }
+.tb-strip dl > div > dd { width: 100% !important; }
