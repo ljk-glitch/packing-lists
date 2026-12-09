@@ -63,3 +63,4 @@ v1.3.13: captions Off / Always / On hover (fade over the photo; in the big view 
 v1.3.14: mosaic columns: responsive Columns control (1-4) in Tour photos widget; Basic Gallery's Columns drives the masonry.
 v1.3.15: masonry keeps reading order (left to right): CSS grid with 2 px rows, tourbook.js sets each item's row span from its height (re-run on image load and width change). Columns via --tb-cols.
 v1.3.16: Gear and Fueling notes per tour (meta box, Elementor Tour details), shown in the facts block (Facts widget) after conditions.
+v1.3.17 (Loris picked G2): tour header badges replaced by tourbook_strip() under the title: map-legend strip TYPE / DATE / SUMMIT(S) / PLAN, blue winter, rust summer, system mono font. 1-2 summits named in the cell, 3+ shows the count and a linked list under the strip; no summit + turned shows GOAL.

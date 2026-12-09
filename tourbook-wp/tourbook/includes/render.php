@@ -113,10 +113,64 @@ function tourbook_badges( $t ) {
 	return $h;
 }
 
+/** The plan wording of a tour: '' when it went as planned, else Turned back / Cut short / Changed plan / own text. */
+function tourbook_plan_label( $t ) {
+	if ( empty( $t['turned'] ) ) {
+		return '';
+	}
+	$kind = isset( $t['badge'] ) ? (string) $t['badge'] : '';
+	$own  = isset( $t['badge_text'] ) ? trim( (string) $t['badge_text'] ) : '';
+	$all  = tourbook_badge_choices();
+	if ( 'custom' === $kind && '' !== $own ) {
+		return $own;
+	}
+	return isset( $all[ $kind ] ) && 'custom' !== $kind ? $all[ $kind ] : $all[''];
+}
+
+/**
+ * Tour header strip (like a map legend): type, date, summit(s), plan. Blue for winter, rust for summer.
+ * One or two summits are named in the strip; from three on the strip gives the count and
+ * all summits follow in one small line under it.
+ */
+function tourbook_strip( $t ) {
+	$peaks = array();
+	foreach ( (array) $t['peaks'] as $p ) {
+		$peaks[] = is_object( $p ) ? $p : null;
+	}
+	$peaks = array_filter( $peaks );
+	$cells = array( array( __( 'type', 'tourbook' ), esc_html( tourbook_label( $t ) ) ) );
+	$ts    = $t['date'] ? strtotime( $t['date'] . ' 12:00:00' ) : 0;
+	if ( $ts ) {
+		$cells[] = array( __( 'date', 'tourbook' ), '<time datetime="' . esc_attr( $t['date'] ) . '">' . esc_html( gmdate( 'd.m.y', $ts ) ) . '</time>' );
+	}
+	$link = function ( $p ) {
+		$u = get_term_link( $p );
+		return is_wp_error( $u ) ? esc_html( $p->name ) : '<a href="' . esc_url( $u ) . '">' . esc_html( $p->name ) . '</a>';
+	};
+	$more = '';
+	$n    = count( $peaks );
+	if ( 1 === $n || 2 === $n ) {
+		$cells[] = array( _n( 'summit', 'summits', $n, 'tourbook' ), implode( '<br>', array_map( $link, $peaks ) ) );
+	} elseif ( $n > 2 ) {
+		/* translators: %d: number of summits */
+		$cells[] = array( __( 'summits', 'tourbook' ), esc_html( sprintf( __( '%d summits', 'tourbook' ), $n ) ) );
+		$more    = '<p class="tb-strip-more">' . implode( ' · ', array_map( $link, $peaks ) ) . '</p>';
+	} elseif ( ! empty( $t['goal'] ) && ! empty( $t['turned'] ) ) {
+		$cells[] = array( __( 'goal', 'tourbook' ), esc_html( $t['goal'] ) );
+	}
+	$plan    = tourbook_plan_label( $t );
+	$cells[] = array( __( 'plan', 'tourbook' ), esc_html( $plan ? $plan : __( 'as planned', 'tourbook' ) ) );
+	$h       = '<div class="tb-strip tb-' . ( tourbook_is_winter( $t['activity'] ) ? 'winter' : 'summer' ) . '"><dl>';
+	foreach ( $cells as $c ) {
+		$h .= '<div><dt>' . esc_html( $c[0] ) . '</dt><dd>' . $c[1] . '</dd></div>';
+	}
+	return $h . '</dl>' . $more . '</div>';
+}
+
 /** Stats strip and subtitle shown above the report. */
 function tourbook_tour_head( $t ) {
 	$h = '<div class="tb-tour-head">';
-	$h .= '<p class="tb-kicker">' . tourbook_badges( $t ) . '<span class="tb-when">' . esc_html( tourbook_date( $t['date'] ) ) . '</span></p>';
+	$h .= tourbook_strip( $t );
 	if ( $t['subtitle'] ) {
 		$h .= '<p class="tb-sub">' . esc_html( $t['subtitle'] ) . '</p>';
 	}

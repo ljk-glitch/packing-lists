@@ -116,11 +116,11 @@ class Tourbook_Widget_Header extends Tourbook_Widget {
 			echo '<p class="tb-empty">' . esc_html__( 'No photo yet: pick one in this widget, or set the featured image under page settings → Tour details.', 'tourbook' ) . '</p>';
 		}
 		echo '<div class="tb-el-head">';
-		if ( 'yes' === $s['show_kicker'] ) {
-			echo '<p class="tb-kicker">' . tourbook_badges( $t ) . '<span class="tb-when">' . esc_html( tourbook_date( $t['date'] ) ) . '</span></p>'; // phpcs:ignore WordPress.Security.EscapeOutput
-		}
 		if ( 'yes' === $s['show_title'] ) {
 			echo '<h1 class="tb-el-title">' . esc_html( $t['title'] ) . '</h1>';
+		}
+		if ( 'yes' === $s['show_kicker'] ) {
+			echo tourbook_strip( $t ); // phpcs:ignore WordPress.Security.EscapeOutput
 		}
 		if ( 'yes' === $s['show_sub'] && $t['subtitle'] ) {
 			echo '<p class="tb-sub">' . esc_html( $t['subtitle'] ) . '</p>';
