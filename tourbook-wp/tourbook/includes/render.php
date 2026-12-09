@@ -508,13 +508,41 @@ function tourbook_card( $t, $label = '' ) {
 	if ( ! $img ) {
 		$img = '<span class="tb-noimg" aria-hidden="true"></span>';
 	}
-	$year = substr( $t['date'], 0, 4 );
-	$h    = '<a class="tb-card" href="' . esc_url( $t['url'] ) . '" data-activity="' . esc_attr( $t['activity'] ) . '" data-year="' . esc_attr( $year ) . '">';
-	$h   .= '<span class="tb-ph">' . $img . '<span class="tb-badges">' . ( $label ? '<span class="tb-tag">' . esc_html( $label ) . '</span>' : tourbook_badges( $t ) ) . '</span></span>';
-	$h   .= '<span class="tb-bd"><span class="tb-title">' . esc_html( $t['title'] ) . '</span>';
-	if ( $t['subtitle'] ) {
-		$h .= '<span class="tb-cardsub">' . esc_html( $t['subtitle'] ) . '</span>';
+	$year   = substr( $t['date'], 0, 4 );
+	$season = tourbook_is_winter( $t['activity'] ) ? 'winter' : 'summer';
+	// Title like the tour header: bold first part, light rest (split at " + ").
+	$main = (string) $t['title'];
+	$rest = '';
+	if ( preg_match( '/^(.+?)\s+([+&–—-]\s*.+)$/u', $main, $m ) ) {
+		$main = $m[1];
+		$rest = $m[2];
 	}
-	$h .= '<span class="tb-meta">' . tourbook_meta_line( $t ) . '</span></span></a>';
+	// Legend line like the tour header strip, without the labels.
+	$cells = array( tourbook_label( $t ) );
+	$ts    = $t['date'] ? strtotime( $t['date'] . ' 12:00:00' ) : 0;
+	if ( $ts ) {
+		$cells[] = gmdate( 'd.m.y', $ts );
+	}
+	$n = count( (array) $t['peaks'] );
+	if ( 1 === $n ) {
+		$cells[] = $t['peaks'][0]->name;
+	} elseif ( $n > 1 ) {
+		/* translators: %d: number of summits */
+		$cells[] = sprintf( __( '%d summits', 'tourbook' ), $n );
+	}
+	$plan    = tourbook_plan_label( $t );
+	$cells[] = $plan ? $plan : __( 'as planned', 'tourbook' );
+
+	$h  = '<a class="tb-card tb-' . $season . '" href="' . esc_url( $t['url'] ) . '" data-activity="' . esc_attr( $t['activity'] ) . '" data-year="' . esc_attr( $year ) . '">';
+	$h .= '<span class="tb-ph">' . $img . '</span><span class="tb-bd">';
+	if ( $label ) {
+		$h .= '<span class="tb-ckick">' . esc_html( $label ) . '</span>';
+	}
+	$h .= '<span class="tb-ctitle"><b>' . esc_html( $main ) . '</b>' . ( $rest ? '<span>' . esc_html( $rest ) . '</span>' : '' ) . '</span>';
+	$h .= '<span class="tb-cstrip">';
+	foreach ( $cells as $c ) {
+		$h .= '<span>' . esc_html( $c ) . '</span>';
+	}
+	$h .= '</span></span></a>';
 	return $h;
 }

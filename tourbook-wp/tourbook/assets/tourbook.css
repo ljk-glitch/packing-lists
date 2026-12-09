@@ -56,7 +56,7 @@ select.tb-pill { padding-right: 34px; appearance: none; -webkit-appearance: none
 .tb-noimg { position: absolute; inset: 0; background: linear-gradient(170deg, #dfe7ef 0%, #f6f8fa 55%, #c9d3dc 100%); }
 .tb-badges { position: absolute; left: 12px; top: 12px; display: flex; gap: 6px; flex-wrap: wrap; }
 .tb-bd { display: grid; gap: 3px; padding: 12px 2px 0; }
-.tb-title { font-weight: 700; font-size: 1.2em; line-height: 1.2; }
+.tb-card .tb-title { font-weight: 700; font-size: 1.2em; line-height: 1.2; }
 .tb-cardsub { color: var(--tb-muted); }
 .tb-meta { display: flex; flex-wrap: wrap; gap: 2px 14px; color: var(--tb-muted); font-size: .9em; font-weight: 600; }
 .tb-meta span { white-space: nowrap; }
@@ -304,3 +304,24 @@ select.tb-pill { padding-right: 34px; appearance: none; -webkit-appearance: none
 .tb-strip dl > div { flex: 1 1 0 !important; width: auto !important; max-width: none !important; margin: 0 !important; padding: 7px 6px !important; float: none !important; text-align: center !important; align-items: center !important; }
 .tb-strip dl > div > dt, .tb-strip dl > div > dd { margin: 0 !important; padding: 0 !important; width: auto !important; float: none !important; text-align: center !important; text-indent: 0 !important; overflow-wrap: break-word !important; word-break: normal !important; hyphens: none !important; }
 .tb-strip dl > div > dd { width: 100% !important; }
+
+/* Tour cards (A): photo, Space Grotesk title, legend line like the tour header. Hardened against theme styles. */
+.tb-card { --tb-rule: #b4532a; }
+.tb-card.tb-winter { --tb-rule: #2f5d9e; }
+.tb-grid { gap: 40px 24px !important; }
+.tb-card .tb-bd { display: block !important; padding: 14px 0 0 !important; margin: 0 !important; }
+.tb-card .tb-ckick { display: block; margin: 0 0 6px; font: 600 9.5px/1 ui-monospace, "SF Mono", Menlo, "Roboto Mono", Consolas, monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--tb-rule); }
+.tb-card .tb-ctitle { display: block !important; margin: 0 !important; padding: 0 !important; font-family: "Tourbook Grotesk", Roboto, system-ui, sans-serif !important; font-size: 26px !important; line-height: 1.08 !important; letter-spacing: -.01em; color: #2b2b2b; text-transform: none !important; text-align: left !important; }
+.tb-card .tb-ctitle b { display: block; font-weight: 700 !important; line-height: inherit !important; margin: 0 !important; }
+.tb-card .tb-ctitle span { display: block; font-weight: 300 !important; line-height: inherit !important; margin: 0 !important; }
+.tb-card .tb-cstrip { display: flex !important; flex-wrap: nowrap !important; align-items: stretch !important; margin: 12px 0 0 !important; padding: 0 !important; border-top: 1px solid var(--tb-rule) !important; border-bottom: 1px solid var(--tb-rule) !important; }
+.tb-card .tb-cstrip > span { flex: 1 1 0 !important; min-width: 0 !important; display: flex !important; align-items: center !important; justify-content: center !important; margin: 0 !important; padding: 8px 6px !important; text-align: center !important; font-family: ui-monospace, "SF Mono", Menlo, "Roboto Mono", Consolas, monospace !important; font-size: 10px !important; line-height: 1.3 !important; font-weight: 500 !important; letter-spacing: .05em !important; text-transform: uppercase !important; color: #3a3a3a !important; overflow-wrap: break-word !important; word-break: normal !important; hyphens: none !important; }
+.tb-card .tb-cstrip > span + span { border-left: 1px solid var(--tb-rule) !important; }
+.tb-card .tb-cstrip > span:first-child { color: var(--tb-rule) !important; font-weight: 700 !important; }
+@media (max-width: 420px) { .tb-card .tb-ctitle { font-size: 24px !important; } .tb-card .tb-cstrip > span { padding: 8px 4px !important; font-size: 9.5px !important; letter-spacing: .03em !important; } }
+
+/* Filters as plain mono tabs (no pills). */
+.tb-filters { gap: 0 18px !important; border-bottom: 1px solid #e5e5e5; margin: 0 0 22px !important; align-items: flex-end !important; }
+.tb-filters .tb-pill, .tb-filters .tb-pill:hover, .tb-filters .tb-pill:focus { -webkit-appearance: none; appearance: none; background: none !important; border: 0 !important; border-bottom: 2px solid transparent !important; border-radius: 0 !important; box-shadow: none !important; margin: 0 !important; padding: 10px 0 9px !important; font: 500 10.5px/1 ui-monospace, "SF Mono", Menlo, "Roboto Mono", Consolas, monospace !important; letter-spacing: .07em !important; text-transform: uppercase !important; color: #8a8a8a !important; cursor: pointer; min-height: 0 !important; width: auto !important; }
+.tb-filters .tb-pill.is-on { color: #3a3a3a !important; border-bottom-color: #3a3a3a !important; }
+.tb-filters select.tb-pill { padding-right: 14px !important; background: none !important; }
