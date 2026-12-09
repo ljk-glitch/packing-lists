@@ -1,5 +1,5 @@
 // Offline cache for Tour Debrief: network first, cached copy when offline.
-const CACHE = "debrief-v15";
+const CACHE = "debrief-v16";
 const FILES = ["./", "index.html", "regions.json", "../sync.js"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith("debrief-") && x !== CACHE).map(x => caches.delete(x))))); self.clients.claim(); });
