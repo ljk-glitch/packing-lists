@@ -66,3 +66,4 @@ v1.3.16: Gear and Fueling notes per tour (meta box, Elementor Tour details), sho
 v1.3.17 (Loris picked G2): tour header badges replaced by tourbook_strip() under the title: map-legend strip TYPE / DATE / SUMMIT(S) / PLAN, blue winter, rust summer, system mono font. 1-2 summits named in the cell, 3+ shows the count and a linked list under the strip; no summit + turned shows GOAL.
 v1.3.20 (Loris picked T3 + Space Grotesk + small logo): tourbook_title_html() in the Tour header widget: title split at ' + ' into bold/light lines, Space Grotesk 300/700 bundled in assets/fonts (SIL OFL, OFL.txt there, latin subset), contour SVG behind in season colour (shape seeded by post id). Logo widget image max 170/210 px.
 v1.3.21: optional Difficulty (grade, free text SAC scale) per tour: strip cell GRADE + facts row, hidden when empty.
+v1.3.22 (Loris's ask): Gear and Fueling notes moved under the facts (same column on desktop, before Conditions on phones).

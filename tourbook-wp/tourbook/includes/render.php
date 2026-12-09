@@ -293,18 +293,20 @@ function tourbook_part_facts( $t ) {
 	foreach ( $rows as $r ) {
 		$h .= '<dt>' . esc_html( $r[0] ) . '</dt><dd>' . $r[1] . '</dd>';
 	}
-	$h .= '</dl></div>';
+	$h .= '</dl>';
+	// Gear and fueling notes sit under the facts.
+	foreach ( array( 'gear' => __( 'Gear', 'tourbook' ), 'fueling' => __( 'Fueling', 'tourbook' ) ) as $k => $label ) {
+		if ( ! empty( $t[ $k ] ) ) {
+			$h .= '<div class="tb-extra tb-' . esc_attr( $k ) . '"><h2 class="tb-h">' . esc_html( $label ) . '</h2><p>' . nl2br( esc_html( $t[ $k ] ) ) . '</p></div>';
+		}
+	}
+	$h .= '</div>';
 	if ( $t['conditions'] ) {
 		$h .= '<div><h2 class="tb-h">' . esc_html__( 'Conditions', 'tourbook' ) . '</h2><p>' . nl2br( esc_html( $t['conditions'] ) ) . '</p>';
 		if ( $t['danger'] ) {
 			$h .= '<p class="tb-note">' . wp_kses_post( __( 'Danger level from the SLF bulletin on the day. Current bulletin: <a href="https://whiterisk.ch">whiterisk.ch</a> / <a href="https://www.slf.ch">slf.ch</a>.', 'tourbook' ) ) . '</p>';
 		}
 		$h .= '</div>';
-	}
-	foreach ( array( 'gear' => __( 'Gear', 'tourbook' ), 'fueling' => __( 'Fueling', 'tourbook' ) ) as $k => $label ) {
-		if ( ! empty( $t[ $k ] ) ) {
-			$h .= '<div class="tb-note tb-' . esc_attr( $k ) . '"><h2 class="tb-h">' . esc_html( $label ) . '</h2><p>' . nl2br( esc_html( $t[ $k ] ) ) . '</p></div>';
-		}
 	}
 	return $h . '</div>';
 }
