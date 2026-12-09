@@ -1,0 +1,105 @@
+// Unit tests for debrief/schema.js (validation, merge, FIT). Synthetic data only.  Run: node tests/schema.test.js
+const S=require("../debrief/schema.js");
+let fails=0; const ok=(n,c)=>{console.log((c?"PASS ":"FAIL ")+n); if(!c) fails++;};
+const T=(o)=>Object.assign({id:"t1",name:"Test tour",date:"2026-01-10",created:1,updated:1},o);
+
+/* ---- malicious ids and strings ---- */
+for(const id of ["a'b","x');alert(1);//","<img src=x onerror=alert(1)>","a b","",null,5,"a".repeat(41),"__proto__","../x","a\"b"]){
+  const bad = id==="__proto__" ? true : false;       // "__proto__" matches the id pattern; it is only dangerous as an object KEY
+  if(id==="__proto__") continue;
+  ok("id rejected: "+JSON.stringify(id), S.cleanTour(T({id}))===null);
+}
+ok("valid id kept", S.cleanTour(T({id:"mk3x9-AB_c"})).tour.id==="mk3x9-AB_c");
+const x=S.cleanTour(T({name:"<img src=x onerror=alert(1)>",lesson:"</script><script>alert(1)</script>‮",story:"a\u0000b",region:"x\" onfocus=\""})).tour;
+ok("strings stay plain text (escaped at render), control chars removed", x.name.includes("<img")&&!x.lesson.includes("‮")&&!x.story.includes("\u0000"));
+ok("unknown field dropped", !("evil" in S.cleanTour(T({evil:"<script>"})).tour));
+ok("unknown field reported", S.cleanTour(T({evil:1})).ignored.includes("evil"));
+ok("enum garbage -> empty", S.cleanTour(T({wind:"<b>",plan:"constructor",steep:"toString",gut:"__proto__"})).tour.wind===""&&S.cleanTour(T({plan:"constructor"})).tour.plan==="");
+ok("enum list filtered", JSON.stringify(S.cleanTour(T({problems:["wind","<x>","wind","toString"]})).tour.problems)==='["wind"]');
+ok("danger must be 1-5", S.cleanTour(T({danger:"3"})).tour.danger===3&&S.cleanTour(T({danger:"<x>"})).tour.danger===null&&S.cleanTour(T({danger:99})).tour.danger===null);
+ok("numbers are numbers", S.cleanTour(T({gain:"1200"})).tour.gain==="1200"&&S.cleanTour(T({gain:"<x>"})).tour.gain===""&&S.cleanTour(T({maxElev:"99999999"})).tour.maxElev==="");
+ok("date format", S.cleanTour(T({date:"2026-13-45"})).tour.date===""&&S.cleanTour(T({date:"<x>"})).tour.date==="");
+ok("peaks coords validated", (()=>{const p=S.cleanTour(T({peaks:[{n:"A",e:3000,lat:200,lon:5},{n:"<b>B",e:"x",lat:46.1,lon:8.2}]})).tour.peaks;return !("lat" in p[0])&&p[1].e===null&&p[1].lat===46.1})());
+ok("track must be polyline alphabet", S.cleanTour(T({trk:{v:1,t0:0,p:"<script>"}})).tour.trk===null);
+ok("track point cap", S.cleanTour(T({trk:{v:1,t0:0,p:"?".repeat(4*S.LIM.trkPoints+8)}})).tour.trk===null);
+ok("record size cap", S.cleanTour(T({story:"x".repeat(60000),keyDecision:"y".repeat(5000)})).tour.story.length===50000);
+
+/* ---- prototype keys ---- */
+const proto=JSON.parse('{"id":"p1","name":"x","__proto__":{"polluted":1}}');
+ok("__proto__ key rejects the record", S.cleanTour(proto)===null);
+ok("constructor key nested rejects", S.cleanTour(JSON.parse('{"id":"p2","peaks":[{"n":"a","constructor":{"x":1}}]}'))===null);
+ok("Object prototype untouched", ({}).polluted===undefined);
+const bk=S.parseBackup('{"app":"tour-debrief","version":1,"tours":[{"id":"ok1","name":"fine"},{"id":"p1","__proto__":{"polluted":1}},{"id":"a\'b"}]}');
+ok("backup: good kept, bad dropped and counted", bk.list.length===1&&bk.dropped===2);
+ok("tombstones with proto key ignored", Object.keys(S.cleanTombs(JSON.parse('{"__proto__":5,"ok":'+Date.now()+',"a b":'+Date.now()+'}'))).join()==="ok");
+
+/* ---- malformed backups ---- */
+const bad=(t)=>{try{S.parseBackup(t);return false}catch(e){return true}};
+ok("not json", bad("{nope"));
+ok("not an object", bad('"x"')&&bad("5"));
+ok("wrong app", bad('{"app":"other","tours":[]}'));
+ok("newer version", bad('{"app":"tour-debrief","version":2,"tours":[]}'));
+ok("tours not an array", bad('{"app":"tour-debrief","tours":{"a":1}}'));
+ok("oversized text", bad(" ".repeat(S.LIM.json+1)));
+ok("array backup accepted", S.parseBackup('[{"id":"z1","name":"n"}]').list.length===1);
+ok("duplicate ids collapse", S.parseBackup('[{"id":"z1"},{"id":"z1"}]').list.length===1);
+ok("record count capped", S.cleanTours(Array.from({length:S.LIM.tours+10},(_,i)=>({id:"i"+i}))).list.length===S.LIM.tours);
+
+/* ---- sync validation of keys ---- */
+ok("credential key never accepted", S.validateKey("avy.nolio.key","nolio_sk_DUMMY")===undefined&&S.validateKey("nolio.key","x")===undefined);
+ok("unknown avy key rejected", S.validateKey("avy.whatever",{a:1})===undefined);
+ok("meta cleaned", JSON.stringify(S.validateKey("avy.meta.v1",{lastExport:5,evil:"<x>"}))==='{"lastExport":5}');
+ok("skip list ids filtered", JSON.stringify(S.validateKey("avy.nolio.v1",{skip:["ok","a'b"]}).skip)==='["ok"]');
+ok("site url https origin only", S.siteUrl("https://example.org")==="https://example.org"&&S.siteUrl("javascript:alert(1)")===""&&S.siteUrl("http://x.org")===""&&S.siteUrl("https://u:p@x.org")==="");
+
+/* ---- merge: two devices ---- */
+const A=T({id:"a",name:"A",updated:10}), B=T({id:"b",name:"B",updated:10}), A2=T({id:"a",name:"A edited on phone 2",updated:20});
+let m=S.mergeTours([A],[B],{},{},100);
+ok("union of tours added on two devices", m.tours.length===2);
+m=S.mergeTours([A],[A2],{},{},100);
+ok("newest edit wins", m.tours[0].name==="A edited on phone 2"&&m.replaced.length===1&&m.replaced[0].rec.name==="A");
+m=S.mergeTours([A2],[A],{},{},100);
+ok("same result on the other device", m.tours[0].name==="A edited on phone 2"&&m.replaced.length===0);
+const tie1=T({id:"a",name:"one",updated:5}), tie2=T({id:"a",name:"two",updated:5});
+ok("tie: both devices pick the same copy", S.mergeTours([tie1],[tie2],{},{},1).tours[0].name===S.mergeTours([tie2],[tie1],{},{},1).tours[0].name);
+m=S.mergeTours([A],[],{},{a:Date.now()},Date.now());
+ok("deletion wins over older edit", m.tours.length===0&&m.replaced.some(r=>r.reason.includes("deleted")));
+const A3=T({id:"a",name:"late edit",updated:Date.now()});
+m=S.mergeTours([A3],[],{},{a:Date.now()-5000},Date.now());
+ok("tombstone older than edit: edit wins, tombstone dropped", m.tours.length===1&&!m.tombs.a);
+m=S.mergeTours([],[A],{a:Date.now()},{},Date.now());
+ok("local deletion not undone by cloud copy", m.tours.length===0);
+const old=Date.now()-400*864e5;
+ok("old tombstones expire", Object.keys(S.cleanTombs({x:old})).length===0);
+const sm=S.syncMerge({"avy.tours.v1":JSON.stringify([A])},{"avy.tours.v1":JSON.stringify([B]),"avy.tombs.v1":"{}"},1);
+ok("syncMerge returns merged keys", JSON.parse(sm.ls["avy.tours.v1"]).length===2&&sm.ls["avy.tombs.v1"]==="{}");
+
+/* ---- FIT ---- */
+function fit({hs=14,data=null,sig=".FIT",dsz=null,defs=[]}){
+  const body=data||Buffer.alloc(0), h=Buffer.alloc(hs); h[0]=hs; h.writeUInt32LE(dsz==null?body.length:dsz,4); h.write(sig,8,"latin1");
+  return Buffer.concat([h,body,Buffer.alloc(2)]);
+}
+function rec(lat,lon,alt){ // definition (local 0, record msg 20: fields lat(0) lon(1) alt(2)) + data
+  const d=Buffer.from([0x40,0,0,20,0,3, 0,4,0x85, 1,4,0x85, 2,2,0x84]);
+  const b=Buffer.alloc(1+10); b[0]=0; b.writeInt32LE(Math.round(lat*2147483648/180),1); b.writeInt32LE(Math.round(lon*2147483648/180),5); b.writeUInt16LE(Math.round((alt+500)*5),9);
+  return [d,b];
+}
+const good=fit({data:Buffer.concat([rec(46.5,9.8,2500)[0],rec(46.5,9.8,2500)[1],rec(46.51,9.81,2600)[1]])});
+const pts=S.parseFit(good);
+ok("valid FIT parses", pts.length===2&&Math.abs(pts[1][0]-46.51)<1e-4&&Math.abs(pts[1][2]-2600)<1);
+const throws=(b)=>{try{S.parseFit(b);return false}catch(e){return /FIT/.test(e.message)}};
+ok("empty/short file", throws(Buffer.alloc(0))&&throws(Buffer.alloc(8)));
+ok("bad signature", throws(fit({sig:"XXXX",data:Buffer.alloc(4)})));
+ok("data size larger than file", throws(fit({data:Buffer.alloc(4),dsz:0x7fffffff})));
+ok("header size nonsense", throws(fit({hs:12,data:Buffer.alloc(0)}).fill(200,0,1)));
+ok("truncated definition", throws(fit({data:Buffer.from([0x40,0,0,20,0,200])})));
+ok("data before any definition", throws(fit({data:Buffer.from([0,1,2,3])})));
+ok("record shorter than definition", throws(fit({data:Buffer.concat([rec(46,9,1000)[0],Buffer.from([0,1,2])])})));
+ok("compressed header w/o definition", throws(fit({data:Buffer.from([0x80,1,2])})));
+ok("oversized file refused", throws(Buffer.alloc(S.FIT_MAX+1)));
+const wild=fit({data:Buffer.concat([rec(46.5,9.8,2500)[0],(()=>{const b=Buffer.alloc(11);b.writeInt32LE(2147483000,1);b.writeInt32LE(5,5);b.writeUInt16LE(65000,9);return b})(),rec(46.5,9.8,1)[1]])});
+ok("out of range latitude skipped, point count sane", S.parseFit(wild).length===1);
+let rnd=true; for(let i=0;i<300;i++){const b=Buffer.alloc(14+Math.floor(Math.random()*200));for(let j=0;j<b.length;j++)b[j]=Math.floor(Math.random()*256);b[0]=14;b.write(".FIT",8,"latin1");b.writeUInt32LE(b.length-14,4);try{S.parseFit(b)}catch(e){if(!/FIT/.test(e.message))rnd=false}}
+ok("300 random inputs fail cleanly (only FIT errors, no crashes)", rnd);
+
+console.log(fails?"\n"+fails+" FAILED":"\nall passed"); process.exit(fails?1:0);

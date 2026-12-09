@@ -142,7 +142,7 @@ function cleanRemote(doc){
   for(const k of Object.keys(dd)){
     if(!mine(k)) continue;
     const v = dd[k];
-    if(dangerous(v,0)) continue;
+    if(!(hooks && hooks.validate) && dangerous(v,0)) continue;   // with an app schema, each record is checked (and refused) on its own
     if(hooks && hooks.validate){ const c = hooks.validate(k, v); if(c===undefined) continue; out.data[k] = c; }
     else if(conf.strict) continue;
     else out.data[k] = v;
@@ -271,7 +271,7 @@ async function run(){
       changed = await applyLocal(m, local);
       const s2 = getSt(APP); clearDirty(s2, t0); s2.sha=newSha; s2.at=Date.now(); delete s2.err; putSt(APP,s2);
       status("ok"); fire();
-      if(changed) reloading = reloadSoon();
+      if(changed){ reloading = reloadSoon(); if(!reloading){ applying=false; try{ window.dispatchEvent(new Event("sync:applied")); }catch(e){} } }   // no reload (loop guard): the app must re-read its data
     } finally { if(!reloading) applying = false; }
     return;
   }

@@ -29,7 +29,7 @@ let tours=loadTours();
 let tombs=S.cleanTombs(ls.get(TOMBS,{}));
 (function(){let ch=0;tours.forEach(t=>{if(t.region&&REGION_RENAMED[t.region]){t.region=REGION_RENAMED[t.region];ch=1}});
   // shrink what is stored to the cleaned form (also removes fields an older version or an import left behind)
-  try{ if(ch||localStorage.getItem(KEY)!==JSON.stringify(tours)) ls.set(KEY,tours); }catch(e){} })();
+  try{ const cur=localStorage.getItem(KEY); if(ch||(cur!==null&&cur!==JSON.stringify(tours))) ls.set(KEY,tours); }catch(e){} })();
 let meta=ls.get(META,{}); if(!meta||typeof meta!=="object"||Array.isArray(meta)) meta={};
 function save(){ ls.set(KEY,tours); }
 function saveTombs(){ ls.set(TOMBS,tombs); }
@@ -948,6 +948,9 @@ function peaksField(){
   if(F.trk) h+=`<button type="button" class="btn ghost small" style="margin-top:6px" data-act="detect" data-arg="form">${F.peaksChecked?"↻ Detect again from track":"Detect from track"}</button>`;
   return h;
 }
+
+// Cloud sync changed the stored data but could not reload the page (reload-loop guard): re-read it, so stale tours in memory never overwrite it.
+window.addEventListener("sync:applied",()=>{ tours=loadTours(); tombs=S.cleanTombs(ls.get(TOMBS,{})); meta=ls.get(META,{})||{}; if(view.name!=="form") render(); });
 
 /* ---------- events: one listener per kind instead of inline handlers (the page's security policy forbids those) ---------- */
 const ACTS={

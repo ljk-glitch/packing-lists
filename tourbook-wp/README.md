@@ -104,3 +104,10 @@ v1.3.39 (Loris + outside feedback): teaser photo 4:3 by default; lowercase 16px 
 - Tour book → Privacy: "Also convert to WebP" tick converts existing library photos and rewrites links in page content and Elementor data. Back up first; converting replaces the old JPEG files.
 - Not rewritten: serialized options/theme mods and `_elementor_page_settings`.
 - Test: `tests/webp-checks.php`.
+
+Photo acknowledgement (v1.3.44): the public list `GET /wp-json/tourbook/v1/photo-ids` is gone. The phone asks
+`GET /wp-json/tourbook/v1/photo-ack?ids=<12-hex>,...` (max 40, ids are random and only visible in the private repo) and gets
+`{ack:{id: git blob SHA-1 of the imported file}}` for imported ones only, so nobody can list or count the site's photos. The
+app removes a file from the inbox only when id and fingerprint both match, with an ordinary commit (no force-push). Photos
+imported by older versions get their fingerprint recorded on the next import run (option `tourbook_inbox_sha`). Update the
+plugin and the debrief app together: the new app does not empty the inbox against the old plugin.
