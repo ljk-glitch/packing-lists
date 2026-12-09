@@ -2,13 +2,14 @@
 $_SERVER['HTTP_HOST']='localhost:8080';
 require '/tmp/wp/wp-load.php';
 require_once ABSPATH.'wp-admin/includes/image.php'; require_once ABSPATH.'wp-admin/includes/file.php'; wp_set_current_user(1);
+delete_option('tourbook_design'); // start from the defaults: an earlier run may have left a stored date format (the design settings are cached per request)
 $fails=0; function ok($n,$c){global $fails; echo ($c?'PASS ':'FAIL ').$n."\n"; if(!$c)$fails++;}
 // Needs fixtures /tmp/fx/gps.jpg, gps.png, base.webp (see tests/README in the thread notes: JPEG with EXIF GPS + orientation 6, PNG with eXIf, WebP).
 // --- plain strip
 foreach(['jpg','png'] as $e){
   $f="/tmp/fx/t.$e"; copy("/tmp/fx/gps.$e",$f);
   $raw=file_get_contents($f);
-  ok("$e fixture has GPS data", false!==stripos($raw,'GPSLatitude') || ($e=='jpg' && true===tourbook_image_has_location($f)));
+  ok("$e fixture has GPS data", false!==stripos($raw,'GPSLatitude') || false!==strpos($raw,'eXIf') || ($e=='jpg' && true===tourbook_image_has_location($f)));
   ok("$e stripped", tourbook_strip_plain($f));
   $c=file_get_contents($f);
   ok("$e no GPS text left", false===stripos($c,'GPSLatitude') && false!==@getimagesizefromstring($c));
@@ -21,8 +22,8 @@ foreach(['jpg','png'] as $e){
 }
 copy('/tmp/fx/base.webp','/tmp/fx/t.webp'); ok('webp stripped & decodes', tourbook_strip_plain('/tmp/fx/t.webp') && false!==imagecreatefromstring(file_get_contents('/tmp/fx/t.webp')));
 file_put_contents('/tmp/fx/bad.jpg','\xff\xd8garbage'); ok('broken jpeg refused', false===tourbook_strip_plain('/tmp/fx/bad.jpg'));
-// --- date
-ok('date format default', '5 Dec 2026'===tourbook_date('2026-12-05'));
+// --- date (start from the default format, other runs may have changed the stored setting)
+ok('date format default', '5 Dec 2026'===tourbook_date('2026-12-05'), tourbook_date_format());
 update_option('tourbook_design',['date_fmt'=>'d.m.Y']); 
 echo "(date fmt change needs fresh request)\n";
 // --- private places
@@ -66,3 +67,4 @@ ok('media batch finished', !$b['more']);
 ok('library photo now clean', false===stripos(file_get_contents($fixture['file']),'GPSLatitude') && false===tourbook_image_has_location($fixture['file']));
 foreach(tourbook_image_files($aid) as $f){ ok('size clean: '.basename($f), false===tourbook_image_has_location($f)); }
 echo "$fails failed\n";
+delete_option('tourbook_design'); // leave no stored setting behind

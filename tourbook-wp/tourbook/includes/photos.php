@@ -191,6 +191,9 @@ function tourbook_image_files( $id ) {
 
 /** Does this image file carry a GPS position? true, false, or null when this server cannot tell. */
 function tourbook_image_has_location( $file ) {
+	if ( ! is_readable( $file ) ) {
+		return null; // Cannot look: unknown, never "clean".
+	}
 	if ( class_exists( 'Imagick' ) ) {
 		try {
 			$im = new Imagick();

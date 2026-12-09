@@ -37,6 +37,9 @@ const J = (s,d) => { try{ return s==null ? d : JSON.parse(s); }catch(e){ return 
 const cfg = () => { const c = J(rawGet("sync.cfg"), null); return c && c.token && c.repo ? c : null; };
 const getSt = a => J(rawGet("sync.st."+a), {}) || {};
 const putSt = (a,s) => rawSet("sync.st."+a, JSON.stringify(s));
+/* Strict writes for applying a merged result: a failed write (storage full or blocked) must stop the run, never look like success. */
+const mustSet = (k,v) => origSet.call(LS,k,v);
+const mustDel = k => origRem.call(LS,k);
 const mine = k => !!conf && safeKey(k) && conf.pre.some(p => String(k).startsWith(p)) && !(conf.skip||[]).includes(String(k)) && !isSecret(String(k));
 
 /* canonical JSON (sorted keys) so equal data compares equal */
@@ -223,8 +226,8 @@ async function applyLocal(m, local){
   let changed = false;
   applying = true;
   if(m.replaced && m.replaced.length && hooks && hooks.onReplaced) try{ hooks.onReplaced(m.replaced); }catch(e){}   // keep what is about to be overwritten
-  for(const k in m.ls) if(norm(local.ls[k])!==norm(m.ls[k])){ rawSet(k, m.ls[k]); changed=true; }
-  for(const k in local.ls) if(!(k in m.ls)){ rawDel(k); changed=true; }
+  for(const k in m.ls) if(norm(local.ls[k])!==norm(m.ls[k])){ mustSet(k, m.ls[k]); changed=true; }
+  for(const k in local.ls) if(!(k in m.ls)){ mustDel(k); changed=true; }
   if(conf.idb && conf.idb.some(s => canon(byId(local.idb[s]))!==canon(m.idb[s]))){ await adapter.import(m.idb); changed=true; }
   return changed;
 }
@@ -269,7 +272,7 @@ async function run(){
     let changed = false, reloading = false;
     try{
       changed = await applyLocal(m, local);
-      const s2 = getSt(APP); clearDirty(s2, t0); s2.sha=newSha; s2.at=Date.now(); delete s2.err; putSt(APP,s2);
+      const s2 = getSt(APP); clearDirty(s2, t0); s2.sha=newSha; s2.at=Date.now(); delete s2.err; mustSet("sync.st."+APP, JSON.stringify(s2));   // if this cannot be stored the run fails and dirty marks stay
       status("ok"); fire();
       if(changed){ reloading = reloadSoon(); if(!reloading){ applying=false; try{ window.dispatchEvent(new Event("sync:applied")); }catch(e){} } }   // no reload (loop guard): the app must re-read its data
     } finally { if(!reloading) applying = false; }

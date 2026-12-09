@@ -97,28 +97,43 @@ $ids = array_column( tourbook_tours( array( 'limit' => -1, 'activity' => 'run' )
 ok( 'M09 password tour not in lists/maps/totals', ! in_array( $t, $ids, true ) );
 
 // Migration of an older tour with a GPX attachment that has times
-$old = 49;
+$gpxt = '<?xml version="1.0"?><gpx version="1.1"><trk><trkseg>';
+for ( $i = 0; $i < 200; $i++ ) {
+	$gpxt .= sprintf( '<trkpt lat="%.5f" lon="8.50000"><ele>%d</ele><time>2026-01-01T10:%02d:%02dZ</time></trkpt>', 46.5 + $i * 0.0003, 1500 + $i, intdiv( $i, 60 ), $i % 60 );
+}
+$gpxt .= '</trkseg></trk></gpx>';
+$old   = wp_insert_post( array( 'post_type' => 'tour', 'post_status' => 'publish', 'post_title' => 'Older tour' ) );
+$gf    = wp_upload_dir()['path'] . '/older-' . wp_generate_password( 5, false ) . '.gpx';
+file_put_contents( $gf, $gpxt );
+$gid = wp_insert_attachment( array( 'post_mime_type' => 'application/gpx+xml', 'post_title' => 'old', 'post_status' => 'inherit' ), $gf, $old );
+update_post_meta( $old, '_tb_gpx', $gid ); // An older tour: its only file is a GPX with times.
 tourbook_track_migrate( $old );
 tourbook_sync_track( $old );
 $oa = (int) get_post_meta( $old, '_tb_gpx', true );
 ok( 'Older tour migrated: private copy made, public file without times', tourbook_raw_get( $old ) && $oa && false === strpos( file_get_contents( get_attached_file( $oa ) ), '<time>' ) );
 
-// M05 photos (this server has no Imagick)
+// M05 photos. This server has no Imagick, so the executed path is the plain-PHP lossless strip (JPEG/PNG/WebP).
+// The Imagick path (strip of every format, HEIC/AVIF/GIF) is NOT exercised by this suite.
 $copy = function ( $src ) {
-	$f = '/tmp/wp/wp-content/uploads/2026/12/' . wp_generate_password( 6, false ) . '.jpg';
+	$f = wp_upload_dir()['path'] . '/' . wp_generate_password( 6, false ) . '.jpg';
 	copy( $src, $f );
 	return $f;
 };
 $_REQUEST['post_id'] = $t;
-$r = apply_filters( 'wp_handle_upload', array( 'file' => $copy( '/tmp/wptools/gps.jpg' ), 'url' => 'x', 'type' => 'image/jpeg' ), 'upload' );
-ok( 'M05 photo with GPS refused for a tour (no Imagick here)', ! empty( $r['error'] ) );
+$gf1 = $copy( '/tmp/wptools/gps.jpg' );
+$r   = apply_filters( 'wp_handle_upload', array( 'file' => $gf1, 'url' => 'x', 'type' => 'image/jpeg' ), 'upload' );
+ok( 'M05 JPEG with GPS: position removed by the plain-PHP strip, upload accepted', empty( $r['error'] ) && ! empty( $r['file'] ) && is_readable( $r['file'] ) && false === tourbook_image_has_location( $r['file'] ) && false === stripos( file_get_contents( $r['file'] ), 'GPSLatitude' ) ); // The file may have been converted to WebP: check the one returned.
 $r = apply_filters( 'wp_handle_upload', array( 'file' => $copy( '/tmp/wptools/nogps.jpg' ), 'url' => 'x', 'type' => 'image/jpeg' ), 'upload' );
 ok( 'M05 photo without GPS accepted', empty( $r['error'] ) );
+$bad = wp_upload_dir()['path'] . '/broken-' . wp_generate_password( 4, false ) . '.jpg';
+file_put_contents( $bad, "\xff\xd8\xff\xe1GPSLatitude garbage that is not a real jpeg" );
+$r = apply_filters( 'wp_handle_upload', array( 'file' => $bad, 'url' => 'x', 'type' => 'image/jpeg' ), 'upload' );
+ok( 'M05 photo whose position cannot be removed is refused (fail closed) and deleted', ! empty( $r['error'] ) && ! file_exists( $bad ) );
 unset( $_REQUEST['post_id'] );
-$gf  = $copy( '/tmp/wptools/gps.jpg' );
+$gf  = wp_upload_dir()['path'] . '/unsafe-' . wp_generate_password( 4, false ) . '.jpg';
+file_put_contents( $gf, "\xff\xd8\xff\xe1GPSLatitude garbage that is not a real jpeg" );
 $aid = wp_insert_attachment( array( 'post_mime_type' => 'image/jpeg', 'post_title' => 'gps', 'post_status' => 'inherit' ), $gf );
-wp_update_attachment_metadata( $aid, wp_generate_attachment_metadata( $aid, $gf ) );
-ok( 'M05 existing GPS photo is not shown in tour galleries', '' === tourbook_gallery_html( array( $aid ) ) );
+ok( 'M05 existing unsafe photo is not shown in tour galleries', '' === tourbook_gallery_html( array( $aid ) ) );
 update_post_meta( $t, '_tb_photos', (string) $aid );
 tourbook_check_tour_images( $t );
 ok( 'M05 tour lists the unsafe photo for a notice', in_array( $aid, (array) get_post_meta( $t, '_tb_photo_warn', true ), true ) );

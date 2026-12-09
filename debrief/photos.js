@@ -123,7 +123,7 @@ async function upload(){
   busy=true; lastErr=""; paintAll();
   try{
     const todo=(await all()).filter(p=>p.state==="queued").sort((a,b)=>a.sort<b.sort?-1:1);
-    if(todo.length||(await all()).some(p=>p.state==="uploaded")){
+    if(todo.length||localStorage.getItem(CLEAN_FLAG)||(await all()).some(p=>p.state==="uploaded")){
       if(window.Sync&&Sync.checkPrivate) await Sync.checkPrivate(c);   // never send photos if the repo went public
     }
     for(const p of todo){
@@ -149,9 +149,10 @@ async function ackFetch(ids){
 }
 /* Removes from the inbox only the files the website has confirmed (same id, same fingerprint), in one ordinary commit on top of
    the head we looked at. If anything was uploaded meanwhile the update is refused and nothing is lost; the next run tries again. */
+const CLEAN_FLAG="photos.cleanPending";   // device-only
 async function cleanup(c){
   const mine=(await all()).filter(p=>p.state==="uploaded");
-  if(!mine.length) return;
+  if(!mine.length&&!localStorage.getItem(CLEAN_FLAG)) return;   // nothing waiting, and no earlier removal left unfinished
   let r=await gh(c,"/git/ref/heads/"+BRANCH); if(r.status===404||!r.ok) return;
   const head=(await r.json()).object.sha;
   r=await gh(c,"/git/commits/"+head); if(!r.ok) return;
@@ -162,13 +163,14 @@ async function cleanup(c){
   let ack; try{ ack=await ackFetch([...new Set([...files.map(f=>f.id),...mine.map(p=>p.id)])]); }catch(e){ lastErr=e.message; return; }   // website unreachable / not set up yet: try again next time
   const done=files.filter(f=>ack[f.id]===f.sha);
   for(const p of mine){ const sha=p.sha||(p.sha=await gitSha(p.blob)); if(ack[p.id]===sha){ p.state="onsite"; await put(p); } }
-  if(!done.length) return;
+  if(!done.length){ localStorage.removeItem(CLEAN_FLAG); return; }
+  try{ localStorage.setItem(CLEAN_FLAG,"1"); }catch(e){}   // photos are confirmed on the site but still sit in the inbox: keep retrying on every run until the removal commit works
   r=await gh(c,"/git/trees",jsonOpt("POST",{base_tree:base,tree:done.map(f=>({path:f.path,mode:"100644",type:"blob",sha:null}))})); if(!r.ok) return;
   const tree=(await r.json()).sha;
   r=await gh(c,"/git/commits",jsonOpt("POST",{message:"Remove imported photos",tree,parents:[head]})); if(!r.ok) return;
   const commit=(await r.json()).sha;
   r=await gh(c,"/git/refs/heads/"+BRANCH,jsonOpt("PATCH",{sha:commit,force:false}));
-  if(r.ok) toast("Imported photos removed from the inbox");
+  if(r.ok){ localStorage.removeItem(CLEAN_FLAG); toast("Imported photos removed from the inbox"); }
 }
 
 /* ---------- adding photos ---------- */

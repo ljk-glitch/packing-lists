@@ -6,20 +6,25 @@ Raw outputs: `artifacts/`. Commands: `tests/README.md`.
 | Suite | Command | Result | Label |
 |---|---|---|---|
 | Schema, merge, FIT | `node tests/schema.test.js` | 64 PASS, 0 FAIL | EXEC |
-| Browser (debrief, sync, photos, offline, XSS from every entry, other apps smoke) | `node tests/browser.test.js` | 78 PASS | EXEC for the browser; GitHub is the in-memory `FakeGitHub` = MOCK |
-| Browser extra (phone UI create/edit/delete/export/import/offline-persistence, sync 401/403/429/500 + recovery, quota full, hostile Nolio, 31 MB FIT, PNG/JPEG/corrupt photo + ExifTool) | `node tests/browser-extra.test.js` | 36 PASS | EXEC; Nolio and GitHub MOCK |
+| Browser (debrief, sync, photos, offline, XSS from every entry, other apps smoke) | `node tests/browser.test.js` | 80 PASS | EXEC for the browser; GitHub is the in-memory `FakeGitHub` = MOCK |
+| Browser extra (phone UI create/edit/delete/export/import/offline-persistence, sync 401/403/429/500 + recovery, quota full, hostile Nolio, 31 MB FIT, PNG/JPEG/corrupt photo + ExifTool) | `node tests/browser-extra.test.js` | 39 PASS | EXEC; Nolio and GitHub MOCK |
 | WordPress handoff (draft import from mocked GitHub, no duplicates, drafts stay drafts, capabilities admin vs subscriber, escaping on 17 surfaces, private GPS absent from REST/sitemap/GPX of drafts, concurrent import lock, GitHub outage) | `php tourbook-wp/tests/wp-handoff-checks.php` | 33 PASS | EXEC on real WP; GitHub MOCK |
 | Photo ack endpoint | `tourbook-wp/tests/photo-ack-checks.php` | all passed | EXEC |
-| Existing plugin: security (49), privacy, webp | `security-checks.php`, `privacy-checks.php`, `webp-checks.php` | webp 0 failed; security **3 failed**; privacy **2 failed** | EXEC |
+| Existing plugin: security (49), privacy, webp | `security-checks.php`, `privacy-checks.php`, `webp-checks.php` | security 51 PASS, privacy 27 PASS, webp 15 PASS, 0 FAIL | EXEC |
 | Static | PHP lint, `node --check`, phpcs | lint clean; 3 phpcs hits explained in SECURITY-AUDIT.md #23-24 | EXEC |
 | Secret scan (tree + 83 commits) | grep patterns | only dummy strings | EXEC |
 
-## Known failures (5), all environmental, not hidden
-- security-checks "Older tour migrated: private copy made, public file without times": hard-coded post id in the fixture.
-- security-checks "M05 photo with GPS refused for a tour (no Imagick here)" and "M05 tour lists the unsafe photo": need Imagick, absent in the sandbox. Not exercised.
-- privacy-checks "png fixture has GPS data": the generated PNG fixture has no eXIf chunk in this build.
-- privacy-checks "date format default": locale date format differs in the sandbox.
-I did not verify these on a server with Imagick.
+## Earlier failing checks (fixed)
+Five plugin checks used to fail for fixture reasons. They were fixed in the tests, not by loosening the product:
+- "Older tour migrated": the test used a hard-coded post id; it now builds its own older tour with a GPX that has times.
+- "M05 photo with GPS refused (no Imagick)": the plugin now strips JPEG/PNG/WebP in plain PHP, so the correct result is "cleaned and accepted". The test checks that, and a separate test checks that a photo whose position cannot be removed is refused and deleted.
+- "M05 tour lists the unsafe photo": uses an unstrippable fixture.
+- "png fixture has GPS data": also accepts an eXIf chunk marker.
+- "date format default": the test now clears the stored design option first (an earlier run had left a date format behind).
+The ICC colour profile in canvas output is excluded from the ExifTool check because it holds no personal data.
+
+## What the Imagick gap means
+This server has no Imagick. Everything that passes here ran on the plain-PHP path. Behaviour with Imagick (all-format stripping, HEIC/AVIF/GIF, multi-frame images) is **NOT tested**.
 
 ## Scenario coverage
 | Scenario | Label |

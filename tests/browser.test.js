@@ -234,6 +234,14 @@ let base;
     await up(B); await sleep(600);
     ok("Photos: all confirmed → inbox empty (README only)", inbox().length===0);
     ok("Photos: confirmed states recorded", (await pstate(B)).every(s=>s.endsWith(":onsite")), JSON.stringify(await pstate(B)));
+    // the removal commit fails once: the photo is already confirmed (onsite) but the file is still in the inbox; the next run must finish the job without any new upload
+    { const E=await device(browser,gh,{seed:{}}); await mk(E); const bytesE=[82,73,70,70,3,3,3,3,87,69,66,80,50];
+      await addPhoto(E,"1111aaaa2222","k9",bytesE); await up(E); await sleep(500);
+      acks["1111aaaa2222"]=blobSha(Buffer.from(bytesE)); gh.failNext("PATCH","git/refs",500,1);
+      await up(E); await sleep(500);
+      ok("Photos: failed inbox removal leaves the file, photo is marked onsite", inbox().some(f=>f.includes("1111aaaa2222"))&&(await pstate(E)).join()==="1111aaaa2222:onsite", JSON.stringify(await pstate(E))+JSON.stringify(inbox()));
+      await up(E); await sleep(600);
+      ok("Photos: removal is retried on the next run with no new photo", !inbox().some(f=>f.includes("1111aaaa2222")), JSON.stringify(inbox())); gh.fail=[]; }
     // HTTP 422 is not blanket success
     const D=await device(browser,gh,{seed:{}}); await mk(D);
     gh.failNext("PUT","inbox/ph1/k4-dddddddddddd.webp",422,50);
@@ -293,7 +301,7 @@ im.save("${fx}/in.jpg",exif=ex,quality=90)
     const reg=await d.page.evaluate(async()=>{ const r=await navigator.serviceWorker.register("sw.js"); await navigator.serviceWorker.ready; await new Promise(r=>setTimeout(r,800)); return !!r.active; });
     ok("Offline: service worker installs (all listed files cached)", reg);
     const cached=await d.page.evaluate(async()=>{ const k=(await caches.keys()).find(x=>x.startsWith("debrief-")); const c=await caches.open(k); return {k,urls:(await c.keys()).map(r=>new URL(r.url).pathname)}; });
-    ok("Offline: cache name bumped and includes schema.js + app.js", cached.k==="debrief-v19"&&cached.urls.includes("/debrief/schema.js")&&cached.urls.includes("/debrief/app.js"), JSON.stringify(cached));
+    ok("Offline: cache name bumped and includes schema.js + app.js", cached.k==="debrief-v20"&&cached.urls.includes("/debrief/schema.js")&&cached.urls.includes("/debrief/app.js"), JSON.stringify(cached));
     await d.ctx.setOffline(true); await d.page.reload(); await sleep(500);
     ok("Offline: app opens and shows tours without network", (await d.page.textContent("#app")).includes("Offline tour"));
     await d.page.click(".tour"); await sleep(150);

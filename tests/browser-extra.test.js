@@ -55,6 +55,22 @@ const tour=o=>Object.assign({id:"t1",name:"Synthetic tour",date:"2026-01-10",cre
     ok(`Sync failure (${label}): recovers on the next run without losing records`, (gh.json("debrief.json").data["avy.tours.v1"]||[]).length===2, JSON.stringify(gh.json("debrief.json").data));
     await done(d,"B-"+status,f0); }
 
+  /* B2. Local write fails while applying a synced change: no false "synced", dirty marks kept, recovers */
+  { const f0=fails; const gh=new FakeGitHub(); const seed={"avy.tours.v1":JSON.stringify([tour({id:"mine1"})])};
+    const mkdev=async()=>{ const d=await device(gh,{seed}); await d.ctx.addInitScript(()=>{const o=Storage.prototype.setItem; Storage.prototype.setItem=function(k,v){ if(window.__failKey&&k===window.__failKey) throw new DOMException("quota","QuotaExceededError"); return o.call(this,k,v); }}); return d; };
+    const A=await mkdev(); await A.page.goto(base+"/debrief/"); await sleep(1500);
+    const B=await device(gh,{seed:{"avy.tours.v1":JSON.stringify([tour({id:"mine1"})])}}); await sleep(1500);
+    await B.page.evaluate(()=>{const t=JSON.parse(localStorage.getItem("avy.tours.v1"));t.push({id:"fromB",name:"from B",created:5,updated:Date.now()});localStorage.setItem("avy.tours.v1",JSON.stringify(t))}); await B.page.evaluate(()=>Sync.now()).catch(()=>{}); await sleep(1500);
+    await A.page.evaluate(()=>{const t=JSON.parse(localStorage.getItem("avy.tours.v1"));t.push({id:"fromA",name:"from A",created:6,updated:Date.now()});localStorage.setItem("avy.tours.v1",JSON.stringify(t)); window.__failKey="avy.tours.v1";});
+    await A.page.evaluate(()=>Sync.now()).catch(()=>{}); await sleep(1500);
+    const st=JSON.parse(await A.page.evaluate(()=>localStorage.getItem("sync.st.debrief")||"{}"));
+    ok("Local apply failure: not reported as synced, error recorded", !!st.err&&/Sync problem/.test(await A.page.evaluate(()=>document.getElementById("syncChip")?.textContent||"")), JSON.stringify(st));
+    ok("Local apply failure: dirty marks kept so nothing is forgotten", !!(st.dirty&&st.dirty["avy.tours.v1"]), JSON.stringify(st));
+    await A.page.evaluate(()=>{window.__failKey=null}); await A.page.evaluate(()=>Sync.now()).catch(()=>{}); await sleep(2500);
+    const ids=JSON.parse(await A.page.evaluate(()=>localStorage.getItem("avy.tours.v1"))).map(t=>t.id).sort().join();
+    ok("Local apply failure: next run merges everything, nothing lost", ids==="fromA,fromB,mine1"&&(gh.json("debrief.json").data["avy.tours.v1"]||[]).length===3, ids);
+    await done(A,"B2-apply",f0); await B.ctx.close(); }
+
   /* C. Browser storage quota exhausted */
   { const f0=fails; const d=await device(null,{cfg:false});
     await d.page.evaluate(()=>{ const o=Storage.prototype.setItem; Storage.prototype.setItem=function(k,v){ if(k==="avy.tours.v1") throw new DOMException("quota","QuotaExceededError"); return o.call(this,k,v); }; });
