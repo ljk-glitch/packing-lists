@@ -24,6 +24,11 @@ Nothing was run against the live site or server. All live-site statements come f
 | [debrief-app.md](debrief-app.md) | Tour Debrief web app: storage, Nolio, FIT/GPX, summits, sync, photos, backup. |
 | [other-apps.md](other-apps.md) | Packing Lists, Gel Lab, Race Notes, app launcher, shared cloud sync. |
 | [hosting.md](hosting.md) | Hosting, domains, DNS, HTTPS, PHP, cron, redirects, backups, deployment, manual checklist. |
+| [design-system.md](design-system.md) | Typography, colours, widths, spacing, responsive behaviour, credits (photography credit is a placeholder). |
+| [privacy.md](privacy.md) | External services, data transfers, analytics and retention, privacy-policy upkeep. |
+| [seo.md](seo.md) | Search Console, sitemap, structured-data validation, Lighthouse baseline (placeholder). |
+| [roadmap.md](roadmap.md) | Planned ideas, separated from implemented features. |
+| [decisions.md](decisions.md) | Architectural decisions, rationale, trade-offs. |
 | [security.md](security.md) | Threat model, public vs private data, credentials, tokens, rotation, shared hosting, incident response. |
 | [runbook.md](runbook.md) | Step-by-step operations: deploy, release the plugin, rotate tokens, restore, migrate. |
 | [../CHANGELOG.md](../CHANGELOG.md) | Changes by date. Update it in the same PR as any change. |

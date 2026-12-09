@@ -23,3 +23,5 @@ Personal mountain-documentation ecosystem for loriskaufmann.ch. Static apps (thi
 | Debrief app | [docs/debrief-app.md](docs/debrief-app.md) |
 | Hosting (mostly unverified) | [docs/hosting.md](docs/hosting.md) |
 | Operations | [docs/runbook.md](docs/runbook.md) |
+| Design, privacy, SEO | [docs/design-system.md](docs/design-system.md), [docs/privacy.md](docs/privacy.md), [docs/seo.md](docs/seo.md) |
+| Plans and rationale | [docs/roadmap.md](docs/roadmap.md), [docs/decisions.md](docs/decisions.md) |

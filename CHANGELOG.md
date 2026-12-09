@@ -4,6 +4,7 @@ Newest first. Update in the same PR as every change (project rule). Plugin histo
 
 ## 2026-12-09
 
+- Docs: added `design-system.md`, `privacy.md`, `seo.md` (Lighthouse values and photography credit are placeholders), `roadmap.md`, `decisions.md`; index and CLAUDE.md updated. Reconciliation with the released PR 32 is still pending.
 - Docs: documented Independent Analytics (twelve-month retention), the planned six-month credential rotation routine and the safety disclaimer (PR 33, open); removed owner-specific infrastructure and incident details so the docs suit a public repository.
 - Docs: added `docs/` (architecture, plugin, debrief app, other apps, data formats, hosting, security, runbook), `CLAUDE.md` and this changelog. No code changes. Hosting facts are marked Unverified. PR 32 (security hardening) and a disclaimer PR were open/not visible at the time; differences are marked "Open PR".
 - Tour book 1.3.43 and PRs 29, 30, 31 merged: widths/Full Width/race reports/SEO (1.3.40), privacy tools (1.3.41), WebP photos (1.3.42), debrief photos to tour book (1.3.43), default `sameAs` links.
