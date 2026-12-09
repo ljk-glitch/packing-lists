@@ -22,10 +22,10 @@ Realistic threats and current mitigation:
 | Accidental publication of private debrief text | Allowlist importer; drafts only; name check before publish (default on) | The raw JSON is still read into server memory; names check is heuristic |
 | Home/parking location revealed by track or photos | Summer tracks trimmed 200 m + radius around start/end, private places cut for all activities, ski tours untrimmed by choice; photos re-encoded on phone and location-stripped again on server, fail closed | Ski tours expose the full route including start (Loris's decision). Without Imagick the plain-PHP cleaner is used |
 | `app-data` made public or token leaked | `/sync/` refuses a public repo at setup; fine-grained token limited to one repo | `main` never re-checks visibility; setup text suggests "No expiration" |
-| Secrets in git history of the **public** repo | Tokens are only in `localStorage`/`wp-config.php` | Earlier Nolio key and possibly a sync token were reported in the **private** `app-data` history; rotate (see below) |
+| Secrets in git history | Tokens are only in `localStorage`/`wp-config.php`, never in the public repo | On `main` the debrief Nolio key is part of the synced cloud file (so it can enter the history of the private data repo); Open PR 32 keeps it device-only. Rotation: see below |
 | Malicious or corrupted cloud file / import | Plugin: strict per-field cleaning, 20 MB cap, depth limit, regex-checked ids and track | App: no schema validation, trusts the cloud file on `main` (PR 32 fixes) |
 | XSS in the apps | `esc()` for rendered values; no third-party scripts | Inline handlers, no CSP on `main` (PR 32 adds CSP) |
-| WordPress compromise (plugin vuln, weak admin password) | Wordfence (per notes), capability checks (`manage_options`/`edit_post`), nonces on admin forms, output escaping, two external security reviews addressed (1.3.31, 1.3.34) | 2FA, updates, file permissions, shared hosting are Unverified |
+| WordPress compromise (plugin vuln, weak admin password) | a security plugin (details Unverified), capability checks (`manage_options`/`edit_post`), nonces on admin forms, output escaping, two external security reviews addressed (1.3.31, 1.3.34) | 2FA, updates, file permissions, shared hosting are Unverified |
 | SSRF/redirect abuse via import settings | Fixed host `api.github.com`/`www.nolio.io`, `wp_safe_remote_get`, no redirects, repo regex | – |
 | Public REST data leak | `/tourbook/v1/photo-ids` returns opaque ids only; drafts/password tours hidden from REST and sitemap | Reveals count and ids of imported photos (PR 32 replaces with `photo-ack`) |
 | Loss of data | Cloud sync, exports | No tested restore, WordPress backups Unverified |
@@ -69,7 +69,7 @@ Open PR 32 sets the setup page to ask for a 90-day token, rejects classic tokens
 ## 5. Required Nolio token permissions
 
 - A personal access token with **`real:read`** only (realised trainings, FIT files). The tour book plugin needs `real:read` and says so in its error message. The debrief app only reads. No planned/write scope is needed or wanted.
-- Create it in Nolio (Loris could not find the page in the Nolio app, so the first one was created through the Nolio connector). One was created for the debrief app on 2026-12-08 through the Nolio connector in a Claude session; it is "Tour debrief", slot 1.
+- Create it in Nolio and keep the token itself out of every document, chat and issue.
 - Use separate tokens for the phone app and for the server so they can be revoked independently (currently the server token's state is Unverified).
 - Nolio data minimisation in the plugin: only totals are stored.
 
@@ -79,15 +79,23 @@ Open PR 32 sets the setup page to ask for a 90-day token, rejects classic tokens
 |---|---|---|
 | Phone apps | read/write on `app-data` | read |
 | WordPress plugin | **read-only** on `app-data` | read |
-| Claude sessions in this project | repo access to `packing-lists`, `app-data` through the session's integration; do not store data in outputs | via the Nolio connector (can create/modify; use with explicit permission) |
+| AI coding agents working on the repositories | repository access only through their integration; must never copy real data or secrets into outputs | only via an explicit, owner-approved connector |
 
 ## 7. Token expiration and rotation
 
 - Fine-grained GitHub tokens can expire (max 1 year, or no expiry if the org allows). Choose 90 days and put the expiry in a calendar. On expiry: the phone shows "Token not accepted", the plugin shows "GitHub did not accept the token. It may have expired".
-- Rotate immediately if a device is lost, a token appeared in a log/screenshot, or after the Nolio key was synced into Git history.
-- **Pending rotations (per project notes, 2026-12-09):** the Nolio PAT used by the debrief app (it was stored in `app-data` history on `main`), and probably the sync token (replace with an expiring one). Both should be rotated when PR 32 is merged.
+- Rotate immediately if a device is lost, a token appeared in a log, screenshot or file, or if a credential may have been synchronised into Git history.
+- **Planned routine (owner decision): rotate every credential every six months**, see below. After Open PR 32 is deployed, rotate the Nolio key and the sync token once as well.
 - Step-by-step: [runbook.md](runbook.md#rotate-tokens).
-- GitHub history of `app-data` still contains old content; rotating the token is the fix, not rewriting history, unless the repo was ever public (the setup refuses that).
+- If a credential ever reached Git history, rotating (revoking) it is the fix; rewriting history is not needed while the repository is private (setup refuses a public repo).
+
+## 7b. Visitor analytics and retention
+
+Independent Analytics (WordPress plugin, owner-installed; settings **Unverified**) records visitor statistics on the server. Policy: **retention twelve months**; older data is deleted. Visitors' data stays in the site's own database (no third-party analytics service is known). Keep the Datenschutz (privacy policy) page in step with what the plugin collects, treat the analytics database like any other personal data in backups, and include the plugin in the update routine.
+
+## 7c. Planned credential rotation routine
+
+**Planned (owner decision, not yet automated):** every six months rotate all credentials: GitHub sync token, GitHub plugin token, Nolio token(s), Dropbox authorisation if used, WordPress admin passwords and any hosting-panel/SFTP passwords. Put a recurring calendar reminder in place, follow [runbook.md](runbook.md#rotate-tokens), revoke the old credential first, deploy any hardened app version **before** entering new credentials into it, and note the date (not the secret) in `CHANGELOG.md`.
 
 ## 8. Application security controls in the plugin (Implemented)
 
@@ -97,11 +105,11 @@ Capabilities: `manage_options` for settings/import pages; `edit_post` per tour f
 
 (The original brief was cut off at "Shared…"; this section assumes it asked about shared hosting.) Status: whether the account is shared is Unverified.
 
-- Other sites in the same Plesk subscription or server may be able to read files if permissions are loose or one site is compromised. Keep `wp-config.php` at `600/640`, one system user per site, no world-readable files, and don't store the GitHub/Nolio tokens in the DB if the constant can be used.
+- Other sites in the same hosting subscription or server may be able to read files if permissions are loose or one site is compromised. Keep `wp-config.php` at `600/640`, one system user per site, no world-readable files, and don't store the GitHub/Nolio tokens in the DB if the constant can be used.
 - A compromised neighbour site or outdated plugin can read database credentials from `wp-config.php` and therefore the token options. Prefer the `wp-config.php` constants **and** keep the token read-only so impact is limited to private data in `app-data`, not writes.
 - Shared limits (PHP memory/time, outbound firewall, cron) break the importer silently; the import batches work for that reason. Check them ([hosting.md](hosting.md#manual-verification-checklist)).
-- The friend who owns the hosting can read everything on the server. The privacy design does not hide private debrief text from the server operator **while the importer reads the file**; only the plugin's discard step does.
-- Ask the host for: isolated PHP-FPM pool per site, ModSecurity/Wordfence status, automatic backups, malware scan, Plesk 2FA.
+- The hosting operator can read everything on the server. The privacy design does not hide private debrief text from the server operator **while the importer reads the file**; only the plugin's discard step does.
+- Ask the host for: isolated PHP-FPM pool per site, web application firewall status, automatic backups, malware scan, control-panel 2FA.
 
 ## 10. WordPress hardening checklist (Unverified)
 

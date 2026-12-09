@@ -12,7 +12,7 @@ Personal mountain-documentation ecosystem for loriskaufmann.ch. Static apps (thi
 6. Apps: single-file, no build. Bump the app's `sw.js` cache name; each app deletes only its own cache prefix. New app: see [docs/other-apps.md](docs/other-apps.md).
 7. Plugin: bump version in `tourbook.php` and `readme.txt`, rebuild CSS and zip ([docs/runbook.md](docs/runbook.md)). Design: content 640 px, wide 850 px, lowercase headings, no nav bar, no Instagram feed, make things editable in widgets.
 8. Merging to `main` publishes the apps: wait for Loris's explicit go-ahead. Claude has no access to WordPress, Plesk or DNS.
-9. Open PR 32 (debrief security hardening) is unmerged; check `docs/` "Open PR" notes before touching sync, debrief, photos or the photo REST route.
+9. Open PRs 32 and 33 (unmerged; 33 = safety disclaimer, plugin 1.3.45). Public repo: no private infrastructure details, credentials or personal data in docs. Credential rotation every six months is planned ([docs/security.md](docs/security.md)). Open PR 32 (debrief security hardening) is unmerged; check `docs/` "Open PR" notes before touching sync, debrief, photos or the photo REST route.
 
 ## Where things are
 

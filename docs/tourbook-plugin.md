@@ -138,7 +138,12 @@ Canonical URLs: the plugin prints **no own canonical tag**; it relies on WordPre
 
 ## Mountain safety disclaimer
 
-**Not found in the code on `main`.** The plugin renders no avalanche/mountain-safety disclaimer text on tour pages, and no PR for it is visible. The only legal pages (Impressum/Datenschutz) are WordPress pages edited by hand. **Planned/unknown**: confirm with Loris where the disclaimer is to live (global footer vs per tour) and document it when it merges. Tours do show the SLF danger level and a "Conditions" text, which are factual records, not advice.
+**Not on `main` (plugin 1.3.43). Open PR 33 (plugin 1.3.45) adds it:**
+- One line, "Recorded route, not a route recommendation. Conditions change.", on every tour report (ski, run, race, future types), small muted text, no box, rendered by `tourbook_disclaimer()` at template/widget level, once per report, never stored in posts. Filter `tourbook_disclaimer_text` can change the wording.
+- Placement: directly above the GPX button (`tourbook_part_gpx()`); without a public GPX it follows the route information (route widget, facts part as fallback).
+- Facts block: "Avalanche danger on <date>" and "Conditions on <date>" use the tour date; the note refers to the SLF bulletin of that day and keeps links to whiterisk.ch / slf.ch for the current bulletin.
+- PR 32 takes version 1.3.44: whichever PR merges second must keep the higher version and rebuild `tourbook.zip`. PR 33 was verified with PHP lint only, not inside WordPress/Elementor.
+Until PR 33 is merged and the plugin is updated on the server, the live site shows no disclaimer. Impressum/Datenschutz are WordPress pages edited by hand.
 
 ## Caching and performance
 

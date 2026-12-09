@@ -1,6 +1,6 @@
 # Hosting and infrastructure
 
-**Important:** the repositories contain no server configuration. The WordPress server is run by a friend of Loris (project note from 2026-12-07/09) and nothing here could be inspected. Every statement about Hosttime, Plesk, DNS, certificates, backups and caching is therefore **Unverified** unless it is derived from code. Use the [checklist](#manual-verification-checklist) to confirm and fill in the blanks, then replace the "Unverified" tags in this file.
+**Important:** the repositories contain no server configuration. The WordPress server is operated by a third party and nothing here could be inspected. Every statement about the hosting provider and control panel, DNS, certificates, backups and caching is therefore **Unverified** unless it is derived from code. Use the [checklist](#manual-verification-checklist) to confirm and fill in the blanks, then replace the "Unverified" tags in this file.
 
 Status tags: see [README](README.md#status-legend).
 
@@ -8,17 +8,17 @@ Status tags: see [README](README.md#status-legend).
 
 | Item | Value | Source | Status |
 |---|---|---|---|
-| Hosting provider | Hosttime | Loris's brief | Unverified |
-| Control panel | Plesk | Loris's brief | Unverified |
-| Main site | `https://loriskaufmann.ch`, WordPress, Elementor Pro, Wordfence, German admin, Classic Editor active site-wide (tours forced to block editor by the plugin) | project notes 2026-12-08 | Unverified (observed by Loris) |
+| Hosting provider | Web hosting (provider kept in the owner's private notes; type unverified) | owner | Unverified |
+| Control panel | Plesk-style hosting panel | owner | Unverified |
+| Main site | `https://loriskaufmann.ch`, WordPress, Elementor Pro, German admin, Classic Editor active site-wide (tours forced to block editor by the plugin) | project notes 2026-12-08 | Unverified (observed by Loris) |
 | Photo site | `https://pics.loriskaufmann.ch`, WordPress, own theme | project notes | Unverified |
 | Static apps | `https://ljk-glitch.github.io/packing-lists/` (GitHub Pages, branch `main`, root, `.nojekyll`) | repo | Implemented; Pages enabled by Loris (API for enabling was blocked, but repo reports `has_pages: true`) |
 | Plugin install path | `wp-content/plugins/tourbook/` via "Upload Plugin" | README | Implemented |
 | Search Console | Property verified and sitemap submitted | project notes 2026-12-09 | Unverified |
 
-## Hosttime and Plesk
+## Hosting provider and control panel
 
-Unverified. To record: plan/tier, whether the site runs on shared hosting or a VPS, Plesk version, PHP handler (FPM/FastCGI), which Plesk user owns the subscription, who has access (Loris, the friend), and whether Loris has his own Plesk login or only WordPress admin. Whether a sync endpoint, long-running cron and outbound HTTPS are allowed was an open question for 9 Dec 2026 ("ask friend").
+Unverified. To record: plan/tier, whether the site runs on shared hosting or a VPS, Plesk version, PHP handler (FPM/FastCGI), which Plesk user owns the subscription, who has access, and whether the owner has his own panel login or only WordPress admin. Whether a sync endpoint, long-running cron and outbound HTTPS are allowed is an open question.
 
 ## Domains and subdomains
 
@@ -33,7 +33,7 @@ The photo-upload code in the debrief app uses `https://loriskaufmann.ch` as defa
 
 ## DNS records
 
-Unverified. Expected set to document from the DNS zone (Plesk DNS, registrar or Hosttime):
+Unverified. Expected set to document from the DNS zone (panel DNS, registrar or hosting provider):
 
 | Record | Expected purpose |
 |---|---|
@@ -43,7 +43,7 @@ Unverified. Expected set to document from the DNS zone (Plesk DNS, registrar or 
 | `TXT` Google site verification | Search Console (unless verified by HTML tag/other method) |
 | `CAA` | optional certificate restriction |
 
-Record the registrar, nameservers (Hosttime or registrar), TTLs and who can edit the zone. A wrong change here takes the site and mail down; keep a copy of the zone file.
+Record the registrar, nameservers (hosting provider or registrar), TTLs and who can edit the zone. A wrong change here takes the site and mail down; keep a copy of the zone file.
 
 ## HTTPS certificates
 
@@ -76,7 +76,7 @@ Elementor (free is enough for the plugin) is optional; the live site uses **Elem
 
 ## Server-side caching
 
-Unverified: Plesk "nginx caching"/"Speed Kit", a WordPress cache plugin (none known), Elementor CSS cache, Cloudflare or other CDN (none known), `Wordfence` caching. The plugin sets no page cache headers except `no-store` on the photo REST endpoint. Consequences to check: whether published/updated tours and the overview show changes immediately and whether cache is cleared after settings changes (the Settings page tells users to clear their cache plugin).
+Unverified: Plesk "nginx caching"/"Speed Kit", a WordPress cache plugin (none known), Elementor CSS cache, Cloudflare or other CDN (none known), security-plugin caching. The plugin sets no page cache headers except `no-store` on the photo REST endpoint. Consequences to check: whether published/updated tours and the overview show changes immediately and whether cache is cleared after settings changes (the Settings page tells users to clear their cache plugin).
 
 ## Scheduled tasks and WP-cron
 
@@ -117,11 +117,11 @@ Fill in and date each item, then update this file. "Why" says what breaks if it 
 - [ ] Redirects: `/tourbook` → `/tour-book/` returns 301; `www`/apex consistent.
 - [ ] Page cache/CDN: which exists, how to purge.
 - [ ] Backups: schedule, retention, offsite copy, last restore test date.
-- [ ] WordPress and plugin versions, auto-updates policy, Wordfence settings, admin accounts, 2FA enabled for every admin.
+- [ ] WordPress and plugin versions, auto-updates policy, security plugin settings, admin accounts, 2FA enabled for every admin.
 - [ ] `wp-config.php`: are `TOURBOOK_GITHUB_TOKEN` / `TOURBOOK_NOLIO_TOKEN` set (preferred) or are tokens stored in the database options; file permissions; `DISALLOW_FILE_EDIT`.
 - [ ] Other sites on the same account (see [shared hosting risks](security.md#shared-hosting-risks)).
 - [ ] Who else has Plesk/SFTP/database access.
 - [ ] `pics.loriskaufmann.ch`: same server? same WordPress? separate backup?
 - [ ] Canonical tag present in tour page source; `wp-sitemap.xml` reachable and listed in Search Console.
-- [ ] Visitor analytics: confirm none is installed (or document it).
+- [ ] Visitor analytics (Independent Analytics): confirm it is active, the retention setting is twelve months, IP anonymisation/cookie behaviour matches the Datenschutz page, and who can see the dashboard.
 - [ ] The plugin on the server really is 1.3.43 (Plugins list) and matches the repository.

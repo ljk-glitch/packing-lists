@@ -63,7 +63,7 @@ Written by `sync.js`. Keys under `data` are parsed localStorage values; values t
 }
 ```
 
-On `main`, the key `avy.nolio.key` (the Nolio token) is also written here; as of the `app-data` snapshot read for this documentation it was **not present** in the current `debrief.json`, but earlier commits are reported to have contained it (**Open PR 32** removes it and tells Loris to rotate the key). Other apps use the same envelope plus, for Race Notes, `idb` and `tomb` (see [other-apps.md](other-apps.md)).
+On `main`, the key `avy.nolio.key` (the Nolio token) is also part of the synced file; **Open PR 32** makes it device-only and removes it from the cloud copy. Other apps use the same envelope plus, for Race Notes, `idb` and `tomb` (see [other-apps.md](other-apps.md)).
 
 The plugin accepts three shapes (`tourbook_debrief_source`): `{"tours":[…]}` (export), `{"data":{"avy.tours.v1":[…]}}` (sync file), or a bare list.
 

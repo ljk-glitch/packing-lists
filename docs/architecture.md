@@ -6,8 +6,8 @@ Status tags: see [README](README.md#status-legend).
 
 | Component | What it is | Where it runs | Status |
 |---|---|---|---|
-| `loriskaufmann.ch` | Public WordPress site (WordPress + Elementor Pro, German admin, Wordfence). Carries the tour book: overview `/tour-book/`, tours under `/tours/…`, home page teaser, Impressum/Datenschutz. | Hosttime (Plesk) | Live per project notes; **Unverified** (no server access) |
-| `pics.loriskaufmann.ch` | Separate photo site (WordPress, own theme). Linked from the tour book via `sameAs`. Original idea was to host the tour book here; the tour book now lives on `loriskaufmann.ch`. | Hosttime | **Unverified** whether same server/install |
+| `loriskaufmann.ch` | Public WordPress site (WordPress + Elementor Pro, German admin). Carries the tour book: overview `/tour-book/`, tours under `/tours/…`, home page teaser, Impressum/Datenschutz. | Hosting provider (control panel) | Live per owner; **Unverified** (no server access) |
+| `pics.loriskaufmann.ch` | Separate photo site (WordPress, own theme). Linked from the tour book via `sameAs`. Original idea was to host the tour book here; the tour book now lives on `loriskaufmann.ch`. | Hosting provider | **Unverified** whether same server/install |
 | Tour Book plugin | Custom WordPress plugin, v1.3.43, source `tourbook-wp/tourbook/`. | Inside WordPress | Implemented |
 | Tour Debrief app | Private, single-user, offline-first web app at `/debrief/`. | Browser (iPhone Safari); static files from GitHub Pages | Implemented |
 | Other apps | Packing Lists (`/`), Gel Lab (`/gels/`), Race Notes (`/voice-notes/`), launcher (`/apps/`), sync settings (`/sync/`). | Same | Implemented |
@@ -18,9 +18,9 @@ Status tags: see [README](README.md#status-legend).
 | swisstopo / geo.admin.ch | Map tiles (`wmts.geo.admin.ch`) in the plugin; peak lookup (`api3.geo.admin.ch`) in the debrief app. | Swiss federal service | Implemented |
 | OpenTopoMap / OSM | Map tiles outside Switzerland; Overpass servers as peak-lookup fallback in the debrief app. | Third parties | Implemented |
 | Dropbox | Optional audio backup of Race Notes recordings (OAuth PKCE, device-only tokens). | Dropbox | Implemented (Race Notes only) |
-| Hosttime + Plesk | Hosting provider and control panel. | Hosttime | **Unverified** |
+| Hosting provider + control panel | Web hosting for the WordPress site (type unverified). Details are kept privately. | Hosting provider | **Unverified** |
 | Google Search Console | Property for the site, sitemap submitted. | Google | Done by Loris per notes; **Unverified** from code |
-| Visitor analytics | None installed in code. Plausible/Umami are on the roadmap. | – | **Planned** |
+| Visitor analytics | **Independent Analytics** WordPress plugin, installed by the owner (not part of the Tour Book plugin); analytics data retention **twelve months**. Settings are not in the repositories. | WordPress | Reported by owner; **Unverified** from code |
 
 ## 2. System components and connections
 
@@ -35,7 +35,7 @@ flowchart LR
     PAGES["GitHub Pages\nljk-glitch/packing-lists (public)"]
     DATA["ljk-glitch/app-data (private)\n*.json + branch photo-inbox"]
   end
-  subgraph HOST["Hosttime / Plesk (unverified details)"]
+  subgraph HOST["Web hosting (details unverified)"]
     WP["WordPress + Elementor Pro\nloriskaufmann.ch"]
     PLUG["Tour Book plugin 1.3.43"]
     PICS["pics.loriskaufmann.ch"]

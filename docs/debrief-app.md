@@ -40,7 +40,7 @@ Rules (from Loris): "turned back" never means "no summit" (summits are always de
 - Calls: `real/trainings/` (last 30 days, fields id, name, sport, date, duration, distance, elevation_gain, start_city) and the workout's `file_url` (FIT).
 - Offered workouts: ski mountaineering (`spt_FtGBUhCPwm4igvW`); XC ski ≥ 600 m gain (the Coros watch has no skimo mode, tours arrive as XC); run/trail/hike with ≥ 1000 m gain, or ≥ 25 km, or high point > 2000 m (high point from the FIT file for ≥ 300 m gain runs, cached in `nolio.hi`).
 - Skipped workouts remembered in `avy.nolio.v1` (max 300). Auto-check at most every 10 minutes.
-- Key: `localStorage["avy.nolio.key"]`. A PAT with `real:read` was created for the app on 2026-12-08 via the Nolio connector; it should be rotated (see [security.md](security.md#token-expiration-and-rotation)).
+- Key: `localStorage["avy.nolio.key"]` (a `real:read` personal access token). Rotation: see [security.md](security.md#7-token-expiration-and-rotation).
 
 ## FIT and GPX processing
 
