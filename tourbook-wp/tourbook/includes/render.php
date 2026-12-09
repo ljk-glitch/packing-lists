@@ -558,7 +558,7 @@ function tourbook_profile_svg( $profile, $summits = array(), $winter = true ) {
 /** One tour card: featured image, badges, title, meta line. */
 function tourbook_card( $t, $label = '', $intro = '' ) {
 	$thumb = (int) get_post_thumbnail_id( $t['id'] );
-	$img   = $thumb && tourbook_image_safe( $thumb ) ? get_the_post_thumbnail( $t['id'], 'large', array( 'loading' => 'lazy', 'sizes' => '(max-width: 700px) 100vw, 50vw' ) ) : '';
+	$img   = $thumb && tourbook_image_safe( $thumb, $t['id'] ) ? get_the_post_thumbnail( $t['id'], 'large', array( 'loading' => 'lazy', 'sizes' => '(max-width: 700px) 100vw, 50vw' ) ) : '';
 	if ( ! $img ) {
 		$img = '<span class="tb-noimg" aria-hidden="true"></span>';
 	}

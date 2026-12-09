@@ -259,18 +259,45 @@ function tourbook_strip_location( $file ) {
 	}
 }
 
+/** Fingerprint of an image's files (size + time), so a clean mark is dropped when a file is replaced. */
+function tourbook_image_sig( $id ) {
+	$sig = '';
+	foreach ( tourbook_image_files( $id ) as $f ) {
+		$sig .= basename( $f ) . ':' . (int) @filesize( $f ) . ':' . (int) @filemtime( $f ) . ';'; // phpcs:ignore WordPress.PHP.NoSilencedErrors
+	}
+	return md5( $sig );
+}
+
+/** Is the photo marked clean, and are its files still the ones that were checked? */
+function tourbook_image_marked_clean( $id ) {
+	$mark = (string) get_post_meta( (int) $id, '_tb_clean', true );
+	if ( '1' === $mark ) {
+		// Mark from before 1.3.34 (checked then): keep it, now tied to the current files.
+		update_post_meta( (int) $id, '_tb_clean', tourbook_image_sig( (int) $id ) );
+		return true;
+	}
+	return '' !== $mark && hash_equals( $mark, tourbook_image_sig( (int) $id ) );
+}
+
 /**
- * Make sure a photo used on a tour has no location in any of its files. Result is remembered.
+ * Make sure a photo used on a tour has no location in any of its files. Only runs on an upload,
+ * an authorised save or in the background, never while a page is shown.
  *
+ * @param int      $id   Attachment id.
+ * @param int|null $user User allowed to change the file (default: the current user).
  * @return bool True when every file is free of GPS data.
  */
-function tourbook_clean_image( $id ) {
+function tourbook_clean_image( $id, $user = null ) {
 	$id = (int) $id;
 	if ( ! $id || ! wp_attachment_is_image( $id ) ) {
 		return false;
 	}
-	if ( get_post_meta( $id, '_tb_clean', true ) ) {
+	if ( tourbook_image_marked_clean( $id ) ) {
 		return true;
+	}
+	$user = null === $user ? get_current_user_id() : (int) $user;
+	if ( ! $user || ! user_can( $user, 'edit_post', $id ) ) {
+		return false; // Not this user's photo to change.
 	}
 	$ok = true;
 	foreach ( tourbook_image_files( $id ) as $f ) {
@@ -282,25 +309,61 @@ function tourbook_clean_image( $id ) {
 			$ok = false;
 		}
 	}
+	clearstatcache();
 	if ( $ok ) {
-		update_post_meta( $id, '_tb_clean', 1 );
+		update_post_meta( $id, '_tb_clean', tourbook_image_sig( $id ) );
 		delete_post_meta( $id, '_tb_unsafe' );
 	} else {
 		update_post_meta( $id, '_tb_unsafe', 1 );
+		delete_post_meta( $id, '_tb_clean' );
 	}
 	return $ok;
 }
 
-/** Shown on the site only when known to be free of location data. Unchecked photos are checked now (once). */
-function tourbook_image_safe( $id ) {
-	if ( get_post_meta( $id, '_tb_clean', true ) ) {
+/**
+ * Shown on the site only when known to be free of location data. Never processes files itself:
+ * an unchecked photo is left out and its tour is checked in the background.
+ */
+function tourbook_image_safe( $id, $tour_id = 0 ) {
+	$id = (int) $id;
+	if ( tourbook_image_marked_clean( $id ) ) {
 		return true;
 	}
-	if ( get_post_meta( $id, '_tb_unsafe', true ) && ! is_admin() ) {
-		return false;
+	if ( ! get_post_meta( $id, '_tb_unsafe', true ) ) {
+		$tour_id = $tour_id ? (int) $tour_id : (int) get_the_ID();
+		if ( ! $tour_id || 'tour' !== get_post_type( $tour_id ) ) {
+			$parent  = (int) wp_get_post_parent_id( $id );
+			$tour_id = $parent && 'tour' === get_post_type( $parent ) ? $parent : 0;
+		}
+		if ( $tour_id && ! wp_next_scheduled( 'tourbook_check_images', array( $tour_id ) ) ) {
+			wp_schedule_single_event( time() + 10, 'tourbook_check_images', array( $tour_id ) );
+		}
 	}
-	return tourbook_clean_image( $id );
+	return false;
 }
+
+/* Background check of one tour's photos, with the rights of the tour's author. */
+add_action(
+	'tourbook_check_images',
+	function ( $tour_id ) {
+		$tour_id = (int) $tour_id;
+		if ( 'tour' === get_post_type( $tour_id ) ) {
+			tourbook_check_tour_images( $tour_id, (int) get_post_field( 'post_author', $tour_id ) );
+		}
+	}
+);
+
+/* A replaced or regenerated file has to be checked again. */
+add_filter(
+	'wp_update_attachment_metadata',
+	function ( $data, $id ) {
+		delete_post_meta( $id, '_tb_clean' );
+		delete_post_meta( $id, '_tb_unsafe' );
+		return $data;
+	},
+	10,
+	2
+);
 
 /** All image attachments a tour uses: photos list, featured image, galleries and images in its content or Elementor design. */
 function tourbook_tour_image_ids( $post_id ) {
@@ -322,10 +385,18 @@ function tourbook_tour_image_ids( $post_id ) {
 }
 
 /** Check every photo of a tour (after each save). Photos that keep a location are listed in a notice. */
-function tourbook_check_tour_images( $post_id ) {
-	$bad = array();
+function tourbook_check_tour_images( $post_id, $user = null ) {
+	$bad   = array();
+	$start = microtime( true );
 	foreach ( tourbook_tour_image_ids( $post_id ) as $id ) {
-		if ( ! tourbook_clean_image( $id ) ) {
+		if ( microtime( true ) - $start > 20 ) {
+			// Many big photos: go on in the background.
+			if ( ! wp_next_scheduled( 'tourbook_check_images', array( (int) $post_id ) ) ) {
+				wp_schedule_single_event( time() + 30, 'tourbook_check_images', array( (int) $post_id ) );
+			}
+			break;
+		}
+		if ( ! tourbook_clean_image( $id, $user ) ) {
 			$bad[] = $id;
 		}
 	}
@@ -338,7 +409,7 @@ function tourbook_check_tour_images( $post_id ) {
 add_action(
 	'save_post_tour',
 	function ( $post_id ) {
-		if ( ! wp_is_post_revision( $post_id ) && ! wp_is_post_autosave( $post_id ) ) {
+		if ( ! wp_is_post_revision( $post_id ) && ! wp_is_post_autosave( $post_id ) && current_user_can( 'edit_post', $post_id ) ) {
 			tourbook_check_tour_images( $post_id );
 		}
 	},
@@ -348,7 +419,7 @@ add_action(
 	'elementor/document/after_save',
 	function ( $document ) {
 		$id = $document->get_main_id();
-		if ( 'tour' === get_post_type( $id ) ) {
+		if ( 'tour' === get_post_type( $id ) && current_user_can( 'edit_post', $id ) ) {
 			tourbook_check_tour_images( $id );
 		}
 	}
@@ -397,8 +468,9 @@ add_filter(
 		if ( ! apply_filters( 'tourbook_strip_location', tourbook_uploading_for_tour(), $upload ) ) {
 			return $upload;
 		}
-		$has = tourbook_image_has_location( $upload['file'] );
-		if ( false === $has || tourbook_strip_location( $upload['file'] ) ) {
+		// With Imagick every tour photo loses all its metadata, GPS or not; without it, only photos
+		// that are known to carry no position get through.
+		if ( class_exists( 'Imagick' ) ? tourbook_strip_location( $upload['file'] ) : false === tourbook_image_has_location( $upload['file'] ) ) {
 			return $upload;
 		}
 		wp_delete_file( $upload['file'] );

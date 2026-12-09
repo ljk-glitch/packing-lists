@@ -76,7 +76,7 @@ function tourbook_sc_map( $atts ) {
 			continue;
 		}
 		$thumb  = (int) get_post_thumbnail_id( $t['id'] );
-		$img    = $thumb && tourbook_image_safe( $thumb ) ? esc_url_raw( (string) get_the_post_thumbnail_url( $t['id'], 'medium_large' ) ) : '';
+		$img    = $thumb && tourbook_image_safe( $thumb, $t['id'] ) ? esc_url_raw( (string) get_the_post_thumbnail_url( $t['id'], 'medium_large' ) ) : '';
 		$pins[] = array(
 			'p' => $pos,
 			'w' => tourbook_is_winter( $t['activity'] ) ? 1 : 0,

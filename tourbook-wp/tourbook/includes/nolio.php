@@ -62,6 +62,9 @@ function tourbook_nolio_totals( $from, $to, $group ) {
 	$cache = (array) get_option( 'tourbook_nolio_cache', array() );
 	$row   = isset( $cache[ $key ] ) ? $cache[ $key ] : null;
 	$now   = time();
+	if ( ! $row && count( $cache ) >= 12 ) {
+		return null; // At most 12 timeframes are kept; old ones drop out in the daily clean-up.
+	}
 	if ( ! $row || empty( $row['used'] ) || $now - $row['used'] > HOUR_IN_SECONDS ) {
 		// Remember that this timeframe is shown, so the daily refresh keeps it up to date.
 		$cache[ $key ] = array_merge(
@@ -91,22 +94,41 @@ add_action(
 		if ( ! isset( $cache[ $key ] ) ) {
 			return;
 		}
-		$c   = $cache[ $key ];
-		$sum = tourbook_nolio_fetch( $c['from'], $c['to'], $c['group'] );
+		$c = $cache[ $key ];
+		// One refresh at a time (cron can start several in parallel).
+		if ( get_transient( 'tourbook_nolio_lock' ) ) {
+			wp_schedule_single_event( time() + 60, 'tourbook_nolio_refresh', array( $key ) );
+			return;
+		}
+		set_transient( 'tourbook_nolio_lock', 1, 2 * MINUTE_IN_SECONDS );
+		$sum = tourbook_nolio_fetch( $c['from'], $c['to'], $c['group'], isset( $c['resume'] ) ? $c['resume'] : null );
+		delete_transient( 'tourbook_nolio_lock' );
+		if ( ! empty( $sum['partial'] ) ) {
+			// Time budget used up: keep the running totals and go on in a minute.
+			$cache = (array) get_option( 'tourbook_nolio_cache', array() );
+			if ( isset( $cache[ $key ] ) ) {
+				$cache[ $key ]['resume'] = $sum['partial'];
+				update_option( 'tourbook_nolio_cache', $cache, false );
+				wp_schedule_single_event( time() + 60, 'tourbook_nolio_refresh', array( $key ) );
+			}
+			return;
+		}
 		// Read again: other entries may have changed meanwhile.
 		$cache = (array) get_option( 'tourbook_nolio_cache', array() );
 		if ( ! isset( $cache[ $key ] ) ) {
 			return;
 		}
-		if ( isset( $sum['error'] ) && isset( $cache[ $key ]['n'] ) ) {
+		unset( $cache[ $key ]['resume'] );
+		if ( ! empty( $sum['error'] ) && isset( $cache[ $key ]['n'] ) ) {
 			// Keep the last good numbers, try again tomorrow.
 			$cache[ $key ]['at']    = time() - DAY_IN_SECONDS + 6 * HOUR_IN_SECONDS;
 			$cache[ $key ]['error'] = $sum['error'];
 		} else {
+			unset( $cache[ $key ]['resume'] );
 			$cache[ $key ] = array_merge( $cache[ $key ], $sum, array( 'at' => time() ) );
 		}
 		update_option( 'tourbook_nolio_cache', $cache, false );
-		update_option( 'tourbook_nolio_last', array( 'time' => time(), 'error' => isset( $sum['error'] ) ? $sum['error'] : '' ), false );
+		update_option( 'tourbook_nolio_last', array( 'time' => time(), 'error' => ! empty( $sum['error'] ) ? $sum['error'] : '' ), false );
 	}
 );
 
@@ -147,7 +169,7 @@ function tourbook_nolio_get( $path, $args ) {
 	$r = wp_safe_remote_get(
 		add_query_arg( array_map( 'rawurlencode', $args ), TOURBOOK_NOLIO_API . $path ),
 		array(
-			'timeout'             => 15,
+			'timeout'             => 10,
 			'redirection'         => 0,
 			'sslverify'           => true,
 			'limit_response_size' => 2 * MB_IN_BYTES,
@@ -175,67 +197,92 @@ function tourbook_nolio_get( $path, $args ) {
 	return $j;
 }
 
-/** Sum the realized trainings of a sport group in a timeframe. Only the totals leave this function. */
-function tourbook_nolio_fetch( $from, $to, $group ) {
+/**
+ * Sum the realized trainings of a sport group in a timeframe. Only the totals leave this function.
+ * Works in steps of at most 25 seconds: if time runs out it returns array( 'partial' => state ) and
+ * the next run goes on from there.
+ */
+function tourbook_nolio_fetch( $from, $to, $group, $state = null ) {
 	$s      = tourbook_nolio_settings();
 	$sports = tourbook_nolio_sports( 'ski' === $group ? $s['ski'] : $s['run'] );
 	if ( ! $sports ) {
 		return array( 'error' => __( 'No Nolio sport set for this line.', 'tourbook' ) );
 	}
-	$n    = 0;
-	$vert = 0.0;
-	$km   = 0.0;
-	$days = array();
-	foreach ( $sports as $sport ) {
-		$after = '';
-		for ( $page = 0; $page < 30; $page++ ) {
-			$q = array(
-				'sport'  => $sport,
-				'limit'  => 100,
-				'fields' => 'id,date_start,elevation_gain,total_distance,distance',
-			);
-			if ( $from ) {
-				$q['date_from'] = $from;
+	$st = is_array( $state ) ? $state : array();
+	$st = wp_parse_args(
+		$st,
+		array(
+			'i'     => 0,
+			'after' => '',
+			'pages' => 0,
+			'n'     => 0,
+			'vert'  => 0,
+			'km'    => 0,
+			'days'  => array(),
+		)
+	);
+	$start = microtime( true );
+	while ( $st['i'] < count( $sports ) ) {
+		if ( microtime( true ) - $start > 25 ) {
+			return array( 'partial' => $st );
+		}
+		if ( $st['pages'] >= 30 ) { // 3,000 sessions per sport is plenty for one season.
+			++$st['i'];
+			$st['after'] = '';
+			$st['pages'] = 0;
+			continue;
+		}
+		$q = array(
+			'sport'  => $sports[ $st['i'] ],
+			'limit'  => 100,
+			'fields' => 'id,date_start,elevation_gain,total_distance,distance',
+		);
+		if ( $from ) {
+			$q['date_from'] = $from;
+		}
+		if ( $to ) {
+			$q['date_to'] = $to;
+		}
+		if ( $st['after'] ) {
+			$q['starting_after'] = $st['after'];
+		}
+		$j = tourbook_nolio_get( 'real/trainings/', $q );
+		if ( isset( $j['error'] ) ) {
+			return $j;
+		}
+		++$st['pages'];
+		$rows = isset( $j['data'] ) && is_array( $j['data'] ) ? $j['data'] : array();
+		foreach ( $rows as $w ) {
+			if ( ! is_array( $w ) ) {
+				continue;
 			}
-			if ( $to ) {
-				$q['date_to'] = $to;
+			++$st['n'];
+			if ( isset( $w['date_start'] ) && preg_match( '/^\d{4}-\d{2}-\d{2}$/', (string) $w['date_start'] ) ) {
+				$st['days'][ $w['date_start'] ] = 1;
 			}
-			if ( $after ) {
-				$q['starting_after'] = $after;
+			$g = isset( $w['elevation_gain']['value'] ) ? (float) $w['elevation_gain']['value'] : 0;
+			if ( $g > 0 && $g < 20000 ) {
+				$st['vert'] += $g;
 			}
-			$j = tourbook_nolio_get( 'real/trainings/', $q );
-			if ( isset( $j['error'] ) ) {
-				return $j;
+			$d = isset( $w['total_distance']['value'] ) ? (float) $w['total_distance']['value'] : ( isset( $w['distance']['value'] ) ? (float) $w['distance']['value'] : 0 );
+			if ( $d > 0 && $d < 1000 ) {
+				$st['km'] += $d;
 			}
-			$rows = isset( $j['data'] ) && is_array( $j['data'] ) ? $j['data'] : array();
-			foreach ( $rows as $w ) {
-				if ( ! is_array( $w ) ) {
-					continue;
-				}
-				++$n;
-				if ( isset( $w['date_start'] ) && preg_match( '/^\d{4}-\d{2}-\d{2}$/', (string) $w['date_start'] ) ) {
-					$days[ $w['date_start'] ] = 1;
-				}
-				$g = isset( $w['elevation_gain']['value'] ) ? (float) $w['elevation_gain']['value'] : 0;
-				if ( $g > 0 && $g < 20000 ) {
-					$vert += $g;
-				}
-				$d = isset( $w['total_distance']['value'] ) ? (float) $w['total_distance']['value'] : ( isset( $w['distance']['value'] ) ? (float) $w['distance']['value'] : 0 );
-				if ( $d > 0 && $d < 1000 ) {
-					$km += $d;
-				}
-				$after = isset( $w['id'] ) ? (string) $w['id'] : $after;
+			if ( isset( $w['id'] ) && preg_match( '/^[A-Za-z0-9_]+$/', (string) $w['id'] ) ) {
+				$st['after'] = (string) $w['id'];
 			}
-			if ( empty( $j['has_more'] ) || ! $rows || ! preg_match( '/^[A-Za-z0-9_]+$/', $after ) ) {
-				break;
-			}
+		}
+		if ( empty( $j['has_more'] ) || ! $rows ) {
+			++$st['i'];
+			$st['after'] = '';
+			$st['pages'] = 0;
 		}
 	}
 	return array(
-		'n'     => $n,
-		'days'  => count( $days ),
-		'vert'  => (int) round( $vert ),
-		'km'    => round( $km, 1 ),
+		'n'     => (int) $st['n'],
+		'days'  => count( $st['days'] ),
+		'vert'  => (int) round( $st['vert'] ),
+		'km'    => round( $st['km'], 1 ),
 		'error' => '',
 	);
 }
@@ -249,5 +296,5 @@ function tourbook_nolio_test() {
 /** Forget all cached totals (after the key or the sports change). */
 function tourbook_nolio_flush() {
 	delete_option( 'tourbook_nolio_cache' );
-	wp_clear_scheduled_hook( 'tourbook_nolio_refresh' );
+	wp_unschedule_hook( 'tourbook_nolio_refresh' );
 }

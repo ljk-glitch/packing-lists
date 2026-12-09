@@ -182,17 +182,35 @@ function tourbook_tours( $args = array() ) {
 			'type'    => 'DATE',
 		);
 	}
-	$q    = new WP_Query(
-		array(
-			'post_type'              => 'tour',
-			'post_status'            => 'publish',
-			'has_password'           => false, // Password-protected tours never appear in lists, maps or totals.
-			'posts_per_page'         => -1, // Sorted by tour date below, then cut to the limit.
-			'meta_query'             => $meta, // phpcs:ignore WordPress.DB.SlowDBQuery
-			'no_found_rows'          => true,
-			'update_post_term_cache' => true,
-		)
+	$qa = array(
+		'post_type'              => 'tour',
+		'post_status'            => 'publish',
+		'has_password'           => false, // Password-protected tours never appear in lists, maps or totals.
+		'posts_per_page'         => -1,
+		'meta_query'             => $meta, // phpcs:ignore WordPress.DB.SlowDBQuery
+		'no_found_rows'          => true,
+		'update_post_term_cache' => true,
 	);
+	if ( (int) $args['limit'] > 0 ) {
+		// Newest tour date first, cut in the database (tours without a date come last).
+		$qa['posts_per_page'] = (int) $args['limit'];
+		$qa['meta_query'][]   = array(
+			'relation' => 'OR',
+			'tb_date'  => array(
+				'key'     => '_tb_date',
+				'compare' => 'EXISTS',
+			),
+			array(
+				'key'     => '_tb_date',
+				'compare' => 'NOT EXISTS',
+			),
+		);
+		$qa['orderby']        = array(
+			'tb_date' => 'DESC',
+			'date'    => 'DESC',
+		);
+	}
+	$q = new WP_Query( $qa );
 	$out = array_map( 'tourbook_tour', $q->posts );
 	usort(
 		$out,
@@ -200,9 +218,6 @@ function tourbook_tours( $args = array() ) {
 			return strcmp( $b['date'], $a['date'] );
 		}
 	);
-	if ( (int) $args['limit'] > 0 ) {
-		$out = array_slice( $out, 0, (int) $args['limit'] );
-	}
 	$memo[ $mk ] = $out;
 	return $out;
 }

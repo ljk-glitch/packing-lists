@@ -362,6 +362,10 @@ function tourbook_import_page() {
 		$peaks   = ! empty( $_POST['peaks'] );
 		$done    = tourbook_imported_ids();
 		$created = 0;
+		if ( is_array( $list ) && ! tourbook_import_lock() ) {
+			$error = __( 'An import is already running. Try again in a few minutes.', 'tourbook' );
+			$list  = null;
+		}
 		if ( is_array( $list ) ) {
 			foreach ( $pick as $i ) {
 				if ( ! isset( $list[ $i ] ) ) {
@@ -371,10 +375,15 @@ function tourbook_import_page() {
 				if ( $t['debrief_id'] && isset( $done[ $t['debrief_id'] ] ) ) {
 					continue;
 				}
-				if ( tourbook_create_from_debrief( $t, 'auto' === $act ? null : $act, $peaks ) ) {
+				$pid = tourbook_create_from_debrief( $t, 'auto' === $act ? null : $act, $peaks );
+				if ( $pid ) {
 					$created++;
+					if ( $t['debrief_id'] ) {
+						$done[ $t['debrief_id'] ] = $pid; // The same debrief twice in one file: only one draft.
+					}
 				}
 			}
+			tourbook_import_unlock();
 		}
 		delete_transient( $key );
 		$notice = sprintf(

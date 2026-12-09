@@ -42,6 +42,15 @@ add_action(
 /* ---------- Schedule ---------- */
 
 add_action( 'tourbook_auto_import', 'tourbook_run_auto_import' );
+add_action(
+	'tourbook_auto_import_more',
+	function () {
+		$s = tourbook_auto_settings();
+		if ( $s['enabled'] && $s['token'] ) {
+			tourbook_run_auto_import( true ); // Go on with the rest of a big file.
+		}
+	}
+);
 
 function tourbook_reschedule() {
 	$s    = tourbook_auto_settings();
@@ -135,19 +144,30 @@ function tourbook_run_auto_import( $force = false ) {
 		'error'   => '',
 		'more'    => false,
 	);
-	// One import at a time (the daily run and "Check now" must not overlap and make duplicates).
-	if ( ! add_option( 'tourbook_import_lock', time(), '', false ) ) {
-		if ( time() - (int) get_option( 'tourbook_import_lock' ) < 10 * MINUTE_IN_SECONDS ) {
-			$result['error'] = __( 'An import is already running. Try again in a few minutes.', 'tourbook' );
-			return $result;
-		}
-		update_option( 'tourbook_import_lock', time(), false );
+	if ( ! tourbook_import_lock() ) {
+		$result['error'] = __( 'An import is already running. Try again in a few minutes.', 'tourbook' );
+		return $result;
 	}
 	try {
 		return tourbook_run_auto_import_locked( $s, $result, $force );
 	} finally {
-		delete_option( 'tourbook_import_lock' );
+		tourbook_import_unlock();
 	}
+}
+
+/** One import at a time, automatic or by hand (they must not overlap and make duplicates). */
+function tourbook_import_lock() {
+	if ( add_option( 'tourbook_import_lock', time(), '', false ) ) {
+		return true;
+	}
+	if ( time() - (int) get_option( 'tourbook_import_lock' ) < 10 * MINUTE_IN_SECONDS ) {
+		return false;
+	}
+	update_option( 'tourbook_import_lock', time(), false );
+	return true;
+}
+function tourbook_import_unlock() {
+	delete_option( 'tourbook_import_lock' );
 }
 
 function tourbook_run_auto_import_locked( $s, $result, $force ) {
@@ -176,9 +196,15 @@ function tourbook_run_auto_import_locked( $s, $result, $force ) {
 	$seen     = tourbook_seen();
 	$existing = tourbook_imported_ids();
 	$new_seen = array();
+	$start    = microtime( true );
 	foreach ( $list as $t ) {
 		if ( ! $t['debrief_id'] ) {
 			continue;
+		}
+		// One budget for everything a run does: new drafts and updated drafts, at most 25 and 20 seconds.
+		if ( count( $result['created'] ) + $result['updated'] >= TOURBOOK_IMPORT_BATCH || microtime( true ) - $start > 20 ) {
+			$result['more'] = true; // The rest comes with the next run.
+			break;
 		}
 		// Positions of summits that are already public (reached on a published tour).
 		foreach ( $t['peaks'] as $pk ) {
@@ -197,14 +223,11 @@ function tourbook_run_auto_import_locked( $s, $result, $force ) {
 		if ( isset( $seen[ $t['debrief_id'] ] ) || ( $s['since'] && $t['date'] < $s['since'] ) ) {
 			continue;
 		}
-		if ( count( $result['created'] ) >= TOURBOOK_IMPORT_BATCH ) {
-			$result['more'] = true; // The rest comes with the next run.
-			continue;
-		}
 		$pid = tourbook_create_from_debrief( $t, null, true, false );
 		if ( $pid ) {
-			$result['created'][] = $pid;
-			$new_seen[]          = $t['debrief_id'];
+			$result['created'][]           = $pid;
+			$new_seen[]                    = $t['debrief_id'];
+			$existing[ $t['debrief_id'] ] = $pid;
 		}
 	}
 	if ( $new_seen ) {
@@ -212,6 +235,9 @@ function tourbook_run_auto_import_locked( $s, $result, $force ) {
 	}
 	if ( ! $result['more'] && ! empty( $GLOBALS['tourbook_new_etag'] ) ) {
 		update_option( 'tourbook_auto_etag', $GLOBALS['tourbook_new_etag'], false );
+	}
+	if ( $result['more'] && ! wp_next_scheduled( 'tourbook_auto_import_more' ) ) {
+		wp_schedule_single_event( time() + 2 * MINUTE_IN_SECONDS, 'tourbook_auto_import_more' );
 	}
 	update_option( 'tourbook_auto_last', $result, false );
 	return $result;
@@ -318,7 +344,11 @@ function tourbook_settings_page() {
 		if ( isset( $in['tb_editor'] ) ) {
 			update_option( 'tourbook_editor', 'blocks' === $in['tb_editor'] ? 'blocks' : 'elementor' );
 		}
+		$trim_before = (int) get_option( 'tourbook_trim_m', 200 );
 		update_option( 'tourbook_trim_m', max( 0, min( 2000, (int) ( isset( $in['tb_trim'] ) ? $in['tb_trim'] : 200 ) ) ) );
+		if ( (int) get_option( 'tourbook_trim_m', 200 ) !== $trim_before ) {
+			tourbook_redo_all_tracks();
+		}
 		$ns     = tourbook_nolio_settings();
 		$before = $ns;
 		if ( ! empty( $in['tb_nolio_token'] ) && ! tourbook_nolio_token_from_config() ) {

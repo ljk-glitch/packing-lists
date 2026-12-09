@@ -82,7 +82,7 @@ add_action(
 			'twitter:title'  => $t['title'],
 			'twitter:description' => $desc,
 		);
-		$img = has_post_thumbnail( $t['id'] ) && tourbook_image_safe( get_post_thumbnail_id( $t['id'] ) ) ? wp_get_attachment_image_src( get_post_thumbnail_id( $t['id'] ), 'large' ) : false;
+		$img = has_post_thumbnail( $t['id'] ) && tourbook_image_safe( get_post_thumbnail_id( $t['id'] ), $t['id'] ) ? wp_get_attachment_image_src( get_post_thumbnail_id( $t['id'] ), 'large' ) : false;
 		if ( $img ) {
 			$tags['og:image']        = $img[0];
 			$tags['og:image:width']  = $img[1];

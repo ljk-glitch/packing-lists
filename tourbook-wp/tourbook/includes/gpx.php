@@ -103,7 +103,8 @@ function tourbook_gpx_points( $path ) {
 				$in = '';
 			}
 		}
-		if ( 'gpx' !== $root ) {
+		if ( 'gpx' !== $root || libxml_get_errors() ) {
+			// Also a file that is broken half way: better no track than half of one.
 			return new WP_Error( 'tourbook_gpx', __( 'This file is not valid GPX.', 'tourbook' ) );
 		}
 	} finally {
@@ -341,10 +342,40 @@ function tourbook_public_gpx( $pub, $title ) {
 	return $x . '</trkseg></trk></gpx>' . "\n";
 }
 
+/**
+ * Write a file safely: into a temporary file next to it first, check that every byte got there,
+ * then put it in place in one step. The old file stays untouched when anything fails.
+ */
+function tourbook_write_file_atomic( $path, $data ) {
+	$tmp = $path . '.tb-' . wp_generate_password( 6, false ) . '.tmp';
+	$n   = @file_put_contents( $tmp, $data, LOCK_EX ); // phpcs:ignore WordPress.WP.AlternativeFunctions, WordPress.PHP.NoSilencedErrors
+	clearstatcache( true, $tmp );
+	if ( strlen( $data ) !== $n || filesize( $tmp ) !== strlen( $data ) || ! @rename( $tmp, $path ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors, WordPress.WP.AlternativeFunctions
+		if ( file_exists( $tmp ) ) {
+			wp_delete_file( $tmp );
+		}
+		return false;
+	}
+	return true;
+}
+
+/** Is this attachment the tour's own generated GPX file (never a file of the media library it was given)? */
+function tourbook_owns_gpx( $post_id, $att ) {
+	$att = (int) $att;
+	if ( ! $att || 'attachment' !== get_post_type( $att ) ) {
+		return false;
+	}
+	if ( (int) get_post_meta( $att, '_tb_owner', true ) === (int) $post_id ) {
+		return true;
+	}
+	// Public files from before 1.3.34: flagged public and attached to this tour.
+	return get_post_meta( $att, '_tb_public_gpx', true ) && (int) wp_get_post_parent_id( $att ) === (int) $post_id && ! get_post_meta( $att, '_tb_owner', true );
+}
+
 /** Remove the public GPX file of a tour (when it is not published, or the track is gone). */
 function tourbook_drop_public_gpx( $post_id ) {
 	$att = (int) get_post_meta( $post_id, '_tb_gpx', true );
-	if ( $att ) {
+	if ( $att && tourbook_owns_gpx( $post_id, $att ) ) {
 		wp_delete_attachment( $att, true );
 	}
 	delete_post_meta( $post_id, '_tb_gpx' );
@@ -364,15 +395,26 @@ function tourbook_write_public_gpx( $post_id, $pts ) {
 	if ( $att && get_post_meta( $post_id, '_tb_gpx_pub', true ) === $sig && file_exists( (string) get_attached_file( $att ) ) ) {
 		return $att;
 	}
-	if ( $att && 'application/gpx+xml' === get_post_mime_type( $att ) && ( $path = get_attached_file( $att ) ) && is_writable( $path ) ) {
-		file_put_contents( $path, $x ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+	$path = $att ? (string) get_attached_file( $att ) : '';
+	if ( $att && tourbook_owns_gpx( $post_id, $att ) && 'application/gpx+xml' === get_post_mime_type( $att ) && $path && is_writable( $path ) ) {
+		if ( ! tourbook_write_file_atomic( $path, $x ) ) {
+			// Could not write (disk full?): take the old file offline rather than keep an outdated route.
+			tourbook_drop_public_gpx( $post_id );
+			return 0;
+		}
 	} else {
 		if ( $att ) {
+			if ( tourbook_owns_gpx( $post_id, $att ) ) {
+				wp_delete_attachment( $att, true );
+			}
 			delete_post_meta( $post_id, '_tb_gpx' );
 		}
 		$name = sanitize_file_name( get_post_field( 'post_name', $post_id ) ?: 'tour' ) . '-' . strtolower( wp_generate_password( 8, false ) ) . '.gpx';
 		$up   = wp_upload_bits( $name, null, $x );
-		if ( ! empty( $up['error'] ) ) {
+		if ( ! empty( $up['error'] ) || ! file_exists( $up['file'] ) || filesize( $up['file'] ) !== strlen( $x ) ) {
+			if ( empty( $up['error'] ) ) {
+				wp_delete_file( $up['file'] );
+			}
 			return 0;
 		}
 		$att = wp_insert_attachment(
@@ -389,6 +431,7 @@ function tourbook_write_public_gpx( $post_id, $pts ) {
 			return 0;
 		}
 		update_post_meta( $att, '_tb_public_gpx', 1 );
+		update_post_meta( $att, '_tb_owner', (int) $post_id );
 		update_post_meta( $post_id, '_tb_gpx', $att );
 	}
 	update_post_meta( $post_id, '_tb_gpx_pub', $sig );
@@ -418,8 +461,14 @@ function tourbook_sync_track( $post_id ) {
 		}
 		tourbook_raw_set( $post_id, $pts );
 		update_post_meta( $post_id, '_tb_gpx_src', $att );
-		update_post_meta( $att, '_tb_public_gpx', 1 ); // From now on this file only ever holds the public part.
+		delete_post_meta( $post_id, '_tb_gpx' );
 		delete_post_meta( $post_id, '_tb_gpx_pub' );
+		// The uploaded file still has the whole route. If it was uploaded for this tour and no other
+		// tour uses it, it is not needed any more: the private copy has the points.
+		if ( (int) wp_get_post_parent_id( $att ) === (int) $post_id && current_user_can( 'delete_post', $att ) && ! tourbook_gpx_used_elsewhere( $att, $post_id ) ) {
+			wp_delete_attachment( $att, true );
+		}
+		$att = 0;
 	}
 	$pts = tourbook_raw_get( $post_id );
 	if ( ! $pts ) {
@@ -466,6 +515,52 @@ function tourbook_sync_track( $post_id ) {
 	}
 }
 
+/**
+ * After the privacy distance changed: take every public GPX file offline at once, then redo the
+ * tracks (as many as fit in 20 seconds now, the rest in the background).
+ */
+function tourbook_redo_all_tracks() {
+	$ids = get_posts(
+		array(
+			'post_type'      => 'tour',
+			'post_status'    => 'any',
+			'posts_per_page' => -1,
+			'fields'         => 'ids',
+			'meta_key'       => '_tb_raw', // phpcs:ignore WordPress.DB.SlowDBQuery
+		)
+	);
+	foreach ( $ids as $id ) {
+		tourbook_drop_public_gpx( $id );
+	}
+	$start = microtime( true );
+	foreach ( $ids as $i => $id ) {
+		if ( microtime( true ) - $start > 20 ) {
+			wp_schedule_single_event( time() + 5 + $i, 'tourbook_resync_track', array( (int) $id ) );
+			continue;
+		}
+		tourbook_sync_track( $id );
+	}
+}
+
+/** Does another tour use this GPX attachment? */
+function tourbook_gpx_used_elsewhere( $att, $post_id ) {
+	$q = get_posts(
+		array(
+			'post_type'      => 'tour',
+			'post_status'    => 'any',
+			'posts_per_page' => 1,
+			'fields'         => 'ids',
+			'post__not_in'   => array( (int) $post_id ),
+			'meta_query'     => array( // phpcs:ignore WordPress.DB.SlowDBQuery
+				'relation' => 'OR',
+				array( 'key' => '_tb_gpx', 'value' => (int) $att ),
+				array( 'key' => '_tb_gpx_src', 'value' => (int) $att ),
+			),
+		)
+	);
+	return ! empty( $q );
+}
+
 /** Remove the track of a tour completely (private copy, public file, cache). */
 function tourbook_remove_track( $post_id ) {
 	tourbook_drop_public_gpx( $post_id );
@@ -499,6 +594,9 @@ function tourbook_track( $post_id ) {
 		} elseif ( ! wp_next_scheduled( 'tourbook_resync_track', array( (int) $post_id ) ) ) {
 			wp_schedule_single_event( time() + 5, 'tourbook_resync_track', array( (int) $post_id ) );
 		}
+	}
+	if ( $stale && get_post_meta( $post_id, '_tb_track_src', true ) !== tourbook_track_sig( $post_id ) ) {
+		return null; // Out of date (e.g. the privacy distance changed): show no route until it is redone.
 	}
 	$j = get_post_meta( $post_id, '_tb_track', true );
 	if ( ! $j ) {
@@ -547,7 +645,8 @@ function tourbook_valid_gpx_attachment( $att ) {
 	}
 	$up = wp_get_upload_dir();
 	$rp = realpath( $path );
-	if ( ! $rp || 0 !== strpos( wp_normalize_path( $rp ), wp_normalize_path( (string) realpath( $up['basedir'] ) ) ) ) {
+	$base = trailingslashit( wp_normalize_path( (string) realpath( $up['basedir'] ) ) );
+	if ( ! $rp || '/' === $base || 0 !== strpos( wp_normalize_path( $rp ), $base ) ) {
 		return false;
 	}
 	if ( is_user_logged_in() && ! current_user_can( 'edit_post', $att ) ) {
@@ -597,8 +696,15 @@ add_filter(
 		foreach ( $pts as $p ) {
 			$clean[] = array( $p[0], $p[1], $p[2] );
 		}
-		file_put_contents( $file['tmp_name'], tourbook_public_gpx( $clean, pathinfo( (string) $file['name'], PATHINFO_FILENAME ) ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+		$base = sanitize_file_name( pathinfo( (string) $file['name'], PATHINFO_FILENAME ) );
+		if ( ! tourbook_write_file_atomic( $file['tmp_name'], tourbook_public_gpx( $clean, $base ) ) ) {
+			$file['error'] = __( 'The GPX file could not be saved.', 'tourbook' );
+			return $file;
+		}
+		clearstatcache( true, $file['tmp_name'] );
 		$file['size'] = filesize( $file['tmp_name'] );
+		// A name nobody can guess, as the file sits in the public uploads folder until a tour takes it over.
+		$file['name'] = ( $base ? $base : 'track' ) . '-' . strtolower( wp_generate_password( 12, false ) ) . '.gpx';
 		return $file;
 	}
 );
