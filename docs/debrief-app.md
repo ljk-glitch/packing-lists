@@ -11,7 +11,7 @@ Live: `https://ljk-glitch.github.io/packing-lists/debrief/` (GitHub Pages). Priv
 | `debrief/schema.js` | Single validator for everything entering the app (storage, backup, cloud copy, Nolio, FIT): safe ids, enum fields, numeric ranges, limits, merge rules, FIT parser. |
 | `debrief/photos.js` | Photo capture, re-encoding, IndexedDB store, upload to the inbox. |
 | `debrief/regions.json` | Polygons of SLF/EAWS warning micro-regions used to name the region from a GPS point. |
-| `debrief/sw.js` | Service worker, cache `debrief-v20`. Network first with `cache:"no-cache"`, cached copy offline. Caches the page, `app.js`, `schema.js`, `regions.json`, `photos.js` and `../sync.js`. Deletes only `debrief-*` caches (other apps keep theirs). |
+| `debrief/sw.js` | Service worker, cache `debrief-v21`. Network first with `cache:"no-cache"`, cached copy offline. Caches the page, `app.js`, `schema.js`, `regions.json`, `photos.js` and `../sync.js`. Deletes only `debrief-*` caches (other apps keep theirs). |
 | `/sync.js`, `/sync/index.html` | Shared cloud sync and its settings page. |
 
 Views: Tours (list, search, backup nudge, Nolio banner), Form (new/edit debrief), Detail, Patterns (statistics and avalanche analysis), Data (export/import/wipe, Nolio, sync).
@@ -29,7 +29,7 @@ See [data-formats.md](data-formats.md#7-browser-storage-keys-all-apps) for the f
 ## Tour documentation workflow
 
 1. App open (online, Nolio key set) → banner lists new candidate workouts from the last 30 days.
-2. Tap one → draft filled from Nolio (date, distance, gain, duration, start city, high point, region, GPS track, summits).
+2. Tap one (or open **Fill from Nolio** in the form to browse older activities) → draft filled from Nolio (date, distance, gain, duration, start city, high point, region, GPS track, summits).
 3. Loris fills the structured debrief: conditions, SLF level, problems, aspects, decisions, human factors, outcome, notes. The unsaved draft is kept in `avy.draft.v1`.
 4. Save → record in `avy.tours.v1` → cloud sync (if configured) → plugin import (draft on the website).
 5. Photos can be added on the tour detail screen (Photos card).
@@ -41,6 +41,7 @@ Rules (from Loris): "turned back" never means "no summit" (summits are always de
 - Direct from the browser to `https://www.nolio.io/api/v2/` with `Authorization: Bearer <PAT>` (CORS works, no proxy). Never Strava (API terms).
 - Calls: `real/trainings/` (last 30 days, fields id, name, sport, date, duration, distance, elevation_gain, start_city) and the workout's `file_url` (FIT).
 - Offered workouts: ski mountaineering (`spt_FtGBUhCPwm4igvW`); XC ski ≥ 600 m gain (the Coros watch has no skimo mode, tours arrive as XC); run/trail/hike with ≥ 1000 m gain, or ≥ 25 km, or high point > 2000 m (high point from the FIT file for ≥ 300 m gain runs, cached in `nolio.hi`).
+- **Historical browser** (Implemented, Open PR): the form's *Fill from Nolio* panel lists any period: last 60 days (default), summer/winter seasons, months, or a custom range. It pages with the API's `starting_after` cursor, 100 per request, one more request per *Load more* tap (hourly 500 / daily 1500 limits stay far away). Filters run on the device: type (ski, run, hike, other), name search, and *Hide already documented* (matches the stored `nolio` workout id). Every activity with distance or gain can be picked, regardless of the automatic thresholds. The list never fetches FIT files or summits; that happens only for the tapped activity via `nolioPatch()`, which keeps the original date. It only fills the draft; nothing is created or published automatically. The 30-day automatic banner is unchanged.
 - Skipped workouts remembered in `avy.nolio.v1` (max 300). Auto-check at most every 10 minutes.
 - Key: `localStorage["nolio.key"]` (a `real:read` personal access token), **device-only**: not synced, not in backups. Rotation: see [security.md](security.md#7-token-expiration-and-rotation).
 

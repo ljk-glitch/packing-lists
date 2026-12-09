@@ -97,6 +97,33 @@ const tour=o=>Object.assign({id:"t1",name:"Synthetic tour",date:"2026-01-10",cre
     ok("Oversized FIT (31 MB) refused (not parsed), tour still created without a track, no crash", /"trkErr":1/.test(await d.page.evaluate(()=>String(window.__r)))&&/"trk":false/.test(await d.page.evaluate(()=>String(window.__r))), await d.page.evaluate(()=>String(window.__r)));
     ok("Credentials: Nolio key not in any console message", !d.logs.join("\n").includes(DUMMY_NOLIO)); await done(d,"D-nolio",f0); }
 
+  /* F. Historical Nolio browser (Nolio mocked, synthetic data): three targeted checks */
+  { const f0=fails; const reqs=[]; const SKI="spt_FtGBUhCPwm4igvW", RUN="spt_kNYHjuEzDJRiYC";
+    const mk=(i,date,sport,km,gain)=>({id:"w"+i,name:"Tour "+i,sport,date_start:date,distance:{value:km},elevation_gain:{value:gain}});
+    const page1=Array.from({length:99},(_,i)=>mk(i,"2026-08-20",SKI,10,900)).concat([mk(99,"2026-08-19",RUN,6,80)]);
+    const page2=[mk(100,"2026-07-05",RUN,42,2100),mk(101,"2026-06-02",SKI,9,800)];
+    const list=()=>reqs.filter(q=>/real\/trainings\/\?/.test(q)).map(q=>new URL("http://x"+q).searchParams);
+    const d=await device(null,{cfg:false,seed:{"nolio.key":DUMMY_NOLIO},nolio:async ctx=>{
+      await ctx.route("https://www.nolio.io/**",r=>{const u=new URL(r.request().url()); const h={"access-control-allow-origin":"*","access-control-allow-headers":"*","content-type":"application/json"};
+        if(r.request().method()==="OPTIONS") return r.fulfill({status:204,headers:h});
+        reqs.push(u.pathname+u.search); const m=u.pathname.match(/real\/trainings\/(w\d+)\/$/);
+        if(m) return r.fulfill({status:200,headers:h,body:JSON.stringify([...page1,...page2].find(x=>x.id===m[1]))});
+        r.fulfill({status:200,headers:h,body:JSON.stringify(u.searchParams.get("starting_after")?{data:page2,has_more:false}:{data:page1,has_more:true})}); }); }});
+    await sleep(1200);
+    const a=list(), from=a[0]&&a[0].get("date_from");
+    ok("Nolio browser 1/3: automatic suggestions still check the last 30 days, one request, no end date", a.length===1&&!a[0].has("date_to")&&!a[0].has("starting_after")&&Math.abs((Date.now()-new Date(from+"T12:00:00"))/864e5-30)<2, JSON.stringify(reqs));
+    reqs.length=0; await d.page.click('[data-tab=new]'); await d.page.click('[data-act=pickNolio]'); await sleep(600);
+    await d.page.selectOption("#nbRange",{label:"Summer 2026"}); await sleep(600);
+    while(await d.page.$("[data-act=nbMore]")){ await d.page.click("[data-act=nbMore]"); await sleep(500); }
+    const ids=await d.page.$$eval("#nbList [data-act=fillNolio]",e=>e.map(x=>x.dataset.arg)), L=list().filter(q=>q.get("date_from")==="2026-06-01");
+    ok("Nolio browser 2/3: season range + cursor paging return every activity once", L.length===2&&L[0].get("date_to")==="2026-09-30"&&L[1].get("starting_after")==="w99"&&ids.length===102&&new Set(ids).size===102, `${L.length} requests, ${ids.length} rows, ${new Set(ids).size} unique`);
+    reqs.length=0; await d.page.click('[data-act=fillNolio][data-arg=w99]'); await sleep(1000);
+    const F1=await d.page.evaluate(()=>({date:F.date,nolio:F.nolio,n:JSON.parse(localStorage.getItem("avy.tours.v1")||"[]").length}));
+    await d.page.click('button[type=submit]'); await sleep(400);
+    const saved=await d.page.evaluate(()=>JSON.parse(localStorage.getItem("avy.tours.v1")||"[]"));
+    ok("Nolio browser 3/3: selecting an older activity keeps its date, fills the draft only, saves via the normal form", F1.date==="2026-08-19"&&F1.nolio==="w99"&&F1.n===0&&saved.length===1&&saved[0].nolio==="w99"&&saved[0].date==="2026-08-19"&&reqs.filter(q=>/w\d+\/$/.test(q)).length===1, JSON.stringify({F1,saved:saved.map(t=>[t.date,t.nolio])}));
+    await done(d,"F-browser",f0); }
+
   /* E. Photos: PNG and JPEG with GPS, corrupted file, ExifTool on the results */
   { const f0=fails; const fx="/tmp/fx-sec2"; fs.mkdirSync(fx,{recursive:true});
     execFileSync("python3",["-c",`

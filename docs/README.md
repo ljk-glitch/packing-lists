@@ -1,7 +1,7 @@
 # Documentation index: loriskaufmann.ch ecosystem
 
 Audience: the owner (Loris), future AI coding agents, and a human developer who has to maintain or migrate the system.
-Written 2026-12-09 and reconciled with the released state of `main` of `ljk-glitch/packing-lists`: security hardening (PR 32, merge `3d05387`) and safety disclaimer (PR 33, merge `f5aa20d`), plugin **1.3.45**, debrief service worker `debrief-v20`. The tour import and the photo import to WordPress were confirmed working end to end by the owner on 2026-12-09.
+Written 2026-12-09 and reconciled with the released state of `main` of `ljk-glitch/packing-lists`: security hardening (PR 32, merge `3d05387`) and safety disclaimer (PR 33, merge `f5aa20d`), plugin **1.3.45**, debrief service worker `debrief-v21`. The tour import and the photo import to WordPress were confirmed working end to end by the owner on 2026-12-09.
 
 ## Status legend (used in every document)
 
