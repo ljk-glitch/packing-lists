@@ -31,7 +31,7 @@ let tombs=S.cleanTombs(ls.get(TOMBS,{}));
   // shrink what is stored to the cleaned form (also removes fields an older version or an import left behind)
   try{ const cur=localStorage.getItem(KEY); if(ch||(cur!==null&&cur!==JSON.stringify(tours))) ls.set(KEY,tours); }catch(e){} })();
 let meta=ls.get(META,{}); if(!meta||typeof meta!=="object"||Array.isArray(meta)) meta={};
-function save(){ ls.set(KEY,tours); }
+function save(){ return ls.set(KEY,tours); }
 function saveTombs(){ ls.set(TOMBS,tombs); }
 function saveMeta(){ ls.set(META,meta); }
 try{ navigator.storage && navigator.storage.persist && navigator.storage.persist(); }catch(e){}
@@ -268,7 +268,8 @@ function bindForm(){
     if(F.id){const i=tours.findIndex(t=>t.id===F.id);if(i>=0)tours[i]=c.tour;else tours.push(c.tour)}
     else {tours.push(c.tour);ls.del(DRAFT)}
     delete tombs[id];saveTombs();
-    save();toast("Debrief saved");go("detail",id);
+    if(save()) toast("Debrief saved"); /* on failure the "NOT saved" message stays visible */
+    go("detail",id);
   });
 }
 function redrawRose(k){const svg=document.querySelector(`[data-rose="${k}"]`);const tmp=document.createElement("div");tmp.innerHTML=rose(k,svg.dataset.cls);svg.replaceWith(tmp.firstChild)}

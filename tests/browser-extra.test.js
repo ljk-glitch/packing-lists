@@ -1,0 +1,107 @@
+// Extra security regression checks (Chromium, mobile viewport). Synthetic data, dummy credentials, mocked GitHub and Nolio.
+// Run: node tests/browser-extra.test.js     Artifacts (screenshots + trace of failures) go to tests/artifacts/
+const http=require("http"),fs=require("fs"),path=require("path"),{execFileSync}=require("child_process");
+const {chromium,devices}=require("playwright"); const {FakeGitHub}=require("./fakegithub.js");
+const ROOT=path.resolve(__dirname,".."), ART=path.join(__dirname,"artifacts"); fs.mkdirSync(ART,{recursive:true});
+const MIME={".html":"text/html",".js":"text/javascript",".json":"application/json"};
+let fails=0; const ok=(n,c,x)=>{console.log((c?"PASS ":"FAIL ")+n+(c||x===undefined?"":"  → "+x)); if(!c) fails++;};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const server=http.createServer((q,r)=>{let p=decodeURIComponent(new URL(q.url,"http://x").pathname);if(p.endsWith("/"))p+="index.html";const f=path.join(ROOT,p);if(!f.startsWith(ROOT)||!fs.existsSync(f)||fs.statSync(f).isDirectory()){r.writeHead(404);return r.end()}r.writeHead(200,{"content-type":MIME[path.extname(f)]||"application/octet-stream"});r.end(fs.readFileSync(f))});
+const DUMMY_NOLIO="nolio_sk_DUMMY_TEST_KEY_0000", DUMMY_PAT="github_pat_DUMMY_TEST_TOKEN_0000";
+let base,browser;
+async function device(gh,{seed={},cfg=true,nolio=null}={}){
+  const ctx=await browser.newContext({...devices["iPhone 13"],defaultBrowserName:undefined}); await ctx.tracing.start({screenshots:true,snapshots:true});
+  if(gh) await gh.attach(ctx);
+  const s={...seed}; if(cfg) s["sync.cfg"]=JSON.stringify({repo:"dummy/app-data",token:DUMMY_PAT});
+  await ctx.addInitScript(s=>{if(!localStorage.getItem("__seeded")){for(const k in s)localStorage.setItem(k,s[k]);localStorage.setItem("__seeded","1")}},s);
+  if(nolio) await nolio(ctx);
+  const page=await ctx.newPage(), errs=[], logs=[]; page.on("pageerror",e=>errs.push(String(e))); page.on("console",m=>{logs.push(m.text());if(m.type()==="error")errs.push(m.text())}); page.on("dialog",d=>d.accept());
+  await page.goto(base+"/debrief/"); await sleep(400); return {ctx,page,errs,logs};
+}
+async function done(d,name,failedBefore){ if(fails>failedBefore){ await d.page.screenshot({path:path.join(ART,name+".png")}).catch(()=>{}); await d.ctx.tracing.stop({path:path.join(ART,name+"-trace.zip")}); fs.writeFileSync(path.join(ART,name+"-errors.txt"),d.errs.join("\n")); } else await d.ctx.tracing.stop(); await d.ctx.close(); }
+const tour=o=>Object.assign({id:"t1",name:"Synthetic tour",date:"2026-01-10",created:1000,updated:1000},o);
+(async()=>{
+  await new Promise(r=>server.listen(0,"127.0.0.1",r)); base="http://127.0.0.1:"+server.address().port; browser=await chromium.launch();
+
+  /* A. Tour create / edit / delete / persistence / export / import on a phone viewport */
+  { const f0=fails; const d=await device(null,{cfg:false});
+    await d.page.click('[data-tab=new]'); await d.page.fill('input[name=name]','Synthetic <b>Piz</b> Test'); await d.page.fill('input[name=date]','2026-02-03');
+    await d.page.click('.chip[data-v="3"]'); await d.page.fill('textarea[name=story]','free text <img src=x onerror=window.__x=1>'); await d.page.click('button[type=submit]'); await sleep(300);
+    let t=JSON.parse(await d.page.evaluate(()=>localStorage.getItem("avy.tours.v1")));
+    ok("Mobile UI: tour created and saved with a safe id", t.length===1&&/^[A-Za-z0-9_-]+$/.test(t[0].id)&&t[0].danger===3||t[0].group==="3");
+    await d.page.reload(); await sleep(300); ok("Mobile UI: survives reload", (await d.page.textContent("#app")).includes("Synthetic"));
+    await d.page.click('[data-tab=tours]'); await d.page.locator(".tour").first().click(); await d.page.click('[data-act=form]'); await d.page.fill('input[name=name]','Edited name'); await d.page.click('button[type=submit]'); await sleep(250);
+    ok("Mobile UI: edit saved", JSON.parse(await d.page.evaluate(()=>localStorage.getItem("avy.tours.v1")))[0].name==="Edited name");
+    const payload=await d.page.evaluate(()=>payload()); ok("Export: valid, tours only", JSON.parse(payload).app==="tour-debrief"&&!/token|nolio\.key|sync\.cfg/i.test(payload));
+    await d.page.click('[data-tab=data]'); const imp=JSON.stringify({app:"tour-debrief",version:1,tours:[tour({id:"imp1",name:"Imported"})]}); await d.page.fill('#pasteBox',imp); await d.page.click('[data-act=importPaste]'); await sleep(250);
+    ok("Import: valid backup merged", JSON.parse(await d.page.evaluate(()=>localStorage.getItem("avy.tours.v1"))).length===2);
+    await d.page.click('[data-tab=tours]'); await d.page.locator(".tour").first().click(); await d.page.click('[data-act=delTour]'); await sleep(250);
+    ok("Delete: removed, tombstone recorded, copy kept for restore", JSON.parse(await d.page.evaluate(()=>localStorage.getItem("avy.tours.v1"))).length===1&&Object.keys(JSON.parse(await d.page.evaluate(()=>localStorage.getItem("avy.tombs.v1"))||"{}")).length===1&&JSON.parse(await d.page.evaluate(()=>localStorage.getItem("debrief.hist.v1")||"[]")).length===1);
+    ok("Mobile UI: no horizontal overflow, no script errors", await d.page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)&&d.errs.filter(e=>!/Failed to load resource/.test(e)).length===0, d.errs.join("|"));
+    await d.page.screenshot({path:path.join(ART,"mobile-tours.png")}); await done(d,"A-mobile",f0); }
+
+  /* B. Sync failures: expired token, revoked access, rate limit, conflict */
+  for(const [label,status,expect] of [["expired token",401,/not accepted/i],["revoked / no access",403,/no write access/i],["rate limited",429,/failed \(429\)/],["server error",500,/failed \(500\)/]]){
+    const f0=fails; const gh=new FakeGitHub(); gh.setFile("debrief.json",JSON.stringify({app:"debrief",data:{},t:{}}));
+    const d=await device(gh,{seed:{"avy.tours.v1":JSON.stringify([tour({id:"keep1"})])}}); await sleep(1500);
+    gh.failNext("PUT","debrief.json",status,20); gh.failNext("GET","contents/debrief.json",status,0);
+    await d.page.evaluate(()=>{const t=JSON.parse(localStorage.getItem("avy.tours.v1"));t.push({id:"new1",name:"n",created:5,updated:Date.now()});localStorage.setItem("avy.tours.v1",JSON.stringify(t))});
+    await d.page.evaluate(()=>Sync.now()).catch(()=>{}); await sleep(1500);
+    const st=JSON.parse(await d.page.evaluate(()=>localStorage.getItem("sync.st.debrief")||"{}"));
+    ok(`Sync failure (${label}): a clear error is recorded, nothing lost locally`, expect.test(st.err||"")&&JSON.parse(await d.page.evaluate(()=>localStorage.getItem("avy.tours.v1"))).length===2&&!!(st.dirty&&st.dirty["avy.tours.v1"]), JSON.stringify(st));
+    ok(`Sync failure (${label}): error shown in the app (no silent failure)`, /Sync problem/.test(await d.page.evaluate(()=>document.getElementById("syncChip")?.textContent||"")), await d.page.evaluate(()=>document.getElementById("syncChip")?.textContent));
+    ok(`Sync failure (${label}): error text contains no credentials`, !(st.err||"").includes(DUMMY_PAT));
+    gh.fail=[]; await d.page.evaluate(()=>Sync.now()).catch(()=>{}); await sleep(2500);
+    ok(`Sync failure (${label}): recovers on the next run without losing records`, (gh.json("debrief.json").data["avy.tours.v1"]||[]).length===2, JSON.stringify(gh.json("debrief.json").data));
+    await done(d,"B-"+status,f0); }
+
+  /* C. Browser storage quota exhausted */
+  { const f0=fails; const d=await device(null,{cfg:false});
+    await d.page.evaluate(()=>{ const o=Storage.prototype.setItem; Storage.prototype.setItem=function(k,v){ if(k==="avy.tours.v1") throw new DOMException("quota","QuotaExceededError"); return o.call(this,k,v); }; });
+    await d.page.click('[data-tab=new]'); await d.page.fill('input[name=name]','Quota tour'); await d.page.click('button[type=submit]'); await sleep(300);
+    const txt=await d.page.evaluate(()=>document.getElementById("toast").textContent);
+    ok("Storage quota: the user is told the change was NOT saved", /NOT saved|full or blocked/i.test(txt), txt);
+    await d.page.click('[data-tab=tours]'); await sleep(200); ok("Storage quota: warning bar stays on the Tours tab", /NOT saved/.test(await d.page.textContent("#app"))); await done(d,"C-quota",f0); }
+
+  /* D. Hostile Nolio API response + hostile FIT + oversized FIT (Nolio mocked) */
+  { const f0=fails; const bigFit=Buffer.alloc(31*1024*1024,1);
+    const hostile={data:[{id:"w1",name:"<img src=x onerror=window.__x=1>",sport:"spt_FtGBUhCPwm4igvW",date_start:"2026-01-05",start_city:"\"><svg onload=window.__x=2>",distance:{value:12},elevation_gain:{value:900}},
+      {id:"w2'),window.__x=3;//",name:"id breakout",sport:"spt_FtGBUhCPwm4igvW",date_start:"2026-01-06",elevation_gain:{value:700}},{id:"__proto__",sport:"spt_FtGBUhCPwm4igvW"},{id:"w3",name:"huge numbers",sport:"spt_FtGBUhCPwm4igvW",date_start:"2026-01-07",distance:{value:"<b>"},elevation_gain:{value:1e99}}]};
+    const d=await device(null,{cfg:false,seed:{"nolio.key":DUMMY_NOLIO},nolio:async ctx=>{
+      await ctx.route("https://www.nolio.io/**",r=>{const u=r.request().url(); const h={"access-control-allow-origin":"*","access-control-allow-headers":"*","content-type":"application/json"};
+        if(r.request().method()==="OPTIONS") return r.fulfill({status:204,headers:h});
+        if(/real\/trainings\/w1\//.test(u)) return r.fulfill({status:200,headers:h,body:JSON.stringify({id:"w1",name:"x",sport:"spt_FtGBUhCPwm4igvW",date_start:"2026-01-05",file_url:"https://files.example.invalid/big.fit"})});
+        r.fulfill({status:200,headers:h,body:JSON.stringify(hostile)}); });
+      await ctx.route("https://files.example.invalid/**",r=>r.fulfill({status:200,headers:{"access-control-allow-origin":"*","content-length":String(bigFit.length)},body:bigFit})); }});
+    await d.page.evaluate(()=>checkNolio(true)).catch(()=>{}); await sleep(2500); await d.page.click('[data-tab=tours]'); await sleep(300);
+    ok("Nolio hostile response: nothing executed", await d.page.evaluate(()=>window.__x)===undefined);
+    const bad=await d.page.evaluate(()=>({inline:document.querySelectorAll("[onclick],[onerror],[onload]").length,args:[...document.querySelectorAll("[data-arg]")].map(e=>e.dataset.arg).filter(a=>a&&!/^[A-Za-z0-9_-]{1,40}$/.test(a)||a==="__proto__")}));
+    ok("Nolio hostile response: workouts with unsafe ids are not offered; no inline handlers", bad.inline===0&&bad.args.length===0, JSON.stringify(bad));
+    await d.page.evaluate(()=>{ window.__r=null; nolioPatch("w1").then(p=>window.__r=JSON.stringify({trkErr:p.trkErr,trk:!!p.trk}),e=>window.__r=e.message); }); await sleep(2500);
+    ok("Oversized FIT (31 MB) refused (not parsed), tour still created without a track, no crash", /"trkErr":1/.test(await d.page.evaluate(()=>String(window.__r)))&&/"trk":false/.test(await d.page.evaluate(()=>String(window.__r))), await d.page.evaluate(()=>String(window.__r)));
+    ok("Credentials: Nolio key not in any console message", !d.logs.join("\n").includes(DUMMY_NOLIO)); await done(d,"D-nolio",f0); }
+
+  /* E. Photos: PNG and JPEG with GPS, corrupted file, ExifTool on the results */
+  { const f0=fails; const fx="/tmp/fx-sec2"; fs.mkdirSync(fx,{recursive:true});
+    execFileSync("python3",["-c",`
+from PIL import Image
+im=Image.new("RGB",(320,240),(90,140,200)); ex=im.getexif(); ex[0x010f]="DummyMake"; ex[0x0112]=1
+g=ex.get_ifd(0x8825); g[1]="N"; g[2]=(46.0,30.0,0.0); g[3]="E"; g[4]=(9.0,48.0,0.0)
+im.save("${fx}/in.png",exif=ex); im.save("${fx}/in.jpg",exif=ex)
+open("${fx}/corrupt.jpg","wb").write(b"\\xff\\xd8\\xff\\xe0garbage-not-a-jpeg")
+`]);
+    for(const n of ["in.png","in.jpg"]){ const b=execFileSync("exiftool",["-a","-G1","-s","-GPS*","-Make",fx+"/"+n]).toString(); ok(`Image fixture ${n} really has GPS/camera data (ExifTool)`, /GPSLatitude/.test(b)&&/DummyMake/.test(b), b); }
+    const d=await device(null,{cfg:false});
+    for(const n of ["in.png","in.jpg"]){
+      const out=await d.page.evaluate(async b64=>{const bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const e=await Photos._t.encode(new File([u],"x",{type:"image/png"}));return {ext:e.ext,main:Array.from(new Uint8Array(await e.blob.arrayBuffer()))}},fs.readFileSync(fx+"/"+n).toString("base64"));
+      fs.writeFileSync(fx+"/out-"+n+"."+out.ext,Buffer.from(out.main));
+      const j=JSON.parse(execFileSync("exiftool",["-a","-G1","-s","-j",fx+"/out-"+n+"."+out.ext]).toString())[0];
+      const meta=Object.keys(j).filter(k=>!/^(SourceFile|ExifTool|System|File|Composite|ICC[-_]|RIFF|JFIF|VP8)/.test(k));
+      ok(`Photo ${n}: re-drawn output has no GPS/EXIF/XMP/IPTC (ExifTool)`, meta.length===0&&!/GPS/.test(JSON.stringify(j)), meta.join(","));
+      ok(`Photo ${n}: original bytes are not what gets stored`, out.main.length>0&&!Buffer.from(out.main).includes(Buffer.from("DummyMake")));
+    }
+    const bad=await d.page.evaluate(async b64=>{const bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);try{await Photos._t.encode(new File([u],"c.jpg",{type:"image/jpeg"}));return "accepted"}catch(e){return e.message}},fs.readFileSync(fx+"/corrupt.jpg").toString("base64"));
+    ok("Photo: corrupted image rejected with a message", /can't be read/.test(bad), bad); await done(d,"E-photos",f0); }
+
+  await browser.close(); server.close(); console.log(fails?"\n"+fails+" FAILED":"\nall passed"); process.exit(fails?1:0);
+})().catch(e=>{console.error(e);process.exit(2)});

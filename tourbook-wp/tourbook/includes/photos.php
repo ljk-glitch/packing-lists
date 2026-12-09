@@ -204,6 +204,12 @@ function tourbook_image_has_location( $file ) {
 		}
 	}
 	$type = wp_check_filetype( $file );
+	if ( empty( $type['type'] ) ) { // Temp files have no extension: decide by content, not by name.
+		$sz = @getimagesize( $file ); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+		if ( $sz && ! empty( $sz['mime'] ) ) {
+			$type['type'] = $sz['mime'];
+		}
+	}
 	if ( in_array( $type['type'], array( 'image/jpeg', 'image/tiff' ), true ) && function_exists( 'exif_read_data' ) ) {
 		$exif = @exif_read_data( $file, 'GPS', true ); // phpcs:ignore WordPress.PHP.NoSilencedErrors
 		$raw  = (string) file_get_contents( $file, false, null, 0, 262144 ); // XMP sits near the start. phpcs:ignore WordPress.WP.AlternativeFunctions

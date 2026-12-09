@@ -102,4 +102,6 @@ ok("out of range latitude skipped, point count sane", S.parseFit(wild).length===
 let rnd=true; for(let i=0;i<300;i++){const b=Buffer.alloc(14+Math.floor(Math.random()*200));for(let j=0;j<b.length;j++)b[j]=Math.floor(Math.random()*256);b[0]=14;b.write(".FIT",8,"latin1");b.writeUInt32LE(b.length-14,4);try{S.parseFit(b)}catch(e){if(!/FIT/.test(e.message))rnd=false}}
 ok("300 random inputs fail cleanly (only FIT errors, no crashes)", rnd);
 
+ok("ids that are prototype keys are rejected (__proto__, constructor, prototype)", !S.isId("__proto__")&&!S.isId("constructor")&&!S.isId("prototype")&&S.isId("a_b-1"));
+
 console.log(fails?"\n"+fails+" FAILED":"\nall passed"); process.exit(fails?1:0);

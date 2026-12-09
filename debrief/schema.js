@@ -40,7 +40,7 @@ const LIM={
 
 const ID_RE=/^[A-Za-z0-9_-]{1,40}$/;
 const DANGEROUS=["__proto__","constructor","prototype"];
-const isId=s=>typeof s==="string"&&ID_RE.test(s);
+const isId=s=>typeof s==="string"&&ID_RE.test(s)&&!DANGEROUS.includes(s);
 const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
 const isObj=v=>!!v&&typeof v==="object"&&!Array.isArray(v);
 
