@@ -325,3 +325,9 @@ select.tb-pill { padding-right: 34px; appearance: none; -webkit-appearance: none
 .tb-filters .tb-pill, .tb-filters .tb-pill:hover, .tb-filters .tb-pill:focus { -webkit-appearance: none; appearance: none; background: none !important; border: 0 !important; border-bottom: 2px solid transparent !important; border-radius: 0 !important; box-shadow: none !important; margin: 0 !important; padding: 10px 0 9px !important; font: 500 10.5px/1 ui-monospace, "SF Mono", Menlo, "Roboto Mono", Consolas, monospace !important; letter-spacing: .07em !important; text-transform: uppercase !important; color: #8a8a8a !important; cursor: pointer; min-height: 0 !important; width: auto !important; }
 .tb-filters .tb-pill.is-on { color: #3a3a3a !important; border-bottom-color: #3a3a3a !important; }
 .tb-filters select.tb-pill { padding-right: 14px !important; background: none !important; }
+/* Cards in a row share one height; the legend line sits at the bottom so strips line up even next to a two-line title. */
+.tb-grid { align-items: stretch !important; }
+.tb-card { display: flex !important; flex-direction: column !important; height: 100%; }
+.tb-card .tb-bd { display: flex !important; flex-direction: column !important; flex: 1 1 auto !important; }
+.tb-card .tb-cstrip { margin-top: auto !important; }
+.tb-card .tb-ctitle { margin-bottom: 12px !important; }
