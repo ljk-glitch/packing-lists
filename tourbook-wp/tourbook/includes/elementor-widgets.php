@@ -67,12 +67,15 @@ class Tourbook_Widget_Logo extends Tourbook_Widget {
 	protected function register_controls() {
 		$this->start_controls_section( 'content', array( 'label' => __( 'Site logo', 'tourbook' ) ) );
 		$this->add_control( 'note', array( 'type' => Controls_Manager::RAW_HTML, 'raw' => esc_html__( 'Shows the logo from Appearance → Customize → Site identity, linked to the home page. Without a logo, the site name.', 'tourbook' ) ) );
+		$this->add_control( 'link', array( 'label' => __( 'Link (empty = home page)', 'tourbook' ), 'type' => Controls_Manager::URL, 'default' => array( 'url' => '' ), 'placeholder' => home_url( '/' ) ) );
 		$this->end_controls_section();
 	}
 	protected function render() {
+		$s    = $this->get_settings_for_display();
+		$url  = ! empty( $s['link']['url'] ) ? (string) $s['link']['url'] : home_url( '/' );
 		$logo = (int) get_theme_mod( 'custom_logo' );
-		$img  = $logo ? wp_get_attachment_image( $logo, 'full', false, array( 'alt' => get_bloginfo( 'name' ) ) ) : '';
-		echo '<a class="tb-logo" href="' . esc_url( home_url( '/' ) ) . '">' . ( $img ? $img : '<span>' . esc_html( get_bloginfo( 'name' ) ) . '</span>' ) . '</a>'; // phpcs:ignore WordPress.Security.EscapeOutput
+		$img  = $logo ? wp_get_attachment_image( $logo, 'full', false, array( 'alt' => get_bloginfo( 'name' ), 'loading' => 'eager', 'fetchpriority' => 'high' ) ) : '';
+		echo '<a class="tb-logo" href="' . esc_url( $url ) . '" aria-label="' . esc_attr( sprintf( /* translators: site name */ __( '%s – home', 'tourbook' ), get_bloginfo( 'name' ) ) ) . '">' . ( $img ? $img : '<span>' . esc_html( get_bloginfo( 'name' ) ) . '</span>' ) . '</a>'; // phpcs:ignore WordPress.Security.EscapeOutput
 	}
 }
 
@@ -342,13 +345,22 @@ class Tourbook_Widget_Pager extends Tourbook_Widget {
 	}
 	protected function register_controls() {
 		$this->start_controls_section( 'content', array( 'label' => __( 'Older / newer tour', 'tourbook' ) ) );
-		$this->add_control( 'note', array( 'type' => Controls_Manager::RAW_HTML, 'raw' => esc_html__( 'Links to the previous and next published tour by date.', 'tourbook' ) ) );
+		$this->add_control( 'note', array( 'type' => Controls_Manager::RAW_HTML, 'raw' => esc_html__( 'Links to the previous and next published tour by date, related tours (same summit, same region, other races) and a link back to the tour book. Defaults for all tours: Tour book → Settings → Tour pages.', 'tourbook' ) ) );
+		$this->switch_control( 'related', __( 'Related tours (only when there are some)', 'tourbook' ) );
+		$this->switch_control( 'back', __( 'Back to tour book link', 'tourbook' ) );
+		$this->add_control( 'back_text', array( 'label' => __( 'Link text (empty = from Settings)', 'tourbook' ), 'type' => Controls_Manager::TEXT, 'default' => '', 'condition' => array( 'back' => 'yes' ) ) );
+		$this->add_control( 'back_url', array( 'label' => __( 'Link (empty = from Settings)', 'tourbook' ), 'type' => Controls_Manager::URL, 'default' => array( 'url' => '' ), 'condition' => array( 'back' => 'yes' ) ) );
 		$this->end_controls_section();
 	}
 	protected function render() {
 		$t = $this->tour();
 		if ( $t ) {
+			$s = $this->get_settings_for_display();
+			echo 'yes' === ( $s['related'] ?? 'yes' ) ? tourbook_related_html( $t ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput
 			echo tourbook_pager( $t ); // phpcs:ignore WordPress.Security.EscapeOutput
+			if ( 'yes' === ( $s['back'] ?? 'yes' ) ) {
+				echo tourbook_back_link( (string) ( $s['back_text'] ?? '' ), (string) ( $s['back_url']['url'] ?? '' ) ); // phpcs:ignore WordPress.Security.EscapeOutput
+			}
 		}
 	}
 }
@@ -624,6 +636,28 @@ class Tourbook_Widget_Season extends Tourbook_Widget {
 		$this->add_control( 'whole_text', array( 'label' => __( 'Extra text (optional)', 'tourbook' ), 'type' => Controls_Manager::TEXT, 'default' => '', 'condition' => array( 'whole' => 'manual' ) ) );
 		$this->switch_control( 'note', __( 'Small explanation under it', 'tourbook' ) );
 		$this->end_controls_section();
+		$this->start_controls_section( 'type_sec', array( 'label' => __( 'Text sizes', 'tourbook' ), 'tab' => Controls_Manager::TAB_STYLE ) );
+		$sizes = array(
+			'fs_num'   => array( __( 'Numbers', 'tourbook' ), 30, '--tb-s-num', 16, 60 ),
+			'fs_lab'   => array( __( 'Labels under the numbers', 'tourbook' ), 11, '--tb-s-lab', 8, 18 ),
+			'fs_sub'   => array( __( 'Small line under a label', 'tourbook' ), 11, '--tb-s-sub', 8, 18 ),
+			'fs_head'  => array( __( 'Heading line (winter 25/26)', 'tourbook' ), 11, '--tb-s-head', 8, 18 ),
+			'fs_whole' => array( __( 'Nolio lines', 'tourbook' ), 11, '--tb-s-whole', 8, 18 ),
+		);
+		foreach ( $sizes as $id => $c ) {
+			$this->add_responsive_control(
+				$id,
+				array(
+					'label'      => $c[0],
+					'type'       => Controls_Manager::SLIDER,
+					'size_units' => array( 'px' ),
+					'range'      => array( 'px' => array( 'min' => $c[3], 'max' => $c[4], 'step' => 0.5 ) ),
+					'default'    => array( 'unit' => 'px', 'size' => $c[1] ),
+					'selectors'  => array( '{{WRAPPER}} .tb-season' => $c[2] . ': {{SIZE}}{{UNIT}};' ),
+				)
+			);
+		}
+		$this->end_controls_section();
 	}
 	protected function render() {
 		$s = $this->get_settings_for_display();
@@ -746,7 +780,7 @@ class Tourbook_Widget_Teaser extends Tourbook_Widget {
 			)
 		);
 		$spaces = array(
-			'sp_top'   => array( __( 'Space above the heading', 'tourbook' ), 36, '--tb-top' ),
+			'sp_top'   => array( __( 'Space above the heading', 'tourbook' ), 56, '--tb-top' ),
 			'sp_head'  => array( __( 'Space below the heading', 'tourbook' ), 18, '--tb-hgap' ),
 			'sp_photo' => array( __( 'Space below the photo', 'tourbook' ), 12, '--tb-phgap' ),
 			'sp_kick'  => array( __( 'Space below "latest tour"', 'tourbook' ), 6, '--tb-kgap' ),

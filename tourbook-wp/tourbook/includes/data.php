@@ -14,8 +14,14 @@ function tourbook_activities() {
 			'run'      => __( 'Trail run', 'tourbook' ),
 			'fastpack' => __( 'Fastpacking', 'tourbook' ),
 			'hike'     => __( 'Hike / alpine', 'tourbook' ),
+			'race'     => __( 'Race report', 'tourbook' ),
 		)
 	);
+}
+
+/** True for a race report (the page then reads "the race", result, finish time, pace). */
+function tourbook_is_race( $t ) {
+	return 'race' === ( is_array( $t ) ? ( $t['activity'] ?? '' ) : (string) $t );
 }
 
 /** Plural labels for filter buttons. */
@@ -25,6 +31,7 @@ function tourbook_activity_plural( $key ) {
 		'run'      => __( 'Trail runs', 'tourbook' ),
 		'fastpack' => __( 'Fastpacking', 'tourbook' ),
 		'hike'     => __( 'Hikes', 'tourbook' ),
+		'race'     => __( 'Races', 'tourbook' ),
 	);
 	if ( isset( $p[ $key ] ) ) {
 		return $p[ $key ];
@@ -85,6 +92,11 @@ function tourbook_fields() {
 		'conditions' => array( 'label' => __( 'Conditions', 'tourbook' ), 'type' => 'textarea', 'help' => __( 'Snow, weather, trail. Public.', 'tourbook' ) ),
 		'gear'       => array( 'label' => __( 'Gear', 'tourbook' ), 'type' => 'textarea', 'help' => __( 'Gear used or needed, e.g. "ski crampons, 1 axe, 30 m rope for the abseil". Public.', 'tourbook' ) ),
 		'fueling'    => array( 'label' => __( 'Fueling', 'tourbook' ), 'type' => 'textarea', 'help' => __( 'What you ate and drank, e.g. "2 gels, 1 bar, 1.5 l". Public.', 'tourbook' ) ),
+		'race_cat'   => array( 'label' => __( 'Race category', 'tourbook' ), 'type' => 'text', 'help' => __( 'Races only, e.g. "trail ultra · 50 km". Shown instead of the type.', 'tourbook' ) ),
+		'result'     => array( 'label' => __( 'Result', 'tourbook' ), 'type' => 'text', 'help' => __( 'Races only, e.g. "8th · first ultra".', 'tourbook' ) ),
+		'outcome'    => array( 'label' => __( 'Race outcome', 'tourbook' ), 'type' => 'text', 'help' => __( 'Races only, e.g. "finished", "PB", "DNF at km 30". Empty = finished.', 'tourbook' ) ),
+		'race_url'   => array( 'label' => __( 'Official results link', 'tourbook' ), 'type' => 'url', 'help' => __( 'Races only, optional.', 'tourbook' ) ),
+		'seo_desc'   => array( 'label' => __( 'Search description (optional)', 'tourbook' ), 'type' => 'textarea', 'help' => __( 'Shown by Google under the title. Leave empty and the plugin writes one from the facts (about 150 characters).', 'tourbook' ) ),
 		'gpx'        => array( 'label' => __( 'GPX track', 'tourbook' ), 'type' => 'int' ),
 	);
 }
@@ -271,6 +283,20 @@ function tourbook_year_arg( $year ) {
 }
 
 /** Swiss number format: 1’730. */
+/** "1 summit", "3 summits", "1 ascent"…: number and the right singular or plural. */
+function tourbook_count( $n, $what ) {
+	$n     = (int) $n;
+	$words = array(
+		/* translators: %s: number */
+		'summit' => _n( '%s summit', '%s summits', $n, 'tourbook' ),
+		/* translators: %s: number */
+		'ascent' => _n( '%s ascent', '%s ascents', $n, 'tourbook' ),
+		/* translators: %s: number */
+		'tour'   => _n( '%s tour', '%s tours', $n, 'tourbook' ),
+	);
+	return sprintf( isset( $words[ $what ] ) ? $words[ $what ] : '%s', tourbook_num( $n ) );
+}
+
 function tourbook_num( $n, $dec = 0 ) {
 	return number_format_i18n( (float) $n, $dec );
 }

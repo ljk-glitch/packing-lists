@@ -284,14 +284,7 @@ function tourbook_sc_peaks() {
 		return '<p class="tb-empty">' . esc_html__( 'No summits in the register yet.', 'tourbook' ) . '</p>';
 	}
 	$sum = array_sum( array_column( $rows, 'count' ) );
-	$h   = '<div class="tb-peaks"><p class="tb-lead">' . esc_html(
-		sprintf(
-			/* translators: 1: number of peaks, 2: number of ascents */
-			__( '%1$s summits, %2$s ascents. Linked names have a tour report.', 'tourbook' ),
-			tourbook_num( count( $rows ) ),
-			tourbook_num( $sum )
-		)
-	) . '</p>';
+	$h   = '<div class="tb-peaks"><p class="tb-lead">' . esc_html( tourbook_count( count( $rows ), 'summit' ) . ', ' . tourbook_count( $sum, 'ascent' ) . '. ' . __( 'Linked names have a tour report.', 'tourbook' ) ) . '</p>';
 	$h  .= '<div class="tb-filters"><label>' . esc_html__( 'Sort', 'tourbook' ) . ' <select class="tb-pill tb-sort"><option value="height">' . esc_html__( 'Highest first', 'tourbook' ) . '</option><option value="last">' . esc_html__( 'Most recent', 'tourbook' ) . '</option><option value="count">' . esc_html__( 'Most ascents', 'tourbook' ) . '</option><option value="name">' . esc_html__( 'A–Z', 'tourbook' ) . '</option></select></label></div>';
 	$h  .= '<table class="tb-table"><thead><tr><th>' . esc_html__( 'Peak', 'tourbook' ) . '</th><th class="tb-n">' . esc_html__( 'Height', 'tourbook' ) . '</th><th class="tb-hide-s">' . esc_html__( 'Region', 'tourbook' ) . '</th><th class="tb-n">' . esc_html__( 'Ascents', 'tourbook' ) . '</th><th class="tb-n">' . esc_html__( 'Last', 'tourbook' ) . '</th></tr></thead><tbody>';
 	foreach ( $rows as $r ) {

@@ -29,7 +29,7 @@ function tourbook_details_box( $post ) {
 			continue;
 		}
 		$id   = 'tb_' . $k;
-		$wide = in_array( $k, array( 'subtitle', 'conditions', 'gear', 'fueling' ), true ) ? ' tb-wide' : '';
+		$wide = in_array( $k, array( 'subtitle', 'conditions', 'gear', 'fueling', 'seo_desc' ), true ) ? ' tb-wide' : '';
 		echo '<p class="tb-f' . esc_attr( $wide ) . '"><label for="' . esc_attr( $id ) . '"><strong>' . esc_html( $f['label'] ) . '</strong></label><br>';
 		$val = $v( $k );
 		switch ( $k ) {
@@ -55,6 +55,7 @@ function tourbook_details_box( $post ) {
 			case 'conditions':
 			case 'gear':
 			case 'fueling':
+			case 'seo_desc':
 				echo '<textarea id="' . esc_attr( $id ) . '" name="tb[' . esc_attr( $k ) . ']" rows="3" class="widefat">' . esc_textarea( $val ) . '</textarea>';
 				break;
 			default:
@@ -176,6 +177,9 @@ function tourbook_sanitize_field( $k, $raw ) {
 		case 'textarea':
 			$val = sanitize_textarea_field( (string) $raw );
 			break;
+		case 'url':
+			$val = esc_url_raw( trim( (string) $raw ), array( 'http', 'https' ) );
+			break;
 		case 'select':
 			$val = array_key_exists( (string) $raw, tourbook_activities() ) ? (string) $raw : 'ski';
 			break;
@@ -200,6 +204,10 @@ function tourbook_sanitize_field( $k, $raw ) {
 	}
 	if ( 'time' === $k ) {
 		$val = substr( $val, 0, 40 );
+	}
+	if ( 'seo_desc' === $k ) {
+		$val = trim( preg_replace( '/\s+/', ' ', $val ) );
+		$val = function_exists( 'mb_substr' ) ? mb_substr( $val, 0, 300 ) : substr( $val, 0, 300 );
 	}
 	return $val;
 }

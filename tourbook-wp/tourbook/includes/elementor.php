@@ -457,6 +457,11 @@ function tourbook_el_defaults() {
 		'conditions' => '',
 		'gear'       => '',
 		'fueling'    => '',
+		'race_cat'   => '',
+		'result'     => '',
+		'outcome'    => '',
+		'race_url'   => '',
+		'seo_desc'   => '',
 		'photos'     => array(),
 	);
 }
@@ -573,6 +578,11 @@ add_action(
 		$text( 'conditions', __( 'Conditions', 'tourbook' ), 'TEXTAREA' );
 		$text( 'gear', __( 'Gear used / needed', 'tourbook' ), 'TEXTAREA' );
 		$text( 'fueling', __( 'Fueling', 'tourbook' ), 'TEXTAREA' );
+		$document->add_control( 'tb_race_note', array( 'type' => $cm::RAW_HTML, 'raw' => esc_html__( 'Races only (Activity: Race report):', 'tourbook' ), 'condition' => array( 'tb_activity' => 'race' ) ) );
+		foreach ( array( 'race_cat' => __( 'Race category, e.g. trail ultra · 50 km', 'tourbook' ), 'result' => __( 'Result, e.g. 8th · first ultra', 'tourbook' ), 'outcome' => __( 'Race outcome (empty = finished)', 'tourbook' ), 'race_url' => __( 'Official results link', 'tourbook' ) ) as $rk => $rl ) {
+			$document->add_control( 'tb_' . $rk, array( 'label' => $rl, 'type' => $cm::TEXT, 'default' => '', 'condition' => array( 'tb_activity' => 'race' ) ) );
+		}
+		$text( 'seo_desc', __( 'Search description (optional, else written from the facts)', 'tourbook' ), 'TEXTAREA' );
 		$document->add_control(
 			'tb_photos',
 			array(
@@ -606,7 +616,7 @@ add_action(
 			return array_key_exists( 'tb_' . $k, $s ) ? $s[ 'tb_' . $k ] : ( isset( $def[ $k ] ) ? $def[ $k ] : '' );
 		};
 		$in = array();
-		foreach ( array( 'date', 'activity', 'subtitle', 'region', 'start', 'distance', 'vert', 'high', 'time', 'grade', 'danger', 'badge', 'badge_text', 'goal', 'conditions', 'gear', 'fueling' ) as $k ) {
+		foreach ( array( 'date', 'activity', 'subtitle', 'region', 'start', 'distance', 'vert', 'high', 'time', 'grade', 'danger', 'badge', 'badge_text', 'goal', 'conditions', 'gear', 'fueling', 'race_cat', 'result', 'outcome', 'race_url', 'seo_desc' ) as $k ) {
 			if ( $has( $k ) ) {
 				$in[ $k ] = (string) $get( $k );
 			}
