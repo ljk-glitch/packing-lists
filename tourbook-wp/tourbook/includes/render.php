@@ -288,18 +288,18 @@ function tourbook_part_facts( $t ) {
 		$rows[] = array( __( 'Avalanche danger', 'tourbook' ), tourbook_danger_chip( $t['danger'], $t['danger_sub'] ) );
 	}
 	$rows[] = array( __( 'Activity', 'tourbook' ), esc_html( tourbook_label( $t ) ) );
+	// Gear and fueling: plain fact rows, like Difficulty, hidden when empty.
+	foreach ( array( 'gear' => __( 'Gear', 'tourbook' ), 'fueling' => __( 'Fueling', 'tourbook' ) ) as $k => $label ) {
+		if ( ! empty( $t[ $k ] ) ) {
+			$rows[] = array( $label, nl2br( esc_html( $t[ $k ] ) ) );
+		}
+	}
 
 	$h .= '<div class="tb-facts"><div><h2 class="tb-h">' . esc_html__( 'Facts', 'tourbook' ) . '</h2><dl>';
 	foreach ( $rows as $r ) {
 		$h .= '<dt>' . esc_html( $r[0] ) . '</dt><dd>' . $r[1] . '</dd>';
 	}
 	$h .= '</dl>';
-	// Gear and fueling notes sit under the facts.
-	foreach ( array( 'gear' => __( 'Gear', 'tourbook' ), 'fueling' => __( 'Fueling', 'tourbook' ) ) as $k => $label ) {
-		if ( ! empty( $t[ $k ] ) ) {
-			$h .= '<div class="tb-extra tb-' . esc_attr( $k ) . '"><h2 class="tb-h">' . esc_html( $label ) . '</h2><p>' . nl2br( esc_html( $t[ $k ] ) ) . '</p></div>';
-		}
-	}
 	$h .= '</div>';
 	if ( $t['conditions'] ) {
 		$h .= '<div><h2 class="tb-h">' . esc_html__( 'Conditions', 'tourbook' ) . '</h2><p>' . nl2br( esc_html( $t['conditions'] ) ) . '</p>';

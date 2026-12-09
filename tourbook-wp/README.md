@@ -67,3 +67,4 @@ v1.3.17 (Loris picked G2): tour header badges replaced by tourbook_strip() under
 v1.3.20 (Loris picked T3 + Space Grotesk + small logo): tourbook_title_html() in the Tour header widget: title split at ' + ' into bold/light lines, Space Grotesk 300/700 bundled in assets/fonts (SIL OFL, OFL.txt there, latin subset), contour SVG behind in season colour (shape seeded by post id). Logo widget image max 170/210 px.
 v1.3.21: optional Difficulty (grade, free text SAC scale) per tour: strip cell GRADE + facts row, hidden when empty.
 v1.3.22 (Loris's ask): Gear and Fueling notes moved under the facts (same column on desktop, before Conditions on phones).
+v1.3.23 (Loris: "just like difficulty"): Gear and Fueling are plain rows in the Facts list, hidden when empty.

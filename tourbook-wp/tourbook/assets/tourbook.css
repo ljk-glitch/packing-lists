@@ -262,5 +262,5 @@ select.tb-pill { padding-right: 34px; appearance: none; -webkit-appearance: none
 .elementor-widget-tourbook-logo .tb-logo img { max-width: 170px !important; }
 @media (min-width: 700px) { .elementor-widget-tourbook-logo .tb-logo img { max-width: 210px !important; } }
 
-.tb-facts .tb-extra { margin-top: 22px; }
-.tb-facts .tb-extra p { margin: 0; }
+
+
