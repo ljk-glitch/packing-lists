@@ -284,6 +284,47 @@ function tourbook_el_clear_cache( $page_id ) {
 	clean_post_cache( $page_id );
 }
 
+/**
+ * Homepage teaser: one section to insert on the landing page. Heading like "races so far", one line,
+ * the latest tour as a big card and a quiet link to the tour book page.
+ */
+function tourbook_teaser_design( $url = '' ) {
+	$ink = '#3a3a3a';
+	$px  = function ( $n ) {
+		return array( 'unit' => 'px', 'size' => $n, 'sizes' => array() );
+	};
+	$url = $url ? $url : tourbook_overview_url();
+	return array(
+		tourbook_el_section(
+			array(
+				tourbook_el_widget( 'heading', array( 'title' => 'tour book', 'align' => 'center', 'title_color' => $ink, 'typography_typography' => 'custom', 'typography_font_family' => 'Roboto', 'typography_font_size' => $px( 24 ), 'typography_font_size_mobile' => $px( 22 ), 'typography_font_weight' => '700' ) ),
+				tourbook_el_widget( 'text-editor', array( 'editor' => '<p>' . esc_html__( 'where i have been in the mountains: routes, photos and the conditions of each day.', 'tourbook' ) . '</p>', 'align' => 'center', 'text_color' => $ink, 'typography_typography' => 'custom', 'typography_font_family' => 'Roboto', 'typography_font_size' => $px( 16 ), 'typography_font_weight' => '400' ) ),
+				tourbook_el_widget( 'tourbook-featured', array( 'tour' => '', 'activity' => '', 'label' => '', 'intro' => 'yes', 'more_url' => array( 'url' => $url, 'is_external' => '', 'nofollow' => '' ), 'more_label' => 'open the tour book' ) ),
+			),
+			array(
+				'content_width' => $px( 640 ),
+				'padding'       => array( 'unit' => 'px', 'top' => '16', 'right' => '12', 'bottom' => '16', 'left' => '12', 'isLinked' => false ),
+			)
+		),
+	);
+}
+
+/** Address of the tour book overview page: a page that has the overview design, else /tour-book/. */
+function tourbook_overview_url() {
+	$p = get_posts( array( 'post_type' => 'page', 'post_status' => 'publish', 'name' => 'tour-book', 'numberposts' => 1, 'fields' => 'ids' ) );
+	return $p ? (string) get_permalink( $p[0] ) : home_url( '/tour-book/' );
+}
+
+function tourbook_teaser_export() {
+	return array(
+		'content'       => tourbook_teaser_design(),
+		'page_settings' => array(),
+		'version'       => '0.4',
+		'title'         => 'tour book – homepage teaser ' . TOURBOOK_VERSION,
+		'type'          => 'section',
+	);
+}
+
 /** The overview page as an Elementor export file (Templates → Saved Templates → Import). */
 function tourbook_overview_export() {
 	return array(

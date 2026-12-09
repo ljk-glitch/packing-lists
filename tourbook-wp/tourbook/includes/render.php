@@ -751,7 +751,7 @@ function tourbook_season_html( $a ) {
 }
 
 /** Featured tour: one big card, the latest tour (optionally of one activity) or a chosen one. */
-function tourbook_feature_html( $id = 0, $activity = '', $label = '', $intro = true ) {
+function tourbook_feature_html( $id = 0, $activity = '', $label = '', $intro = true, $more_url = '', $more_label = '' ) {
 	$t = null;
 	$id = (int) $id;
 	if ( $id && 'tour' === get_post_type( $id ) && 'publish' === get_post_status( $id ) && ! post_password_required( $id ) ) {
@@ -776,7 +776,12 @@ function tourbook_feature_html( $id = 0, $activity = '', $label = '', $intro = t
 			$text = rtrim( mb_substr( $text, 0, 210 ), " ,.;:" ) . '…';
 		}
 	}
-	return '<div class="tb-feature">' . tourbook_card( $t, $label, $text ) . '</div>';
+	$more = '';
+	$url  = esc_url( (string) $more_url );
+	if ( $url ) {
+		$more = '<a class="tb-morelink" href="' . $url . '">' . esc_html( '' !== trim( (string) $more_label ) ? $more_label : __( 'open the tour book', 'tourbook' ) ) . ' <span aria-hidden="true">→</span></a>';
+	}
+	return '<div class="tb-feature">' . tourbook_card( $t, $label, $text ) . $more . '</div>';
 }
 
 /** Summit register: searchable list of summits with height, region, ascents and last date. */

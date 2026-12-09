@@ -658,12 +658,15 @@ class Tourbook_Widget_Featured extends Tourbook_Widget {
 		$this->add_control( 'activity', array( 'label' => __( 'Latest of', 'tourbook' ), 'type' => Controls_Manager::SELECT, 'default' => '', 'options' => array( '' => __( 'All', 'tourbook' ) ) + tourbook_activities(), 'condition' => array( 'tour' => '' ) ) );
 		$this->add_control( 'label', array( 'label' => __( 'Small line above the title (empty = latest tour / featured tour)', 'tourbook' ), 'type' => Controls_Manager::TEXT, 'default' => '' ) );
 		$this->switch_control( 'intro', __( 'Intro text of the tour', 'tourbook' ) );
+		$this->add_control( 'more_url', array( 'label' => __( 'Link under the card (e.g. to the tour book page, empty = none)', 'tourbook' ), 'type' => Controls_Manager::URL, 'default' => array( 'url' => '' ), 'options' => false ) );
+		$this->add_control( 'more_label', array( 'label' => __( 'Link text', 'tourbook' ), 'type' => Controls_Manager::TEXT, 'default' => 'open the tour book' ) );
 		$this->end_controls_section();
 	}
 	protected function render() {
 		$s = $this->get_settings_for_display();
 		tourbook_enqueue();
-		echo tourbook_feature_html( (int) $s['tour'], (string) $s['activity'], (string) $s['label'], 'yes' === $s['intro'] ); // phpcs:ignore WordPress.Security.EscapeOutput
+		$more = isset( $s['more_url']['url'] ) ? (string) $s['more_url']['url'] : '';
+		echo tourbook_feature_html( (int) $s['tour'], (string) $s['activity'], (string) $s['label'], 'yes' === $s['intro'], $more, isset( $s['more_label'] ) ? (string) $s['more_label'] : '' ); // phpcs:ignore WordPress.Security.EscapeOutput
 	}
 }
 

@@ -436,7 +436,7 @@ function tourbook_settings_page() {
 		foreach ( $tpls as $tp ) {
 			echo '<option value="' . esc_attr( $tp->ID ) . '"' . selected( $cur, $tp->ID, false ) . '>' . esc_html( $tp->post_title ) . '</option>';
 		}
-		echo '</select><p class="description">' . esc_html__( 'To change the design: import tourbook-tour-template.json under Templates → Saved Templates → Import, edit it in Elementor, then pick it here. Every new tour starts as a copy of it.', 'tourbook' ) . ' <a href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=tourbook_el_export' ), 'tourbook_el_export' ) ) . '">' . esc_html__( 'Download the built-in design (.json)', 'tourbook' ) . '</a> · <a href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=tourbook_el_export&design=overview' ), 'tourbook_el_export' ) ) . '">' . esc_html__( 'Download the overview page design (.json)', 'tourbook' ) . '</a></p></td></tr></tbody></table>';
+		echo '</select><p class="description">' . esc_html__( 'To change the design: import tourbook-tour-template.json under Templates → Saved Templates → Import, edit it in Elementor, then pick it here. Every new tour starts as a copy of it.', 'tourbook' ) . ' <a href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=tourbook_el_export' ), 'tourbook_el_export' ) ) . '">' . esc_html__( 'Download the built-in design (.json)', 'tourbook' ) . '</a> · <a href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=tourbook_el_export&design=overview' ), 'tourbook_el_export' ) ) . '">' . esc_html__( 'Download the overview page design (.json)', 'tourbook' ) . '</a> · <a href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=tourbook_el_export&design=teaser' ), 'tourbook_el_export' ) ) . '">' . esc_html__( 'Download the homepage teaser (.json)', 'tourbook' ) . '</a></p></td></tr></tbody></table>';
 		$pages = get_pages( array( 'post_status' => 'publish,draft,private', 'sort_column' => 'post_title' ) );
 		echo '<h2>' . esc_html__( 'Overview page', 'tourbook' ) . '</h2><table class="form-table"><tbody><tr><th scope="row"><label for="tb_overview_page">' . esc_html__( 'Put the overview design on', 'tourbook' ) . '</label></th><td><select id="tb_overview_page" name="tb_overview_page">';
 		foreach ( $pages as $pg ) {
@@ -516,9 +516,15 @@ add_action(
 		}
 		nocache_headers();
 		header( 'Content-Type: application/json; charset=utf-8' );
-		$overview = isset( $_GET['design'] ) && 'overview' === $_GET['design']; // phpcs:ignore WordPress.Security.NonceVerification
-		header( 'Content-Disposition: attachment; filename=' . ( $overview ? 'tourbook-overview-template.json' : 'tourbook-tour-template.json' ) );
-		echo wp_json_encode( $overview ? tourbook_overview_export() : tourbook_elementor_export(), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ); // phpcs:ignore WordPress.Security.EscapeOutput
+		$design = isset( $_GET['design'] ) ? sanitize_key( wp_unslash( $_GET['design'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
+		$files  = array(
+			'overview' => array( 'tourbook-overview-template.json', 'tourbook_overview_export' ),
+			'teaser'   => array( 'tourbook-homepage-teaser.json', 'tourbook_teaser_export' ),
+			''         => array( 'tourbook-tour-template.json', 'tourbook_elementor_export' ),
+		);
+		$f      = isset( $files[ $design ] ) ? $files[ $design ] : $files[''];
+		header( 'Content-Disposition: attachment; filename=' . $f[0] );
+		echo wp_json_encode( call_user_func( $f[1] ), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ); // phpcs:ignore WordPress.Security.EscapeOutput
 		exit;
 	}
 );

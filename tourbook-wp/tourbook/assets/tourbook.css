@@ -433,3 +433,7 @@ select.tb-pill { padding-right: 34px; appearance: none; -webkit-appearance: none
 .tb-season .tb-sn b, .tb-reg .tb-rn { color: #2b2b2b !important; }
 .tb-title h1.tb-el-title { color: #2b2b2b !important; }
 .tb-card .tb-ctitle { color: #2b2b2b !important; }
+
+/* 1.3.35 Quiet link under the featured card (homepage teaser) */
+.tb-feature .tb-morelink { display: block !important; margin: 14px 0 0 !important; padding: 12px 0 !important; border: 0 !important; border-bottom: 1px solid #3a3a3a !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; text-align: center !important; text-decoration: none !important; font: 600 10.5px/1 ui-monospace, "SF Mono", Menlo, "Roboto Mono", Consolas, monospace !important; letter-spacing: .08em !important; text-transform: uppercase !important; color: #3a3a3a !important; }
+.tb-feature .tb-morelink:hover { color: #000 !important; border-bottom-color: #000 !important; }

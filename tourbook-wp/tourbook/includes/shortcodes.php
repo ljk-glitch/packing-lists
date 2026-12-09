@@ -25,9 +25,9 @@ function tourbook_sc_season( $atts ) {
 
 /** [tourbook_featured id="123" activity="ski" label=""] – latest tour when no id. */
 function tourbook_sc_featured( $atts ) {
-	$a = shortcode_atts( array( 'id' => 0, 'activity' => '', 'label' => '', 'intro' => 'yes' ), $atts, 'tourbook_featured' );
+	$a = shortcode_atts( array( 'id' => 0, 'activity' => '', 'label' => '', 'intro' => 'yes', 'link' => '', 'link_text' => '' ), $atts, 'tourbook_featured' );
 	tourbook_enqueue();
-	return tourbook_feature_html( (int) $a['id'], sanitize_text_field( $a['activity'] ), sanitize_text_field( $a['label'] ), 'no' !== $a['intro'] );
+	return tourbook_feature_html( (int) $a['id'], sanitize_text_field( $a['activity'] ), sanitize_text_field( $a['label'] ), 'no' !== $a['intro'], esc_url_raw( $a['link'] ), sanitize_text_field( $a['link_text'] ) );
 }
 
 /** [tourbook_register limit="6" search="yes"] */
