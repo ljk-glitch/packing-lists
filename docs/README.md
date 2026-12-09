@@ -1,0 +1,51 @@
+# Documentation index: loriskaufmann.ch ecosystem
+
+Audience: the owner (Loris), future AI coding agents, and a human developer who has to maintain or migrate the system.
+Written 2026-12-09 and reconciled with the released state of `main` of `ljk-glitch/packing-lists`: security hardening (PR 32, merge `3d05387`) and safety disclaimer (PR 33, merge `f5aa20d`), plugin **1.3.45**, debrief service worker `debrief-v20`. The tour import and the photo import to WordPress were confirmed working end to end by the owner on 2026-12-09.
+
+## Status legend (used in every document)
+
+| Tag | Meaning |
+|---|---|
+| **Implemented** | Found in the code on `main` and read during this documentation pass. |
+| **Open PR** | Exists in an unmerged pull request. Not live. (None is open for code at the time of the last reconciliation.) |
+| **Planned** | Wished for (roadmap, memory notes) but not found in code. |
+| **Unverified** | Cannot be inspected from the repositories (hosting, DNS, live settings). Needs a manual check. See [hosting.md](hosting.md#manual-verification-checklist). |
+
+Nothing was run against the live site or server. All live-site statements come from the repositories or from notes the project kept; they are marked Unverified where relevant.
+
+## Documents
+
+| File | Content |
+|---|---|
+| [architecture.md](architecture.md) | Components, data flows, trust boundaries, credential flows, publication and photo pipelines (Mermaid). |
+| [tourbook-plugin.md](tourbook-plugin.md) | WordPress plugin: files, post type, meta, widgets, shortcodes, cron, import, GPX, photos, SEO, caching. |
+| [data-formats.md](data-formats.md) | Debrief JSON, cloud-sync file, importer allowlist, synthetic examples. |
+| [debrief-app.md](debrief-app.md) | Tour Debrief web app: storage, Nolio, FIT/GPX, summits, sync, photos, backup. |
+| [other-apps.md](other-apps.md) | Packing Lists, Gel Lab, Race Notes, app launcher, shared cloud sync. |
+| [hosting.md](hosting.md) | Hosting, domains, DNS, HTTPS, PHP, cron, redirects, backups, deployment, manual checklist. |
+| [design-system.md](design-system.md) | Typography, colours, widths, spacing, responsive behaviour, credits (photography credit is a placeholder). |
+| [privacy.md](privacy.md) | External services, data transfers, analytics and retention, privacy-policy upkeep. |
+| [seo.md](seo.md) | Search Console, sitemap, structured-data validation, Lighthouse baseline (placeholder). |
+| [roadmap.md](roadmap.md) | Planned ideas, separated from implemented features. |
+| [decisions.md](decisions.md) | Architectural decisions, rationale, trade-offs. |
+| [security.md](security.md) | Threat model, public vs private data, credentials, tokens, rotation, shared hosting, incident response. |
+| [runbook.md](runbook.md) | Step-by-step operations: deploy, release the plugin, rotate tokens, restore, migrate. |
+| [../CHANGELOG.md](../CHANGELOG.md) | Changes by date. Update it in the same PR as any change. |
+| [../CLAUDE.md](../CLAUDE.md) | Short rules for AI agents, links here. |
+| `../DATA-TRANSFERS.md` | Every external data transfer of the apps. |
+| `../security-audit/` | Hardening audit handoff: architecture, findings, **limitations**, **test results**. Authoritative for what was tested. |
+| `../tests/README.md` | How to run the app tests. |
+
+## Released changes since the first version of these docs
+
+- **PR 32 (released)**: debrief split into `app.js` + `schema.js`, CSP, Nolio key device-only (`nolio.key`), cloud copy treated as untrusted, record-level tour merge with tombstones, repo-privacy re-check, photo acknowledgement via `photo-ack` (plugin 1.3.44), size limits, tests. See [security.md](security.md) and [../security-audit/](../security-audit/).
+- **PR 33 (released)**: one-line safety disclaimer and dated conditions (plugin 1.3.45). See [tourbook-plugin.md](tourbook-plugin.md#mountain-safety-disclaimer).
+- Still open: this documentation PR only.
+
+## Known gaps in this documentation
+
+- Hosting facts are Unverified (the server is operated by a third party; the owner has no repository access to it).
+- Test coverage limits (WebKit/iOS, Imagick, HEIC, real GitHub/Nolio, Elementor, live site) are in [../security-audit/SECURITY-LIMITATIONS.md](../security-audit/SECURITY-LIMITATIONS.md).
+- Visitor analytics: Independent Analytics (WordPress plugin, twelve-month retention) per the owner; not in the repositories, so its settings are Unverified. The earlier Plausible/Umami idea is superseded.
+- The original brief ended mid-sentence in the security section ("Shared…"). Shared hosting risks are covered in [security.md](security.md#shared-hosting-risks); if other items were intended, add them there.
