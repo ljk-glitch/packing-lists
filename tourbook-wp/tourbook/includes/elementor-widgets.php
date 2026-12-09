@@ -658,6 +658,8 @@ class Tourbook_Widget_Featured extends Tourbook_Widget {
 		$this->add_control( 'activity', array( 'label' => __( 'Latest of', 'tourbook' ), 'type' => Controls_Manager::SELECT, 'default' => '', 'options' => array( '' => __( 'All', 'tourbook' ) ) + tourbook_activities(), 'condition' => array( 'tour' => '' ) ) );
 		$this->add_control( 'label', array( 'label' => __( 'Small line above the title (empty = latest tour / featured tour)', 'tourbook' ), 'type' => Controls_Manager::TEXT, 'default' => '' ) );
 		$this->switch_control( 'intro', __( 'Intro text of the tour', 'tourbook' ) );
+		$this->switch_control( 'strip', __( 'Legend line (type, date, summit, plan)', 'tourbook' ) );
+		$this->add_control( 'size', array( 'label' => __( 'Title size', 'tourbook' ), 'type' => Controls_Manager::SELECT, 'default' => 'large', 'options' => array( 'large' => __( 'Large', 'tourbook' ), 'small' => __( 'Small (like the tour cards)', 'tourbook' ) ) ) );
 		$this->add_control( 'more_url', array( 'label' => __( 'Link under the card (e.g. to the tour book page, empty = none)', 'tourbook' ), 'type' => Controls_Manager::URL, 'default' => array( 'url' => '' ), 'options' => false ) );
 		$this->add_control( 'more_label', array( 'label' => __( 'Link text', 'tourbook' ), 'type' => Controls_Manager::TEXT, 'default' => 'open the tour book' ) );
 		$this->end_controls_section();
@@ -666,7 +668,7 @@ class Tourbook_Widget_Featured extends Tourbook_Widget {
 		$s = $this->get_settings_for_display();
 		tourbook_enqueue();
 		$more = isset( $s['more_url']['url'] ) ? (string) $s['more_url']['url'] : '';
-		echo tourbook_feature_html( (int) $s['tour'], (string) $s['activity'], (string) $s['label'], 'yes' === $s['intro'], $more, isset( $s['more_label'] ) ? (string) $s['more_label'] : '' ); // phpcs:ignore WordPress.Security.EscapeOutput
+		echo tourbook_feature_html( (int) $s['tour'], (string) $s['activity'], (string) $s['label'], 'yes' === $s['intro'], $more, isset( $s['more_label'] ) ? (string) $s['more_label'] : '', 'yes' === $s['strip'], (string) $s['size'] ); // phpcs:ignore WordPress.Security.EscapeOutput
 	}
 }
 
@@ -695,5 +697,51 @@ class Tourbook_Widget_Register extends Tourbook_Widget {
 		$s = $this->get_settings_for_display();
 		tourbook_enqueue();
 		echo tourbook_register_html( (int) $s['limit'], 'yes' === $s['search'], (string) $s['title'] ); // phpcs:ignore WordPress.Security.EscapeOutput
+	}
+}
+
+/** Homepage teaser: one quiet block that leads to the tour book. */
+class Tourbook_Widget_Teaser extends Tourbook_Widget {
+	public function get_name() {
+		return 'tourbook-teaser';
+	}
+	public function get_title() {
+		return __( 'Tour book teaser', 'tourbook' );
+	}
+	public function get_icon() {
+		return 'eicon-call-to-action';
+	}
+	protected function register_controls() {
+		$tours = array( '' => __( 'Latest tour (changes by itself)', 'tourbook' ) );
+		foreach ( tourbook_tours( array( 'limit' => 200 ) ) as $t ) {
+			$tours[ (string) $t['id'] ] = $t['title'] . ' (' . gmdate( 'd.m.y', strtotime( $t['date'] . ' 12:00' ) ) . ')';
+		}
+		$this->start_controls_section( 'content', array( 'label' => __( 'Tour book teaser', 'tourbook' ) ) );
+		$this->add_control( 'heading', array( 'label' => __( 'Heading', 'tourbook' ), 'type' => Controls_Manager::TEXT, 'default' => 'tour book' ) );
+		$this->add_control( 'text', array( 'label' => __( 'Line under the heading (empty = none)', 'tourbook' ), 'type' => Controls_Manager::TEXTAREA, 'rows' => 2, 'default' => '' ) );
+		$this->add_control( 'tour', array( 'label' => __( 'Tour', 'tourbook' ), 'type' => Controls_Manager::SELECT, 'default' => '', 'options' => $tours ) );
+		$this->add_control( 'activity', array( 'label' => __( 'Latest of', 'tourbook' ), 'type' => Controls_Manager::SELECT, 'default' => '', 'options' => array( '' => __( 'All', 'tourbook' ) ) + tourbook_activities(), 'condition' => array( 'tour' => '' ) ) );
+		$this->add_control( 'label', array( 'label' => __( 'Small line above the title (empty = latest tour)', 'tourbook' ), 'type' => Controls_Manager::TEXT, 'default' => '' ) );
+		$this->switch_control( 'photo', __( 'Photo', 'tourbook' ) );
+		$this->add_control( 'url', array( 'label' => __( 'Link', 'tourbook' ), 'type' => Controls_Manager::URL, 'default' => array( 'url' => '' ), 'placeholder' => home_url( '/tour-book/' ), 'options' => false ) );
+		$this->add_control( 'link_text', array( 'label' => __( 'Link text', 'tourbook' ), 'type' => Controls_Manager::TEXT, 'default' => 'open the tour book' ) );
+		$this->end_controls_section();
+	}
+	protected function render() {
+		$s = $this->get_settings_for_display();
+		tourbook_enqueue();
+		$url = isset( $s['url']['url'] ) && '' !== $s['url']['url'] ? (string) $s['url']['url'] : tourbook_overview_url();
+		echo tourbook_teaser_html( // phpcs:ignore WordPress.Security.EscapeOutput
+			array(
+				'heading'   => (string) $s['heading'],
+				'text'      => (string) $s['text'],
+				'tour'      => (int) $s['tour'],
+				'activity'  => (string) $s['activity'],
+				'label'     => (string) $s['label'],
+				'url'       => $url,
+				'link_text' => (string) $s['link_text'],
+				'photo'     => 'yes' === $s['photo'],
+			)
+		);
 	}
 }

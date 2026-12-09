@@ -289,7 +289,6 @@ function tourbook_el_clear_cache( $page_id ) {
  * the latest tour as a big card and a quiet link to the tour book page.
  */
 function tourbook_teaser_design( $url = '' ) {
-	$ink = '#3a3a3a';
 	$px  = function ( $n ) {
 		return array( 'unit' => 'px', 'size' => $n, 'sizes' => array() );
 	};
@@ -297,9 +296,7 @@ function tourbook_teaser_design( $url = '' ) {
 	return array(
 		tourbook_el_section(
 			array(
-				tourbook_el_widget( 'heading', array( 'title' => 'tour book', 'align' => 'center', 'title_color' => $ink, 'typography_typography' => 'custom', 'typography_font_family' => 'Roboto', 'typography_font_size' => $px( 24 ), 'typography_font_size_mobile' => $px( 22 ), 'typography_font_weight' => '700' ) ),
-				tourbook_el_widget( 'text-editor', array( 'editor' => '<p>' . esc_html__( 'where i have been in the mountains: routes, photos and the conditions of each day.', 'tourbook' ) . '</p>', 'align' => 'center', 'text_color' => $ink, 'typography_typography' => 'custom', 'typography_font_family' => 'Roboto', 'typography_font_size' => $px( 16 ), 'typography_font_weight' => '400' ) ),
-				tourbook_el_widget( 'tourbook-featured', array( 'tour' => '', 'activity' => '', 'label' => '', 'intro' => 'yes', 'more_url' => array( 'url' => $url, 'is_external' => '', 'nofollow' => '' ), 'more_label' => 'open the tour book' ) ),
+				tourbook_el_widget( 'tourbook-teaser', array( 'heading' => 'tour book', 'text' => '', 'tour' => '', 'activity' => '', 'label' => '', 'photo' => 'yes', 'url' => array( 'url' => $url, 'is_external' => '', 'nofollow' => '' ), 'link_text' => 'open the tour book' ) ),
 			),
 			array(
 				'content_width' => $px( 640 ),
@@ -389,7 +386,7 @@ add_action(
 	'elementor/widgets/register',
 	function ( $widgets ) {
 		require_once TOURBOOK_DIR . 'includes/elementor-widgets.php';
-		foreach ( array( 'Logo', 'Header', 'Stats', 'Route', 'Facts', 'Photos', 'Gpx', 'Pager', 'Lists', 'Map', 'Booktitle', 'Season', 'Featured', 'Register' ) as $c ) {
+		foreach ( array( 'Logo', 'Header', 'Stats', 'Route', 'Facts', 'Photos', 'Gpx', 'Pager', 'Lists', 'Map', 'Booktitle', 'Season', 'Featured', 'Register', 'Teaser' ) as $c ) {
 			$class = 'Tourbook_Widget_' . $c;
 			$widgets->register( new $class() );
 		}

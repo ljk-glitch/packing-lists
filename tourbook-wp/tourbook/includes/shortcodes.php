@@ -14,6 +14,25 @@ add_shortcode( 'tourbook_map', 'tourbook_sc_map' );
 add_shortcode( 'tourbook_season', 'tourbook_sc_season' );
 add_shortcode( 'tourbook_featured', 'tourbook_sc_featured' );
 add_shortcode( 'tourbook_register', 'tourbook_sc_register' );
+add_shortcode( 'tourbook_teaser', 'tourbook_sc_teaser' );
+
+/** [tourbook_teaser heading="tour book" text="" link="https://…/tour-book/" link_text="open the tour book"] */
+function tourbook_sc_teaser( $atts ) {
+	$a = shortcode_atts( array( 'heading' => 'tour book', 'text' => '', 'id' => 0, 'activity' => '', 'label' => '', 'link' => '', 'link_text' => 'open the tour book', 'photo' => 'yes' ), $atts, 'tourbook_teaser' );
+	tourbook_enqueue();
+	return tourbook_teaser_html(
+		array(
+			'heading'   => sanitize_text_field( $a['heading'] ),
+			'text'      => sanitize_text_field( $a['text'] ),
+			'tour'      => (int) $a['id'],
+			'activity'  => sanitize_text_field( $a['activity'] ),
+			'label'     => sanitize_text_field( $a['label'] ),
+			'url'       => $a['link'] ? esc_url_raw( $a['link'] ) : tourbook_overview_url(),
+			'link_text' => sanitize_text_field( $a['link_text'] ),
+			'photo'     => 'no' !== $a['photo'],
+		)
+	);
+}
 
 /** [tourbook_season mode="winter|summer|year|range|all" year="2026" from="2025-11-01" to="2026-05-31" label="" whole="nolio|manual|none" whole_days="" whole_vert=""] */
 function tourbook_sc_season( $atts ) {

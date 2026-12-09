@@ -751,7 +751,7 @@ function tourbook_season_html( $a ) {
 }
 
 /** Featured tour: one big card, the latest tour (optionally of one activity) or a chosen one. */
-function tourbook_feature_html( $id = 0, $activity = '', $label = '', $intro = true, $more_url = '', $more_label = '' ) {
+function tourbook_feature_html( $id = 0, $activity = '', $label = '', $intro = true, $more_url = '', $more_label = '', $strip = true, $size = 'large' ) {
 	$t = null;
 	$id = (int) $id;
 	if ( $id && 'tour' === get_post_type( $id ) && 'publish' === get_post_status( $id ) && ! post_password_required( $id ) ) {
@@ -781,7 +781,8 @@ function tourbook_feature_html( $id = 0, $activity = '', $label = '', $intro = t
 	if ( $url ) {
 		$more = '<a class="tb-morelink" href="' . $url . '">' . esc_html( '' !== trim( (string) $more_label ) ? $more_label : __( 'open the tour book', 'tourbook' ) ) . ' <span aria-hidden="true">→</span></a>';
 	}
-	return '<div class="tb-feature">' . tourbook_card( $t, $label, $text ) . $more . '</div>';
+	$cls = 'tb-feature' . ( $strip ? '' : ' tb-nostrip' ) . ( 'small' === $size ? ' tb-feature-sm' : '' );
+	return '<div class="' . $cls . '">' . tourbook_card( $t, $label, $text ) . $more . '</div>';
 }
 
 /** Summit register: searchable list of summits with height, region, ascents and last date. */
@@ -832,4 +833,34 @@ function tourbook_register_html( $limit = 6, $search = true, $title = '' ) {
 		$h .= '<button type="button" class="tb-more" aria-expanded="false">' . esc_html( sprintf( __( 'show all %s summits', 'tourbook' ), tourbook_num( $total ) ) ) . '</button>';
 	}
 	return $h . '</div>';
+}
+
+/**
+ * Homepage teaser: heading, one line, the latest (or a chosen) tour with photo, small title and
+ * kicker, and a quiet link to the tour book. No legend line, no intro text.
+ */
+function tourbook_teaser_html( $a ) {
+	$a    = wp_parse_args(
+		$a,
+		array(
+			'heading'    => 'tour book',
+			'text'       => '',
+			'tour'       => 0,
+			'activity'   => '',
+			'label'      => '',
+			'url'        => '',
+			'link_text'  => 'open the tour book',
+			'photo'      => true,
+		)
+	);
+	$card = tourbook_feature_html( (int) $a['tour'], (string) $a['activity'], (string) $a['label'], false, (string) $a['url'], (string) $a['link_text'], false, 'small' );
+	$card = str_replace( 'class="tb-feature ', 'class="tb-feature tb-teaser-card' . ( $a['photo'] ? '' : ' tb-nophoto' ) . ' ', $card );
+	$h    = '<div class="tb-teaser">';
+	if ( '' !== trim( (string) $a['heading'] ) ) {
+		$h .= '<h2 class="tb-teaser-h">' . esc_html( $a['heading'] ) . '</h2>';
+	}
+	if ( '' !== trim( (string) $a['text'] ) ) {
+		$h .= '<p class="tb-teaser-t">' . esc_html( $a['text'] ) . '</p>';
+	}
+	return $h . $card . '</div>';
 }

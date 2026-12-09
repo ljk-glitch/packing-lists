@@ -437,3 +437,21 @@ select.tb-pill { padding-right: 34px; appearance: none; -webkit-appearance: none
 /* 1.3.35 Quiet link under the featured card (homepage teaser) */
 .tb-feature .tb-morelink { display: block !important; margin: 14px 0 0 !important; padding: 12px 0 !important; border: 0 !important; border-bottom: 1px solid #3a3a3a !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; text-align: center !important; text-decoration: none !important; font: 600 10.5px/1 ui-monospace, "SF Mono", Menlo, "Roboto Mono", Consolas, monospace !important; letter-spacing: .08em !important; text-transform: uppercase !important; color: #3a3a3a !important; }
 .tb-feature .tb-morelink:hover { color: #000 !important; border-bottom-color: #000 !important; }
+
+/* Featured tour without the legend line / with a smaller title (homepage teaser) */
+.tb-feature.tb-nostrip .tb-card .tb-cstrip { display: none !important; }
+.tb-feature.tb-feature-sm .tb-card .tb-ctitle { font-size: 26px !important; }
+@media (max-width: 420px) { .tb-feature.tb-feature-sm .tb-card .tb-ctitle { font-size: 24px !important; } }
+.tb-feature.tb-nostrip .tb-morelink { margin-top: 16px !important; border-top: 0 !important; }
+
+/* Tour book teaser (homepage) */
+.tb-teaser { color: #3a3a3a; }
+.tb-teaser .tb-teaser-h { margin: 0 0 14px !important; padding: 0 !important; font: 700 24px/1.2 Roboto, system-ui, sans-serif !important; text-align: center !important; text-transform: lowercase !important; letter-spacing: 0 !important; color: #3a3a3a !important; }
+@media (max-width: 767px) { .tb-teaser .tb-teaser-h { font-size: 22px !important; } }
+.tb-teaser .tb-teaser-t { margin: -6px 0 16px !important; font: 400 16px/1.5 Roboto, system-ui, sans-serif !important; text-align: center !important; color: #3a3a3a !important; }
+.tb-teaser .tb-feature .tb-card .tb-ph { aspect-ratio: 3 / 2 !important; }
+.tb-teaser .tb-feature.tb-nophoto .tb-card .tb-ph { display: none !important; }
+.tb-teaser .tb-feature.tb-nophoto .tb-card .tb-bd { padding-top: 0 !important; }
+.tb-teaser .tb-card .tb-bd { padding-top: 12px !important; }
+.tb-teaser .tb-card .tb-ctitle { margin-bottom: 0 !important; }
+.tb-teaser .tb-morelink { margin-top: 14px !important; }
