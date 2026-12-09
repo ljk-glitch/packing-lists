@@ -48,6 +48,7 @@ function tourbook_gallery_ids( $post_id ) {
 
 /** Gallery markup; a tap opens the photo big (assets/tourbook.js). */
 function tourbook_gallery_html( $ids, $layout = 'mosaic', $captions = 'always' ) {
+	$ids = array_values( array_filter( (array) $ids, 'tourbook_image_safe' ) );
 	if ( ! $ids ) {
 		return '';
 	}
@@ -109,7 +110,7 @@ add_action(
 		if ( 'tour' !== get_post_type( $post_id ) ) {
 			return;
 		}
-		$ids = tourbook_claim_photos( $post_id );
+		$ids = array_values( array_filter( tourbook_claim_photos( $post_id ), 'tourbook_image_safe' ) );
 		if ( ! $ids ) {
 			return;
 		}
@@ -131,24 +132,82 @@ add_action(
 			}
 		};
 		if ( class_exists( '\Elementor\Controls_Stack' ) && $widget instanceof \Elementor\Controls_Stack ) {
-			\Closure::bind( $reset, $widget, \Elementor\Controls_Stack::class )();
+			try {
+				\Closure::bind( $reset, $widget, \Elementor\Controls_Stack::class )();
+			} catch ( \Throwable $e ) { // phpcs:ignore Generic.CodeAnalysis.EmptyStatement
+				// A newer Elementor without these internals: the gallery then shows what Elementor cached.
+			}
 		}
 	}
 );
 
 /*
- * Location data: photos uploaded for a tour lose their EXIF/XMP metadata (GPS included).
- * The photo is turned upright first and its colour profile is kept. Needs Imagick;
- * without it the file is left alone (WordPress' resized copies carry no location either way).
+ * Location data. Photos on tours must not carry GPS: on upload for a tour the metadata is stripped (Imagick),
+ * and every photo a tour uses is checked once more before it is shown. If a photo still has a location and it
+ * cannot be removed (no Imagick on the server), the upload is refused and the photo is left out, with a notice.
  */
+
+/** Files of an attachment that visitors could open: the main file, the untouched original and all sizes. */
+function tourbook_image_files( $id ) {
+	$main  = (string) get_attached_file( $id );
+	$files = $main ? array( $main ) : array();
+	$meta  = wp_get_attachment_metadata( $id );
+	$dir   = $main ? dirname( $main ) : '';
+	if ( is_array( $meta ) && $dir ) {
+		if ( ! empty( $meta['original_image'] ) ) {
+			$files[] = $dir . '/' . $meta['original_image'];
+		}
+		foreach ( (array) ( $meta['sizes'] ?? array() ) as $sz ) {
+			if ( ! empty( $sz['file'] ) ) {
+				$files[] = $dir . '/' . $sz['file'];
+			}
+		}
+	}
+	return array_values( array_unique( array_filter( $files, 'is_readable' ) ) );
+}
+
+/** Does this image file carry a GPS position? true, false, or null when this server cannot tell. */
+function tourbook_image_has_location( $file ) {
+	if ( class_exists( 'Imagick' ) ) {
+		try {
+			$im = new Imagick();
+			$im->pingImage( $file );
+			$props = $im->getImageProperties( 'exif:GPS*', false );
+			$xmp   = $im->getImageProfiles( 'xmp', true );
+			$im->clear();
+			return ! empty( $props ) || ( ! empty( $xmp['xmp'] ) && false !== stripos( $xmp['xmp'], 'GPSLatitude' ) );
+		} catch ( Exception $e ) {
+			return null;
+		}
+	}
+	$type = wp_check_filetype( $file );
+	if ( in_array( $type['type'], array( 'image/jpeg', 'image/tiff' ), true ) && function_exists( 'exif_read_data' ) ) {
+		$exif = @exif_read_data( $file, 'GPS', true ); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+		$raw  = (string) file_get_contents( $file, false, null, 0, 262144 ); // XMP sits near the start. phpcs:ignore WordPress.WP.AlternativeFunctions
+		return ! empty( $exif['GPS'] ) || false !== stripos( $raw, 'GPSLatitude' );
+	}
+	if ( in_array( $type['type'], array( 'image/png', 'image/gif' ), true ) ) {
+		$raw = (string) file_get_contents( $file ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+		return false !== stripos( $raw, 'GPSLatitude' ) || false !== strpos( $raw, 'eXIf' );
+	}
+	return null;
+}
+
+/** Remove all metadata (GPS included) from one image file; upright, colour profile kept. Needs Imagick. */
 function tourbook_strip_location( $file ) {
-	if ( ! class_exists( 'Imagick' ) || ! is_readable( $file ) ) {
+	if ( ! class_exists( 'Imagick' ) || ! is_readable( $file ) || ! is_writable( $file ) ) {
 		return false;
 	}
 	try {
 		$im = new Imagick( $file );
 		if ( $im->getNumberImages() > 1 ) {
-			return false;
+			$im = $im->coalesceImages();
+			foreach ( $im as $frame ) {
+				$frame->stripImage();
+			}
+			$ok = $im->writeImages( $file, true );
+			$im->clear();
+			return (bool) $ok && false === tourbook_image_has_location( $file );
 		}
 		switch ( $im->getImageOrientation() ) {
 			case Imagick::ORIENTATION_TOPRIGHT:
@@ -183,13 +242,143 @@ function tourbook_strip_location( $file ) {
 		if ( $q ) {
 			$im->setImageCompressionQuality( $q );
 		}
-		$ok = $im->writeImage( $file );
+		// Write to a temporary file first; replace the original only when that worked.
+		$tmp = $file . '.tb-tmp';
+		$ok  = $im->writeImage( $im->getImageFormat() . ':' . $tmp );
 		$im->clear();
-		return (bool) $ok;
+		if ( ! $ok || false !== tourbook_image_has_location( $tmp ) || ! @rename( $tmp, $file ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors, WordPress.WP.AlternativeFunctions
+			wp_delete_file( $tmp );
+			return false;
+		}
+		return true;
 	} catch ( Exception $e ) {
+		if ( isset( $tmp ) ) {
+			wp_delete_file( $tmp );
+		}
 		return false;
 	}
 }
+
+/**
+ * Make sure a photo used on a tour has no location in any of its files. Result is remembered.
+ *
+ * @return bool True when every file is free of GPS data.
+ */
+function tourbook_clean_image( $id ) {
+	$id = (int) $id;
+	if ( ! $id || ! wp_attachment_is_image( $id ) ) {
+		return false;
+	}
+	if ( get_post_meta( $id, '_tb_clean', true ) ) {
+		return true;
+	}
+	$ok = true;
+	foreach ( tourbook_image_files( $id ) as $f ) {
+		$has = tourbook_image_has_location( $f );
+		if ( false === $has ) {
+			continue;
+		}
+		if ( ! tourbook_strip_location( $f ) ) {
+			$ok = false;
+		}
+	}
+	if ( $ok ) {
+		update_post_meta( $id, '_tb_clean', 1 );
+		delete_post_meta( $id, '_tb_unsafe' );
+	} else {
+		update_post_meta( $id, '_tb_unsafe', 1 );
+	}
+	return $ok;
+}
+
+/** Shown on the site only when known to be free of location data. Unchecked photos are checked now (once). */
+function tourbook_image_safe( $id ) {
+	if ( get_post_meta( $id, '_tb_clean', true ) ) {
+		return true;
+	}
+	if ( get_post_meta( $id, '_tb_unsafe', true ) && ! is_admin() ) {
+		return false;
+	}
+	return tourbook_clean_image( $id );
+}
+
+/** All image attachments a tour uses: photos list, featured image, galleries and images in its content or Elementor design. */
+function tourbook_tour_image_ids( $post_id ) {
+	$ids = tourbook_photo_ids( get_post_meta( $post_id, '_tb_photos', true ) );
+	if ( has_post_thumbnail( $post_id ) ) {
+		$ids[] = (int) get_post_thumbnail_id( $post_id );
+	}
+	$blob = (string) get_post_field( 'post_content', $post_id ) . (string) get_post_meta( $post_id, '_elementor_data', true );
+	if ( preg_match_all( '/wp-image-(\d+)|"id"\s*:\s*"?(\d+)"?|"ids"\s*:\s*\[([\d,\s"]+)\]/', $blob, $m, PREG_SET_ORDER ) ) {
+		foreach ( $m as $x ) {
+			foreach ( preg_split( '/[^\d]+/', $x[1] . ',' . ( $x[2] ?? '' ) . ',' . ( $x[3] ?? '' ) ) as $n ) {
+				if ( (int) $n ) {
+					$ids[] = (int) $n;
+				}
+			}
+		}
+	}
+	return array_values( array_unique( array_filter( $ids, 'wp_attachment_is_image' ) ) );
+}
+
+/** Check every photo of a tour (after each save). Photos that keep a location are listed in a notice. */
+function tourbook_check_tour_images( $post_id ) {
+	$bad = array();
+	foreach ( tourbook_tour_image_ids( $post_id ) as $id ) {
+		if ( ! tourbook_clean_image( $id ) ) {
+			$bad[] = $id;
+		}
+	}
+	if ( $bad ) {
+		update_post_meta( $post_id, '_tb_photo_warn', $bad );
+	} else {
+		delete_post_meta( $post_id, '_tb_photo_warn' );
+	}
+}
+add_action(
+	'save_post_tour',
+	function ( $post_id ) {
+		if ( ! wp_is_post_revision( $post_id ) && ! wp_is_post_autosave( $post_id ) ) {
+			tourbook_check_tour_images( $post_id );
+		}
+	},
+	50
+);
+add_action(
+	'elementor/document/after_save',
+	function ( $document ) {
+		$id = $document->get_main_id();
+		if ( 'tour' === get_post_type( $id ) ) {
+			tourbook_check_tour_images( $id );
+		}
+	}
+);
+
+/* Notices: a tour with photos that still have a location, and a server that cannot remove it. */
+add_action(
+	'admin_notices',
+	function () {
+		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		if ( ! $screen || 'tour' !== $screen->post_type ) {
+			return;
+		}
+		if ( ! class_exists( 'Imagick' ) ) {
+			echo '<div class="notice notice-warning"><p><strong>' . esc_html__( 'Tour book:', 'tourbook' ) . '</strong> ' . esc_html__( 'this server has no Imagick, so location data cannot be removed from photos. Photos that contain a GPS position are refused for tours and left out of tour galleries. Remove the location on your phone before uploading (iPhone: Share → Options → Location off), or ask your host to enable the PHP Imagick extension.', 'tourbook' ) . '</p></div>';
+		}
+		$post_id = isset( $_GET['post'] ) ? absint( $_GET['post'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification
+		$bad     = $post_id ? (array) get_post_meta( $post_id, '_tb_photo_warn', true ) : array();
+		$bad     = array_filter( $bad );
+		if ( $bad ) {
+			$names = array_map(
+				function ( $id ) {
+					return basename( (string) get_attached_file( $id ) );
+				},
+				$bad
+			);
+			echo '<div class="notice notice-error"><p><strong>' . esc_html__( 'Tour book:', 'tourbook' ) . '</strong> ' . esc_html__( 'these photos still contain a GPS position and are not shown in the tour photos:', 'tourbook' ) . ' ' . esc_html( implode( ', ', $names ) ) . '</p></div>';
+		}
+	}
+);
 
 /** True while an upload belongs to a tour (media window opened from a tour, in WordPress or Elementor). */
 function tourbook_uploading_for_tour() {
@@ -197,15 +386,26 @@ function tourbook_uploading_for_tour() {
 	return $id && 'tour' === get_post_type( $id );
 }
 
+/* Uploads for a tour: strip location; if a position stays in the file, refuse the upload (fail closed). */
 add_filter(
 	'wp_handle_upload',
 	function ( $upload ) {
-		if ( empty( $upload['file'] ) || empty( $upload['type'] ) || ! in_array( $upload['type'], array( 'image/jpeg', 'image/webp', 'image/heic', 'image/heif' ), true ) ) {
+		$types = array( 'image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif', 'image/avif', 'image/tiff', 'image/gif' );
+		if ( empty( $upload['file'] ) || empty( $upload['type'] ) || ! in_array( $upload['type'], $types, true ) ) {
 			return $upload;
 		}
-		if ( apply_filters( 'tourbook_strip_location', tourbook_uploading_for_tour(), $upload ) ) {
-			tourbook_strip_location( $upload['file'] );
+		if ( ! apply_filters( 'tourbook_strip_location', tourbook_uploading_for_tour(), $upload ) ) {
+			return $upload;
 		}
-		return $upload;
+		$has = tourbook_image_has_location( $upload['file'] );
+		if ( false === $has || tourbook_strip_location( $upload['file'] ) ) {
+			return $upload;
+		}
+		wp_delete_file( $upload['file'] );
+		return array(
+			'error' => class_exists( 'Imagick' )
+				? __( 'Tour book: the location could not be removed from this photo, so it was not uploaded.', 'tourbook' )
+				: __( 'Tour book: this photo contains a GPS position, and this server cannot remove it (no Imagick). Turn off location when sharing the photo, then upload it again.', 'tourbook' ),
+		);
 	}
 );

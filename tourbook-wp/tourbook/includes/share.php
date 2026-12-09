@@ -65,7 +65,7 @@ function tourbook_share_facts( $t ) {
 add_action(
 	'wp_head',
 	function () {
-		if ( ! is_singular( 'tour' ) || tourbook_other_og() ) {
+		if ( ! is_singular( 'tour' ) || tourbook_other_og() || post_password_required( get_queried_object_id() ) ) {
 			return;
 		}
 		$t     = tourbook_tour( get_queried_object_id() );
@@ -82,7 +82,7 @@ add_action(
 			'twitter:title'  => $t['title'],
 			'twitter:description' => $desc,
 		);
-		$img = has_post_thumbnail( $t['id'] ) ? wp_get_attachment_image_src( get_post_thumbnail_id( $t['id'] ), 'large' ) : false;
+		$img = has_post_thumbnail( $t['id'] ) && tourbook_image_safe( get_post_thumbnail_id( $t['id'] ) ) ? wp_get_attachment_image_src( get_post_thumbnail_id( $t['id'] ), 'large' ) : false;
 		if ( $img ) {
 			$tags['og:image']        = $img[0];
 			$tags['og:image:width']  = $img[1];

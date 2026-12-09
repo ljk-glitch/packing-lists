@@ -311,7 +311,7 @@ add_action(
 	'admin_post_tourbook_el_apply',
 	function () {
 		$id = isset( $_GET['post'] ) ? absint( $_GET['post'] ) : 0;
-		if ( ! $id || ! current_user_can( 'edit_post', $id ) || ! check_admin_referer( 'tourbook_el_apply_' . $id ) ) {
+		if ( ! $id || 'tour' !== get_post_type( $id ) || ! current_user_can( 'edit_post', $id ) || ! check_admin_referer( 'tourbook_el_apply_' . $id ) ) {
 			wp_die( esc_html__( 'Not allowed.', 'tourbook' ) );
 		}
 		tourbook_apply_elementor_design( $id );
@@ -598,7 +598,7 @@ add_action(
 			return;
 		}
 		$id = (int) $document->get_main_id();
-		if ( 'tour' !== get_post_type( $id ) || has_post_thumbnail( $id ) ) {
+		if ( 'tour' !== get_post_type( $id ) || has_post_thumbnail( $id ) || ! current_user_can( 'edit_post', $id ) ) {
 			return;
 		}
 		$data = json_decode( (string) get_post_meta( $id, '_elementor_data', true ), true );

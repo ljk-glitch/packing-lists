@@ -8,6 +8,7 @@ jQuery(function ($) {
 			frame.on('select', function () {
 				var a = frame.state().get('selection').first().toJSON();
 				$('#tb_gpx').val(a.id).trigger('change');
+				$('#tb_gpx_remove').val('');
 				$('#tb_gpx_name').text(a.filename || a.title);
 				$('#tb_gpx_clear').prop('hidden', false);
 			});
@@ -17,6 +18,7 @@ jQuery(function ($) {
 	$('#tb_gpx_clear').on('click', function (e) {
 		e.preventDefault();
 		$('#tb_gpx').val('').trigger('change');
+		$('#tb_gpx_remove').val('1');
 		$('#tb_gpx_name').text(TourbookAdmin.none);
 		$(this).prop('hidden', true);
 	});

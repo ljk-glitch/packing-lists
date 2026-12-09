@@ -16,8 +16,20 @@ function tourbook_auto_defaults() {
 	);
 }
 
+/**
+ * Settings of the automatic import. The token can live outside the database: add
+ * define( 'TOURBOOK_GITHUB_TOKEN', '…' ); (or getenv(…)) to wp-config.php and it wins over the settings field.
+ */
 function tourbook_auto_settings() {
-	return wp_parse_args( (array) get_option( 'tourbook_auto', array() ), tourbook_auto_defaults() );
+	$s = wp_parse_args( (array) get_option( 'tourbook_auto', array() ), tourbook_auto_defaults() );
+	if ( tourbook_token_from_config() ) {
+		$s['token'] = (string) TOURBOOK_GITHUB_TOKEN;
+	}
+	return $s;
+}
+
+function tourbook_token_from_config() {
+	return defined( 'TOURBOOK_GITHUB_TOKEN' ) && is_string( TOURBOOK_GITHUB_TOKEN ) && '' !== TOURBOOK_GITHUB_TOKEN;
 }
 
 add_action(
@@ -54,27 +66,45 @@ register_deactivation_hook(
  *
  * @return array|WP_Error Decoded JSON.
  */
-function tourbook_fetch_debriefs( $s ) {
+function tourbook_fetch_debriefs( $s, $force = false ) {
 	if ( ! $s['token'] || ! preg_match( '#^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$#', $s['repo'] ) ) {
 		return new WP_Error( 'tourbook_auto', __( 'Add the repository and a token first.', 'tourbook' ) );
 	}
-	$path = implode( '/', array_map( 'rawurlencode', explode( '/', ltrim( $s['path'], '/' ) ) ) );
-	$r    = wp_remote_get(
+	$path    = implode( '/', array_map( 'rawurlencode', explode( '/', ltrim( $s['path'], '/' ) ) ) );
+	$headers = array(
+		'Authorization'        => 'Bearer ' . $s['token'],
+		'Accept'               => 'application/vnd.github.raw+json',
+		'X-GitHub-Api-Version' => '2022-11-28',
+		'User-Agent'           => 'tourbook-wordpress-plugin',
+	);
+	$etag = (string) get_option( 'tourbook_auto_etag', '' );
+	if ( $etag && ! $force ) {
+		$headers['If-None-Match'] = $etag; // Unchanged file: GitHub answers 304 and nothing is downloaded.
+	}
+	// Fixed host, HTTPS with certificate check, no redirects, at most 20 MB.
+	$r = wp_safe_remote_get(
 		'https://api.github.com/repos/' . $s['repo'] . '/contents/' . $path,
 		array(
-			'timeout' => 30,
-			'headers' => array(
-				'Authorization'        => 'Bearer ' . $s['token'],
-				'Accept'               => 'application/vnd.github.raw+json',
-				'X-GitHub-Api-Version' => '2022-11-28',
-				'User-Agent'           => 'tourbook-wordpress-plugin',
-			),
+			'timeout'             => 20,
+			'redirection'         => 0,
+			'sslverify'           => true,
+			'limit_response_size' => TOURBOOK_JSON_MAX_BYTES + 1,
+			'headers'             => $headers,
 		)
 	);
 	if ( is_wp_error( $r ) ) {
 		return $r;
 	}
 	$code = wp_remote_retrieve_response_code( $r );
+	if ( 304 === $code ) {
+		return 'unchanged';
+	}
+	if ( strlen( wp_remote_retrieve_body( $r ) ) > TOURBOOK_JSON_MAX_BYTES ) {
+		return new WP_Error( 'tourbook_auto', __( 'The debrief file is larger than 20 MB, so it was not read.', 'tourbook' ) );
+	}
+	if ( 200 === $code ) {
+		$GLOBALS['tourbook_new_etag'] = (string) wp_remote_retrieve_header( $r, 'etag' );
+	}
 	if ( 200 !== $code ) {
 		$why = array(
 			401 => __( 'GitHub did not accept the token. It may have expired; create a new one.', 'tourbook' ),
@@ -84,7 +114,7 @@ function tourbook_fetch_debriefs( $s ) {
 		/* translators: %d: HTTP status */
 		return new WP_Error( 'tourbook_auto', isset( $why[ $code ] ) ? $why[ $code ] : sprintf( __( 'GitHub answered with error %d.', 'tourbook' ), $code ) );
 	}
-	$data = json_decode( wp_remote_retrieve_body( $r ), true );
+	$data = json_decode( wp_remote_retrieve_body( $r ), true, 64 );
 	if ( ! is_array( $data ) ) {
 		return new WP_Error( 'tourbook_auto', __( 'The file is not valid JSON.', 'tourbook' ) );
 	}
@@ -96,15 +126,38 @@ function tourbook_fetch_debriefs( $s ) {
  *
  * @return array created, updated, error.
  */
-function tourbook_run_auto_import() {
+function tourbook_run_auto_import( $force = false ) {
 	$s      = tourbook_auto_settings();
 	$result = array(
 		'time'    => time(),
 		'created' => array(),
 		'updated' => 0,
 		'error'   => '',
+		'more'    => false,
 	);
-	$data = tourbook_fetch_debriefs( $s );
+	// One import at a time (the daily run and "Check now" must not overlap and make duplicates).
+	if ( ! add_option( 'tourbook_import_lock', time(), '', false ) ) {
+		if ( time() - (int) get_option( 'tourbook_import_lock' ) < 10 * MINUTE_IN_SECONDS ) {
+			$result['error'] = __( 'An import is already running. Try again in a few minutes.', 'tourbook' );
+			return $result;
+		}
+		update_option( 'tourbook_import_lock', time(), false );
+	}
+	try {
+		return tourbook_run_auto_import_locked( $s, $result, $force );
+	} finally {
+		delete_option( 'tourbook_import_lock' );
+	}
+}
+
+function tourbook_run_auto_import_locked( $s, $result, $force ) {
+	$data = tourbook_fetch_debriefs( $s, $force );
+	if ( 'unchanged' === $data ) {
+		$last = get_option( 'tourbook_auto_last' );
+		$result['created'] = is_array( $last ) && ! empty( $last['created'] ) ? $last['created'] : array();
+		update_option( 'tourbook_auto_last', $result, false );
+		return $result;
+	}
 	if ( is_wp_error( $data ) ) {
 		$result['error'] = $data->get_error_message();
 		$list            = null;
@@ -122,13 +175,15 @@ function tourbook_run_auto_import() {
 
 	$seen     = tourbook_seen();
 	$existing = tourbook_imported_ids();
+	$new_seen = array();
 	foreach ( $list as $t ) {
 		if ( ! $t['debrief_id'] ) {
 			continue;
 		}
+		// Positions of summits that are already public (reached on a published tour).
 		foreach ( $t['peaks'] as $pk ) {
 			$term = ! empty( $pk[2] ) ? get_term_by( 'name', $pk[0], 'tour_peak' ) : null;
-			if ( $term ) {
+			if ( $term && $term->count ) {
 				tourbook_peak_coords( $term->term_id, $pk );
 			}
 		}
@@ -142,10 +197,21 @@ function tourbook_run_auto_import() {
 		if ( isset( $seen[ $t['debrief_id'] ] ) || ( $s['since'] && $t['date'] < $s['since'] ) ) {
 			continue;
 		}
-		$pid = tourbook_create_from_debrief( $t );
+		if ( count( $result['created'] ) >= TOURBOOK_IMPORT_BATCH ) {
+			$result['more'] = true; // The rest comes with the next run.
+			continue;
+		}
+		$pid = tourbook_create_from_debrief( $t, null, true, false );
 		if ( $pid ) {
 			$result['created'][] = $pid;
+			$new_seen[]          = $t['debrief_id'];
 		}
+	}
+	if ( $new_seen ) {
+		tourbook_mark_seen( $new_seen ); // One write for the whole run.
+	}
+	if ( ! $result['more'] && ! empty( $GLOBALS['tourbook_new_etag'] ) ) {
+		update_option( 'tourbook_auto_etag', $GLOBALS['tourbook_new_etag'], false );
 	}
 	update_option( 'tourbook_auto_last', $result, false );
 	return $result;
@@ -180,7 +246,7 @@ function tourbook_fill_draft( $pid, $t ) {
 		delete_post_meta( $pid, '_tb_goal' );
 		$changed = true;
 	}
-	if ( ! empty( $t['trk'] ) && ! get_post_meta( $pid, '_tb_gpx', true ) && tourbook_attach_track( $pid, $t['trk'], $t['title'] ) ) {
+	if ( ! empty( $t['trk'] ) && ! get_post_meta( $pid, '_tb_raw', true ) && ! get_post_meta( $pid, '_tb_gpx', true ) && tourbook_attach_track( $pid, $t['trk'], $t['title'] ) ) {
 		$changed = true;
 	}
 	return $changed;
@@ -192,7 +258,7 @@ add_action(
 	'admin_notices',
 	function () {
 		$screen = get_current_screen();
-		if ( ! $screen || 'edit-tour' !== $screen->id || ! current_user_can( 'edit_posts' ) ) {
+		if ( ! $screen || 'edit-tour' !== $screen->id || ! current_user_can( 'manage_options' ) ) {
 			return;
 		}
 		$last = get_option( 'tourbook_auto_last' );
@@ -234,14 +300,18 @@ function tourbook_settings_page() {
 		$s['repo']    = sanitize_text_field( isset( $in['tb_repo'] ) ? trim( $in['tb_repo'] ) : '' );
 		$s['path']    = sanitize_text_field( isset( $in['tb_path'] ) ? trim( $in['tb_path'] ) : '' );
 		$s['since']   = isset( $in['tb_since'] ) && preg_match( '/^\d{4}-\d{2}-\d{2}$/', $in['tb_since'] ) ? $in['tb_since'] : '';
-		if ( ! empty( $in['tb_token'] ) ) {
+		if ( ! empty( $in['tb_token'] ) && ! tourbook_token_from_config() ) {
 			$s['token'] = preg_replace( '/[^A-Za-z0-9_]/', '', $in['tb_token'] );
 		}
 		if ( ! empty( $in['tb_forget'] ) ) {
 			$s['token']   = '';
 			$s['enabled'] = 0;
 		}
-		update_option( 'tourbook_auto', $s, false );
+		$store = $s;
+		if ( tourbook_token_from_config() ) {
+			$store['token'] = ''; // Never copy the wp-config token into the database.
+		}
+		update_option( 'tourbook_auto', $store, false );
 		if ( isset( $in['tb_el_tpl'] ) ) {
 			update_option( 'tourbook_el_template', absint( $in['tb_el_tpl'] ) );
 		}
@@ -253,7 +323,7 @@ function tourbook_settings_page() {
 		$msg = __( 'Settings saved.', 'tourbook' );
 	}
 	if ( isset( $_POST['tourbook_check'] ) && check_admin_referer( 'tourbook_settings' ) ) {
-		$r   = tourbook_run_auto_import();
+		$r   = tourbook_run_auto_import( true );
 		$msg = $r['error'] ? $r['error'] : sprintf(
 			/* translators: 1: new drafts, 2: updated drafts */
 			__( 'Checked. %1$d new drafts, %2$d drafts filled in.', 'tourbook' ),
@@ -276,11 +346,15 @@ function tourbook_settings_page() {
 	echo '<tr><th scope="row">' . esc_html__( 'Turn on', 'tourbook' ) . '</th><td><label><input type="checkbox" name="tb_enabled" value="1"' . checked( $s['enabled'], 1, false ) . '> ' . esc_html__( 'Check for new debriefs every day', 'tourbook' ) . '</label></td></tr>';
 	echo '<tr><th scope="row"><label for="tb_repo">' . esc_html__( 'Repository', 'tourbook' ) . '</label></th><td><input id="tb_repo" name="tb_repo" class="regular-text" value="' . esc_attr( $s['repo'] ) . '"></td></tr>';
 	echo '<tr><th scope="row"><label for="tb_path">' . esc_html__( 'File', 'tourbook' ) . '</label></th><td><input id="tb_path" name="tb_path" class="regular-text" value="' . esc_attr( $s['path'] ) . '"></td></tr>';
-	echo '<tr><th scope="row"><label for="tb_token">' . esc_html__( 'GitHub token', 'tourbook' ) . '</label></th><td><input id="tb_token" name="tb_token" type="password" class="regular-text" autocomplete="new-password" placeholder="' . esc_attr( $s['token'] ? __( 'Saved. Leave empty to keep it.', 'tourbook' ) : 'github_pat_…' ) . '">';
-	if ( $s['token'] ) {
+	if ( tourbook_token_from_config() ) {
+		echo '<tr><th scope="row">' . esc_html__( 'GitHub token', 'tourbook' ) . '</th><td>' . esc_html__( 'Read from TOURBOOK_GITHUB_TOKEN in wp-config.php (not stored in the database).', 'tourbook' );
+	} else {
+		echo '<tr><th scope="row"><label for="tb_token">' . esc_html__( 'GitHub token', 'tourbook' ) . '</label></th><td><input id="tb_token" name="tb_token" type="password" class="regular-text" autocomplete="new-password" placeholder="' . esc_attr( $s['token'] ? __( 'Saved. Leave empty to keep it.', 'tourbook' ) : 'github_pat_…' ) . '">';
+	}
+	if ( $s['token'] && ! tourbook_token_from_config() ) {
 		echo ' <label><input type="checkbox" name="tb_forget" value="1"> ' . esc_html__( 'Remove token', 'tourbook' ) . '</label>';
 	}
-	echo '<p class="description">' . wp_kses_post( __( 'Create a <strong>read-only</strong> token: GitHub → Settings → Developer settings → Fine-grained tokens → Generate. Repository access: only the app-data repository. Permissions: Contents → Read-only. Use a separate token from the one in your apps.', 'tourbook' ) ) . '</p></td></tr>';
+	echo '<p class="description">' . wp_kses_post( __( 'Create a <strong>read-only</strong> token: GitHub → Settings → Developer settings → Fine-grained tokens → Generate. Repository access: only the app-data repository. Permissions: Contents → Read-only. Use a separate token from the one in your apps. Safer: put it in wp-config.php as define( \'TOURBOOK_GITHUB_TOKEN\', \'…\' ); then it is not kept in the database.', 'tourbook' ) ) . '</p></td></tr>';
 	echo '<tr><th scope="row"><label for="tb_since">' . esc_html__( 'Only tours from', 'tourbook' ) . '</label></th><td><input id="tb_since" name="tb_since" type="date" value="' . esc_attr( $s['since'] ) . '"><p class="description">' . esc_html__( 'Leave empty to bring in all past tours as drafts the first time.', 'tourbook' ) . '</p></td></tr>';
 	echo '</tbody></table>';
 	if ( tourbook_elementor_active() ) {
@@ -298,8 +372,16 @@ function tourbook_settings_page() {
 		echo '</select><p class="description">' . esc_html__( 'To change the design: import tourbook-tour-template.json under Templates → Saved Templates → Import, edit it in Elementor, then pick it here. Every new tour starts as a copy of it.', 'tourbook' ) . ' <a href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=tourbook_el_export' ), 'tourbook_el_export' ) ) . '">' . esc_html__( 'Download the built-in design (.json)', 'tourbook' ) . '</a> · <a href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=tourbook_el_export&design=overview' ), 'tourbook_el_export' ) ) . '">' . esc_html__( 'Download the overview page design (.json)', 'tourbook' ) . '</a></p></td></tr></tbody></table>';
 	}
 	echo '<h2>' . esc_html__( 'Route privacy', 'tourbook' ) . '</h2><table class="form-table"><tbody>';
-	echo '<tr><th scope="row"><label for="tb_trim">' . esc_html__( 'Hide start and end of summer routes', 'tourbook' ) . '</label></th><td><input id="tb_trim" name="tb_trim" type="number" min="0" max="2000" step="50" value="' . esc_attr( (int) get_option( 'tourbook_trim_m', 200 ) ) . '"> m<p class="description">' . esc_html__( 'For trail runs, fastpacking and hikes, the first and last metres are left off the map, so a run that starts at home does not show where you live. Ski tours always show the whole route. 0 shows everything.', 'tourbook' ) . '</p></td></tr>';
+	echo '<tr><th scope="row"><label for="tb_trim">' . esc_html__( 'Hide start and end of summer routes', 'tourbook' ) . '</label></th><td><input id="tb_trim" name="tb_trim" type="number" min="0" max="2000" step="50" value="' . esc_attr( (int) get_option( 'tourbook_trim_m', 200 ) ) . '"> m<p class="description">' . esc_html__( 'For trail runs, fastpacking and hikes, the first and last metres, and everything that close to the start or the end point, are left off the map, the tour map dot and the GPX download, so a run that starts at home does not show where you live. Routes too short for that are not shown at all. Times are never published. Ski tours always show the whole route. 0 shows everything.', 'tourbook' ) . '</p></td></tr>';
 	echo '</tbody></table>';
+	// What the server can do for privacy.
+	$ok  = '<span style="color:#008a20">✓</span> ';
+	$bad = '<span style="color:#b32d2e">✗</span> ';
+	echo '<h2>' . esc_html__( 'Server check', 'tourbook' ) . '</h2><ul style="list-style:none;margin-left:0">';
+	echo '<li>' . ( class_exists( 'Imagick' ) ? $ok . esc_html__( 'Imagick: location data is removed from tour photos.', 'tourbook' ) : $bad . esc_html__( 'No Imagick: photos with a GPS position are refused for tours. Ask your host to enable the PHP Imagick extension.', 'tourbook' ) ) . '</li>'; // phpcs:ignore WordPress.Security.EscapeOutput
+	echo '<li>' . ( class_exists( 'XMLReader' ) ? $ok . esc_html__( 'XMLReader: GPX files can be read.', 'tourbook' ) : $bad . esc_html__( 'No XMLReader: GPX files cannot be read. Ask your host to enable it.', 'tourbook' ) ) . '</li>'; // phpcs:ignore WordPress.Security.EscapeOutput
+	echo '<li>' . ( tourbook_token_from_config() ? $ok . esc_html__( 'GitHub token kept in wp-config.php.', 'tourbook' ) : esc_html__( '• GitHub token kept in the database (fine; wp-config.php is safer).', 'tourbook' ) ) . '</li>'; // phpcs:ignore WordPress.Security.EscapeOutput
+	echo '</ul>';
 	echo '<p class="submit"><button class="button button-primary" name="tourbook_settings" value="1">' . esc_html__( 'Save settings', 'tourbook' ) . '</button> ';
 	if ( $s['token'] ) {
 		echo '<button class="button" name="tourbook_check" value="1">' . esc_html__( 'Check now', 'tourbook' ) . '</button>';

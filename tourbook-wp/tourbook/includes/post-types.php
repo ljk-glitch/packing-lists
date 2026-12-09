@@ -83,34 +83,46 @@ function tourbook_register_types() {
 		)
 	);
 
-	$auth = function () {
-		return current_user_can( 'edit_posts' );
+	// Only someone who may edit this very tour may change its fields, and every way in (meta box, REST,
+	// Elementor, import) goes through the same per-field cleaning.
+	$auth = function ( $allowed, $meta_key, $object_id ) {
+		return current_user_can( 'edit_post', (int) $object_id );
 	};
 	foreach ( tourbook_fields() as $k => $f ) {
 		$type = array(
-			'int'      => 'integer',
-			'number'   => 'number',
-			'bool'     => 'boolean',
+			'int'    => 'integer',
+			'number' => 'number',
+			'bool'   => 'boolean',
 		);
+		if ( 'gpx' === $k ) {
+			continue; // Managed by the plugin only (see gpx.php), never written through REST.
+		}
 		register_post_meta(
 			'tour',
 			'_tb_' . $k,
 			array(
-				'type'          => isset( $type[ $f['type'] ] ) ? $type[ $f['type'] ] : 'string',
-				'single'        => true,
-				'show_in_rest'  => true,
-				'auth_callback' => $auth,
+				'type'              => isset( $type[ $f['type'] ] ) ? $type[ $f['type'] ] : 'string',
+				'single'            => true,
+				'show_in_rest'      => true,
+				'auth_callback'     => $auth,
+				'sanitize_callback' => function ( $value ) use ( $k ) {
+					return tourbook_sanitize_field( $k, $value );
+				},
 			)
 		);
 	}
+	$term_auth = function () {
+		return current_user_can( 'manage_categories' );
+	};
 	foreach ( array( 'height' => 'integer', 'region' => 'string', 'extra' => 'integer', 'last' => 'string' ) as $k => $type ) {
 		register_term_meta(
 			'tour_peak',
 			'_tb_' . $k,
 			array(
-				'type'          => $type,
-				'single'        => true,
-				'auth_callback' => $auth,
+				'type'              => $type,
+				'single'            => true,
+				'auth_callback'     => $term_auth,
+				'sanitize_callback' => 'string' === $type ? 'sanitize_text_field' : 'absint',
 			)
 		);
 	}
@@ -129,28 +141,6 @@ add_action(
 			$q->set( 'orderby', array( 'meta_value' => 'DESC', 'date' => 'DESC' ) );
 		}
 	}
-);
-
-/** Allow GPX uploads to the media library. */
-add_filter(
-	'upload_mimes',
-	function ( $m ) {
-		$m['gpx'] = 'application/gpx+xml';
-		return $m;
-	}
-);
-add_filter(
-	'wp_check_filetype_and_ext',
-	function ( $data, $file, $filename ) {
-		if ( strtolower( pathinfo( $filename, PATHINFO_EXTENSION ) ) === 'gpx' ) {
-			$data['ext']             = 'gpx';
-			$data['type']            = 'application/gpx+xml';
-			$data['proper_filename'] = false;
-		}
-		return $data;
-	},
-	10,
-	3
 );
 
 /*
@@ -176,30 +166,62 @@ add_filter(
 );
 
 /*
- * Opening a tour that is still empty puts the layout in, so drafts made before it existed get it too.
- * Also repairs a "__trashed" web address left behind when a draft was moved to the bin and restored.
+ * A tour that is still empty gets the layout when it is saved (a normal, nonce-checked save), so drafts made
+ * before the layout existed get it too. Nothing is changed just by opening the editor.
  */
 add_action(
-	'load-post.php',
-	function () {
-		$id   = isset( $_GET['post'] ) ? absint( $_GET['post'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification
-		$post = $id ? get_post( $id ) : null;
-		if ( ! $post || 'tour' !== $post->post_type || ! current_user_can( 'edit_post', $id ) || 'trash' === $post->post_status ) {
+	'save_post_tour',
+	function ( $post_id, $post ) {
+		if ( wp_is_post_revision( $post_id ) || wp_is_post_autosave( $post_id ) || 'trash' === $post->post_status || '' !== trim( $post->post_content ) ) {
 			return;
 		}
-		$upd = array();
-		if ( '' === trim( $post->post_content ) ) {
-			$upd['post_content'] = tourbook_template_markup();
-			tourbook_apply_elementor_design( $id );
+		if ( ! current_user_can( 'edit_post', $post_id ) && ! wp_doing_cron() ) {
+			return;
 		}
-		if ( false !== strpos( $post->post_name, '__trashed' ) ) {
-			$upd['post_name'] = 'publish' === $post->post_status ? sanitize_title( $post->post_title ) : '';
+		wp_update_post( wp_slash( array( 'ID' => $post_id, 'post_content' => tourbook_template_markup() ) ) );
+		tourbook_apply_elementor_design( $post_id );
+	},
+	30,
+	2
+);
+
+/* Peaks only become public once a published tour reached them: hide empty peaks from REST and their pages. */
+add_filter(
+	'rest_tour_peak_query',
+	function ( $args ) {
+		if ( ! current_user_can( 'edit_posts' ) ) {
+			$args['hide_empty'] = true;
 		}
-		if ( $upd ) {
-			$upd['ID'] = $id;
-			wp_update_post( wp_slash( $upd ) );
+		return $args;
+	}
+);
+add_action(
+	'template_redirect',
+	function () {
+		if ( is_tax( 'tour_peak' ) ) {
+			$term = get_queried_object();
+			if ( $term && ! $term->count && ! current_user_can( 'edit_posts' ) ) {
+				global $wp_query;
+				$wp_query->set_404();
+				status_header( 404 );
+			}
 		}
 	}
+);
+
+/* Password-protected tours: no fields in the REST API for visitors. */
+add_filter(
+	'rest_prepare_tour',
+	function ( $response, $post ) {
+		if ( '' !== (string) $post->post_password && ! current_user_can( 'edit_post', $post->ID ) ) {
+			$data         = $response->get_data();
+			$data['meta'] = array();
+			$response->set_data( $data );
+		}
+		return $response;
+	},
+	10,
+	2
 );
 
 /* Never keep a "__trashed" web address on a tour that is not in the bin. */

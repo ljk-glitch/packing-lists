@@ -148,6 +148,12 @@ function tourbook_tours( $args = array() ) {
 			'limit'    => -1,
 		)
 	);
+	// The same list is asked for several times per page (map, cards, totals, older/newer): read it once.
+	static $memo = array();
+	$mk = md5( wp_json_encode( $args ) );
+	if ( isset( $memo[ $mk ] ) ) {
+		return $memo[ $mk ];
+	}
 	$meta = array();
 	if ( $args['activity'] ) {
 		$meta[] = array(
@@ -166,11 +172,13 @@ function tourbook_tours( $args = array() ) {
 	}
 	$q    = new WP_Query(
 		array(
-			'post_type'      => 'tour',
-			'post_status'    => 'publish',
-			'posts_per_page' => (int) $args['limit'],
-			'meta_query'     => $meta, // phpcs:ignore WordPress.DB.SlowDBQuery
-			'no_found_rows'  => true,
+			'post_type'              => 'tour',
+			'post_status'            => 'publish',
+			'has_password'           => false, // Password-protected tours never appear in lists, maps or totals.
+			'posts_per_page'         => (int) $args['limit'],
+			'meta_query'             => $meta, // phpcs:ignore WordPress.DB.SlowDBQuery
+			'no_found_rows'          => true,
+			'update_post_term_cache' => true,
 		)
 	);
 	$out = array_map( 'tourbook_tour', $q->posts );
@@ -180,6 +188,7 @@ function tourbook_tours( $args = array() ) {
 			return strcmp( $b['date'], $a['date'] );
 		}
 	);
+	$memo[ $mk ] = $out;
 	return $out;
 }
 

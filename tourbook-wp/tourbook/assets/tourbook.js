@@ -226,6 +226,22 @@
 		setTimeout(function () { if (!ok && navigator.onLine === false) { mapFail(el); } }, 6000);
 	}
 	function maps(root) {
+		if (window.IntersectionObserver && !root.tbLazy) {
+			var els = $$('.tb-map, .tb-imap', root).filter(function (e) { return !e.dataset.tbOn && !e.dataset.tbWait; });
+			if (els.length) {
+				var io = new IntersectionObserver(function (entries) {
+					entries.forEach(function (en) {
+						if (!en.isIntersecting) { return; }
+						io.unobserve(en.target);
+						delete en.target.dataset.tbWait;
+						var box = en.target.parentNode || document;
+						box.tbLazy = true; maps(box); box.tbLazy = false;
+					});
+				}, { rootMargin: '300px' });
+				els.forEach(function (e) { e.dataset.tbWait = '1'; io.observe(e); });
+				return;
+			}
+		}
 		if (!window.L) {
 			window.addEventListener('load', function () {
 				if (window.L) { maps(root); } else { $$('.tb-map, .tb-imap', root).forEach(mapFail); }
@@ -233,7 +249,7 @@
 			return;
 		}
 		indexMaps(root);
-		$$('.tb-map', root).filter(once).forEach(function (el) {
+		$$('.tb-map', root).filter(function (e) { return !e.dataset.tbWait; }).filter(once).forEach(function (el) {
 			var line = JSON.parse(el.dataset.line || '[]');
 			if (line.length < 2) { return; }
 			var inCH = line.every(function (p) { return p[0] > 45.7 && p[0] < 47.9 && p[1] > 5.8 && p[1] < 10.6; });
@@ -248,16 +264,18 @@
 			var color = el.dataset.winter === '1' ? '#1b5fcf' : '#d2352b';
 			L.polyline(line, { color: '#fff', weight: 7, opacity: 0.85 }).addTo(map);
 			var route = L.polyline(line, { color: color, weight: 4 }).addTo(map);
-			L.circleMarker(line[0], { radius: 6, color: '#fff', weight: 2, fillColor: '#111', fillOpacity: 1 }).addTo(map).bindTooltip(el.dataset.start || 'Start');
+			L.circleMarker(line[0], { radius: 6, color: '#fff', weight: 2, fillColor: '#111', fillOpacity: 1 }).addTo(map).bindTooltip(tip(el.dataset.start || 'Start'));
 			map.fitBounds(route.getBounds(), { padding: [24, 24] });
 			watchTiles(map, el);
 		});
 	}
 	/* Tour index map: a dot per tour at its high point. */
 	function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
+	function safeUrl(u) { return /^https?:\/\//i.test(String(u || '')) ? String(u) : ''; }
+	function tip(text) { var s = document.createElement('span'); s.textContent = text; return s; }
 	function indexMaps(root) {
 		if (!window.L) { return; }
-		$$('.tb-imap', root).filter(once).forEach(function (el) {
+		$$('.tb-imap', root).filter(function (e) { return !e.dataset.tbWait; }).filter(once).forEach(function (el) {
 			var pins = JSON.parse(el.dataset.pins || '[]');
 			if (!pins.length) { return; }
 			var swiss = L.tileLayer('https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.pixelkarte-grau/default/current/3857/{z}/{x}/{y}.jpeg', {
@@ -274,13 +292,16 @@
 			var group = L.featureGroup().addTo(map);
 			pins.forEach(function (p) {
 				var c = p.w ? '#2f5d9e' : '#b4532a';
-				var html = '<a class="tb-pop" href="' + esc(p.u) + '">' + (p.i ? '<img src="' + esc(p.i) + '" alt="" loading="lazy">' : '') +
+				var u = safeUrl(p.u), im = safeUrl(p.i);
+				if (!u) { return; }
+				var html = '<a class="tb-pop" href="' + esc(u) + '">' + (im ? '<img src="' + esc(im) + '" alt="" loading="lazy">' : '') +
 					'<span class="tb-pop-k" style="color:' + c + '">' + esc(p.k) + ' · ' + esc(p.d) + '</span><b>' + esc(p.t) + '</b></a>';
 				L.circleMarker(p.p, { radius: 7, color: '#fff', weight: 2, fillColor: c, fillOpacity: 1 }).addTo(group)
 					.bindPopup(html, { className: 'tb-popup', maxWidth: 240, minWidth: 200, closeButton: false });
 			});
+			if (!group.getLayers().length) { map.setView([46.8, 8.2], 7); watchTiles(map, el); return; }
 			var b = group.getBounds();
-			if (pins.length === 1) { map.setView(b.getCenter(), 11); } else { map.fitBounds(b, { padding: [28, 28], maxZoom: 12 }); }
+			if (group.getLayers().length === 1) { map.setView(b.getCenter(), 11); } else { map.fitBounds(b, { padding: [28, 28], maxZoom: 12 }); }
 			watchTiles(map, el);
 		});
 	}

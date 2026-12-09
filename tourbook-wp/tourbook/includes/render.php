@@ -46,6 +46,9 @@ add_filter(
 		if ( ! is_singular( 'tour' ) || ! in_the_loop() || ! is_main_query() || get_the_ID() !== get_queried_object_id() ) {
 			return $content;
 		}
+		if ( post_password_required( get_the_ID() ) ) {
+			return $content; // WordPress shows the password form; nothing about the tour until then.
+		}
 		if ( tourbook_is_elementor_built( get_the_ID() ) ) {
 			return $content; // The Elementor design places the tour parts itself (Tour book widgets).
 		}
@@ -63,7 +66,10 @@ add_filter(
 			return $excerpt;
 		}
 		$t = tourbook_tour( $post );
-		return wp_strip_all_tags( tourbook_meta_line( $t ) ) . ( $t['subtitle'] ? '. ' . $t['subtitle'] : '' );
+		if ( post_password_required( $post ) ) {
+			return $excerpt;
+		}
+		return esc_html( wp_strip_all_tags( tourbook_meta_line( $t ) ) ) . ( $t['subtitle'] ? '. ' . esc_html( $t['subtitle'] ) : '' );
 	},
 	20,
 	2
@@ -278,7 +284,7 @@ function tourbook_part_route( $t, $map = true, $profile = true, $heading = true 
 	$h     = '';
 	if ( $track && ( $map || $profile ) ) {
 		$h .= $heading ? '<h2 class="tb-h">' . esc_html__( 'Route', 'tourbook' ) . '</h2>' : '';
-		if ( $map && ! empty( $track['line'] ) && apply_filters( 'tourbook_show_map', true, $t ) ) {
+		if ( $map && count( $track['line'] ) > 1 && apply_filters( 'tourbook_show_map', true, $t ) ) {
 			$h .= '<div class="tb-map" data-line="' . esc_attr( wp_json_encode( $track['line'] ) ) . '" data-winter="' . ( tourbook_is_winter( $t['activity'] ) ? '1' : '0' ) . '" role="img" aria-label="' . esc_attr__( 'Map of the route', 'tourbook' ) . '"></div>';
 		}
 		if ( $profile && ! empty( $track['profile'] ) ) {
@@ -495,6 +501,9 @@ function tourbook_profile_svg( $profile, $summits = array(), $winter = true ) {
 	$line = implode( ' ', $pts );
 	$base = $hgt - $pb;
 	$step = ( $hi - $lo ) > 1200 ? 500 : ( ( $hi - $lo ) > 500 ? 200 : 100 );
+	while ( ( $hi - $lo ) / $step > 15 ) {
+		$step *= 2; // Never more than 15 grid lines, whatever the heights in the file.
+	}
 	$grid = '';
 	$lbl  = '';
 	$lb   = function ( $vx, $vy, $cls, $text ) use ( $w, $hgt ) {
@@ -505,6 +514,9 @@ function tourbook_profile_svg( $profile, $summits = array(), $winter = true ) {
 		$lbl  .= $lb( $pl, $y( $e ), 'tb-lb-y', tourbook_num( $e ) );
 	}
 	$kstep = $km > 40 ? 10 : ( $km > 16 ? 5 : ( $km > 6 ? 2 : 1 ) );
+	while ( $km / $kstep > 15 ) {
+		$kstep *= 2;
+	}
 	for ( $d = 0; $d <= $km + 0.001; $d += $kstep ) {
 		$lbl .= $lb( $x( $d ), $hgt - 4, 0 === $d ? 'tb-lb-x tb-lb-x0' : 'tb-lb-x', $d . ( 0 === $d ? ' km' : '' ) );
 	}
@@ -545,7 +557,8 @@ function tourbook_profile_svg( $profile, $summits = array(), $winter = true ) {
 
 /** One tour card: featured image, badges, title, meta line. */
 function tourbook_card( $t, $label = '' ) {
-	$img = get_the_post_thumbnail( $t['id'], 'large', array( 'loading' => 'lazy', 'sizes' => '(max-width: 700px) 100vw, 50vw' ) );
+	$thumb = (int) get_post_thumbnail_id( $t['id'] );
+	$img   = $thumb && tourbook_image_safe( $thumb ) ? get_the_post_thumbnail( $t['id'], 'large', array( 'loading' => 'lazy', 'sizes' => '(max-width: 700px) 100vw, 50vw' ) ) : '';
 	if ( ! $img ) {
 		$img = '<span class="tb-noimg" aria-hidden="true"></span>';
 	}

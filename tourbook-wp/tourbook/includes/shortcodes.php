@@ -32,6 +32,9 @@ function tourbook_sc_map( $atts ) {
 	foreach ( tourbook_tours( array( 'activity' => sanitize_text_field( $a['activity'] ), 'year' => tourbook_year_arg( $a['year'] ) ) ) as $t ) {
 		$pos   = null;
 		$track = tourbook_track( $t['id'] );
+		if ( $track && ! empty( $track['private'] ) ) {
+			continue; // Route too short to show without giving away the start.
+		}
 		if ( $track && ! empty( $track['top'] ) ) {
 			$pos = $track['top'];
 		} else {
@@ -47,12 +50,13 @@ function tourbook_sc_map( $atts ) {
 		if ( ! $pos ) {
 			continue;
 		}
-		$img    = get_the_post_thumbnail_url( $t['id'], 'medium_large' );
+		$thumb  = (int) get_post_thumbnail_id( $t['id'] );
+		$img    = $thumb && tourbook_image_safe( $thumb ) ? esc_url_raw( (string) get_the_post_thumbnail_url( $t['id'], 'medium_large' ) ) : '';
 		$pins[] = array(
 			'p' => $pos,
 			'w' => tourbook_is_winter( $t['activity'] ) ? 1 : 0,
 			't' => $t['title'],
-			'u' => $t['url'],
+			'u' => esc_url_raw( $t['url'] ),
 			'd' => gmdate( 'd.m.y', strtotime( $t['date'] ) ),
 			'k' => tourbook_label( $t ),
 			'i' => $img ? $img : '',

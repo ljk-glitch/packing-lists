@@ -94,20 +94,23 @@ function tourbook_details_box( $post ) {
 
 	$gpx   = (int) $v( 'gpx' );
 	$name  = $gpx ? basename( (string) get_attached_file( $gpx ) ) : '';
+	if ( ! $name && get_post_meta( $post->ID, '_tb_raw', true ) ) {
+		$name = __( 'Track saved (private until the tour is published)', 'tourbook' );
+	}
 	$track = tourbook_track( $post->ID );
 	$err   = get_post_meta( $post->ID, '_tb_track_error', true );
 	echo '<div class="tb-gpx"><strong>' . esc_html__( 'GPX track', 'tourbook' ) . '</strong><br>';
-	echo '<input type="hidden" name="tb[gpx]" id="tb_gpx" value="' . esc_attr( $gpx ? $gpx : '' ) . '">';
+	echo '<input type="hidden" name="tb[gpx]" id="tb_gpx" value="' . esc_attr( $gpx ? $gpx : '' ) . '"><input type="hidden" name="tb[gpx_remove]" id="tb_gpx_remove" value="">';
 	echo '<span id="tb_gpx_name">' . esc_html( $name ? $name : __( 'No track yet', 'tourbook' ) ) . '</span> ';
 	echo '<button type="button" class="button" id="tb_gpx_pick">' . esc_html__( 'Choose or upload GPX', 'tourbook' ) . '</button> ';
-	echo '<button type="button" class="button-link" id="tb_gpx_clear"' . ( $gpx ? '' : ' hidden' ) . '>' . esc_html__( 'Remove', 'tourbook' ) . '</button>';
+	echo '<button type="button" class="button-link" id="tb_gpx_clear"' . ( $name ? '' : ' hidden' ) . '>' . esc_html__( 'Remove', 'tourbook' ) . '</button>';
 	if ( $track ) {
 		/* translators: 1: km, 2: metres up, 3: highest point */
 		echo '<br><span class="description">' . esc_html( sprintf( __( 'Track: %1$s km, %2$s m up, high point %3$s m. Empty fields above are filled from it when you save.', 'tourbook' ), tourbook_km( $track['dist'] ), tourbook_num( $track['gain'] ), tourbook_num( $track['max'] ) ) ) . '</span>';
 	} elseif ( $err ) {
 		echo '<br><span class="description" style="color:#b32d2e">' . esc_html( $err ) . '</span>';
 	} else {
-		echo '<br><span class="description">' . esc_html__( 'Adds a map and an elevation profile. Distance, vertical, high point and time are filled from it if empty. Tip: trim the start and end of the track at home before uploading.', 'tourbook' ) . '</span>';
+		echo '<br><span class="description">' . esc_html__( 'Adds a map and an elevation profile. Distance, vertical, high point and time are filled from it if empty. Times and device data are removed on upload; for runs and hikes the start and end are cut from everything public (Tour book → Settings).', 'tourbook' ) . '</span>';
 	}
 	echo '</div>';
 }
@@ -131,6 +134,76 @@ add_action(
 );
 
 /** Sanitize and store tour fields from an array (also used by the importer). */
+/**
+ * Clean one tour field (meta box, REST, Elementor and import all use this). Returns '' for "no value".
+ * Numbers are kept within sensible ranges, dates must exist.
+ */
+function tourbook_sanitize_field( $k, $raw ) {
+	$fields = tourbook_fields();
+	if ( ! isset( $fields[ $k ] ) || is_array( $raw ) || is_object( $raw ) ) {
+		if ( 'photos' !== $k || ! is_array( $raw ) ) {
+			return '';
+		}
+		$raw = implode( ',', tourbook_photo_ids( $raw ) );
+	}
+	$ranges = array(
+		'distance' => array( 0, 1000 ),
+		'vert'     => array( 0, 20000 ),
+		'high'     => array( -500, 9000 ),
+		'danger'   => array( 1, 5 ),
+		'gpx'      => array( 1, PHP_INT_MAX ),
+	);
+	switch ( $fields[ $k ]['type'] ) {
+		case 'bool':
+			$val = empty( $raw ) || 'false' === $raw ? '' : 1;
+			break;
+		case 'int':
+		case 'number':
+			$s = trim( str_replace( array( "'", '’', ' ' ), '', (string) $raw ) );
+			$s = 'number' === $fields[ $k ]['type'] ? str_replace( ',', '.', $s ) : $s;
+			if ( '' === $s || ! is_numeric( $s ) || ! is_finite( (float) $s ) ) {
+				$val = '';
+				break;
+			}
+			$val = 'int' === $fields[ $k ]['type'] ? (int) round( (float) $s ) : round( (float) $s, 2 );
+			if ( isset( $ranges[ $k ] ) && ( $val < $ranges[ $k ][0] || $val > $ranges[ $k ][1] ) ) {
+				$val = '';
+			}
+			break;
+		case 'date':
+			$val = preg_match( '/^(\d{4})-(\d{2})-(\d{2})$/', (string) $raw, $m ) && checkdate( (int) $m[2], (int) $m[3], (int) $m[1] ) ? (string) $raw : '';
+			break;
+		case 'textarea':
+			$val = sanitize_textarea_field( (string) $raw );
+			break;
+		case 'select':
+			$val = array_key_exists( (string) $raw, tourbook_activities() ) ? (string) $raw : 'ski';
+			break;
+		case 'ids':
+			// Only images the person saving may edit (on a one-person site: all of them).
+			$ids = array_filter(
+				tourbook_photo_ids( $raw ),
+				function ( $id ) {
+					return ! is_user_logged_in() || current_user_can( 'edit_post', $id );
+				}
+			);
+			$val = implode( ',', $ids );
+			break;
+		default:
+			$val = sanitize_text_field( (string) $raw );
+	}
+	if ( 'badge' === $k && ! array_key_exists( $val, tourbook_badge_choices() ) ) {
+		$val = '';
+	}
+	if ( 'danger_sub' === $k && ! in_array( $val, array( '', '-', '=', '+' ), true ) ) {
+		$val = '';
+	}
+	if ( 'time' === $k ) {
+		$val = substr( $val, 0, 40 );
+	}
+	return $val;
+}
+
 function tourbook_save_fields( $post_id, $in, $only_given = false ) {
 	if ( isset( $in['danger'] ) && preg_match( '/^([1-5])\s*([+=−-]?)$/u', trim( (string) $in['danger'] ), $m ) ) {
 		$in['danger'] = (int) $m[1];
@@ -146,37 +219,17 @@ function tourbook_save_fields( $post_id, $in, $only_given = false ) {
 			continue;
 		}
 		$raw = isset( $in[ $k ] ) ? $in[ $k ] : '';
-		switch ( $f['type'] ) {
-			case 'bool':
-				$val = empty( $raw ) ? '' : 1;
-				break;
-			case 'int':
-				$val = '' === trim( (string) $raw ) ? '' : (int) round( (float) str_replace( array( "'", '’', ' ' ), '', $raw ) );
-				break;
-			case 'number':
-				$val = '' === trim( (string) $raw ) ? '' : round( (float) str_replace( ',', '.', $raw ), 2 );
-				break;
-			case 'date':
-				$val = preg_match( '/^\d{4}-\d{2}-\d{2}$/', (string) $raw ) ? $raw : '';
-				break;
-			case 'textarea':
-				$val = sanitize_textarea_field( $raw );
-				break;
-			case 'select':
-				$val = array_key_exists( $raw, tourbook_activities() ) ? $raw : 'ski';
-				break;
-			case 'ids':
-				$val = implode( ',', tourbook_photo_ids( $raw ) );
-				break;
-			default:
-				$val = sanitize_text_field( $raw );
+		if ( 'gpx' === $k ) {
+			// The track: a newly picked GPX file is taken over; "Remove" deletes the whole track.
+			if ( ! empty( $in['gpx_remove'] ) ) {
+				tourbook_remove_track( $post_id );
+			} elseif ( (int) $raw && (int) $raw !== (int) get_post_meta( $post_id, '_tb_gpx', true ) && tourbook_valid_gpx_attachment( (int) $raw ) ) {
+				tourbook_drop_public_gpx( $post_id );
+				update_post_meta( $post_id, '_tb_gpx', (int) $raw );
+			}
+			continue;
 		}
-		if ( 'badge' === $k && ! array_key_exists( $val, tourbook_badge_choices() ) ) {
-			$val = '';
-		}
-		if ( 'danger' === $k && ( $val < 1 || $val > 5 ) ) {
-			$val = '';
-		}
+		$val = tourbook_sanitize_field( $k, $raw );
 		if ( '' === $val ) {
 			delete_post_meta( $post_id, '_tb_' . $k );
 		} else {
