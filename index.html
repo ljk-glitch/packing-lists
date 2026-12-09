@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob: data:; connect-src 'self' https://api.github.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b4f8a">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -436,16 +437,16 @@ function vHome(){
   const now=new Date(); const today=ymd(now), tom=ymd(new Date(now.getFullYear(),now.getMonth(),now.getDate()+1));
   const soon=DATA.activities.filter(a=>[today,tom].includes(tripDate(a)));
   let topH=soon.map(a=>{ const p=prog(a); const when=tripDate(a)===today?"today":"tomorrow";
-    return `<button class="cont" data-a="list" data-id="${a.id}"><div style="flex:1"><div class="small muted">${esc(a.name)} is ${when}</div><b>${p.mine.length&&p.done===p.mine.length?"All packed":"Pack now"}</b></div><b style="color:var(--orgInk)">${p.done}/${p.mine.length}</b></button>`; }).join("");
+    return `<button class="cont" data-a="list" data-id="${esc(a.id)}"><div style="flex:1"><div class="small muted">${esc(a.name)} is ${when}</div><b>${p.mine.length&&p.done===p.mine.length?"All packed":"Pack now"}</b></div><b style="color:var(--orgInk)">${p.done}/${p.mine.length}</b></button>`; }).join("");
   const cur = TRIP.cur && actById(TRIP.cur);
   if(cur && !soon.includes(cur)){ const p=prog(cur);
-    if(p.done>0) topH+=`<button class="cont" data-a="list" data-id="${cur.id}"><div style="flex:1"><div class="small muted">Continue packing</div><b>${esc(cur.name)}</b></div><b style="color:var(--orgInk)">${p.done}/${p.mine.length}</b></button>`; }
+    if(p.done>0) topH+=`<button class="cont" data-a="list" data-id="${esc(cur.id)}"><div style="flex:1"><div class="small muted">Continue packing</div><b>${esc(cur.name)}</b></div><b style="color:var(--orgInk)">${p.done}/${p.mine.length}</b></button>`; }
   return `<div class="wrap">
   <div class="hero"><a class="hub-link" href="apps/" style="display:inline-block;padding:0 0 10px;font-size:14px;font-weight:600;color:inherit;opacity:.6;text-decoration:none">‹ All apps</a><h1>Packing lists</h1><p>Pick an activity, choose add-ons, tick it off.</p></div>
   ${topH}
   <div class="acts">${DATA.activities.map((a,i)=>{
     const adds=a.modules.filter(m=>!m.base).length; const n=a.modules.reduce((s,m)=>s+m.items.length,0); const dt=tripDate(a);
-    return `<button class="act" style="background:${COLORS[i%COLORS.length]}" data-a="setup" data-id="${a.id}">${mountain}<div><div class="n">${esc(a.name)}</div><div class="m">${dt&&dt>=today?esc(fmtDate(dt))+" · ":""}${adds} add-on${adds===1?"":"s"} · ${n} items</div></div><span class="go">Set up ›</span></button>`;
+    return `<button class="act" style="background:${COLORS[i%COLORS.length]}" data-a="setup" data-id="${esc(a.id)}">${mountain}<div><div class="n">${esc(a.name)}</div><div class="m">${dt&&dt>=today?esc(fmtDate(dt))+" · ":""}${adds} add-on${adds===1?"":"s"} · ${n} items</div></div><span class="go">Set up ›</span></button>`;
   }).join("") || `<div class="empty">No activities yet. Add one in Edit lists.</div>`}</div>
   <div class="links"><button class="lk" data-a="edit">Edit lists</button><button class="lk" data-a="io">Import / export</button></div>
   ${canSave?"":`<div class="warnb">This browser isn't keeping data on the device. Export a backup to keep your changes.</div>`}
@@ -465,14 +466,14 @@ function vSetup(){
   ${adds.map(m=>{
     const inc=!on.has(m.id)&&c.has(m.id); const isOn=on.has(m.id)||inc; const b=by(m.id);
     const sub = inc ? `Included with ${esc(b.join(", "))}` : `${m.items.length} items${m.includes?.length?` · includes ${esc(m.includes.map(i=>a.modules.find(x=>x.id===i)?.name).filter(Boolean).join(", "))}`:""}`;
-    return `<button class="tog ${isOn?"on":""} ${inc?"lock":""}" data-a="tog" data-id="${m.id}" aria-pressed="${isOn}"><div class="x"><b>+ ${esc(m.name)}</b><span>${sub}</span></div><div class="sw"></div></button>`;
+    return `<button class="tog ${isOn?"on":""} ${inc?"lock":""}" data-a="tog" data-id="${esc(m.id)}" aria-pressed="${isOn}"><div class="x"><b>+ ${esc(m.name)}</b><span>${sub}</span></div><div class="sw"></div></button>`;
   }).join("") || `<div class="muted small">No add-ons for this activity.</div>`}
   <div class="sec">Trip date <span>${dt?esc(fmtDate(dt)):"Optional"}</span></div>
   <div class="row"><input type="date" id="tDate" class="inp" style="flex:1 1 170px;width:auto" value="${esc(dt)}" aria-label="Trip date"><input type="time" id="tTime" class="inp" style="flex:0 1 130px;width:auto" value="${esc(TRIP.rtime||"19:00")}" aria-label="Reminder time"></div>
   <p class="small muted" style="margin:6px 0 10px">The reminder goes off the evening before at this time.</p>
   <button class="btn" style="width:100%" data-a="ics" ${dt?"":"disabled"}>Add night-before reminder to calendar</button>
   </div>
-  <div class="dock"><div class="in"><button class="big" data-a="start" data-id="${a.id}">Start · ${p.mine.length} items</button></div></div>`;
+  <div class="dock"><div class="in"><button class="big" data-a="start" data-id="${esc(a.id)}">Start · ${p.mine.length} items</button></div></div>`;
 }
 
 function vList(){
@@ -494,7 +495,7 @@ function vList(){
   if(pIt.length) body+=`<div class="cat" style="color:var(--orgInk)">${esc(pName())} brings<span>${pIt.length}</span></div>`+pIt.map(i=>`<div class="it pb"><span class="x"><span class="nm">${esc(i.name)}</span>${i.notes.length?`<div class="note">${esc(i.notes.join(" · "))}</div>`:""}</span></div>`).join("");
   const dt=tripDate(a);
   return `<div class="wrap">
-  <div class="top"><div class="bar"><button class="ib" data-a="setup" data-id="${a.id}" aria-label="Back to setup">‹</button><div class="t">${esc(a.name)}</div><button class="ib" data-a="share">Share</button><button class="ib ${TRIP.hide?"on":""}" data-a="hide">${TRIP.hide?"Show all":"Hide ticked"}</button></div>
+  <div class="top"><div class="bar"><button class="ib" data-a="setup" data-id="${esc(a.id)}" aria-label="Back to setup">‹</button><div class="t">${esc(a.name)}</div><button class="ib" data-a="share">Share</button><button class="ib ${TRIP.hide?"on":""}" data-a="hide">${TRIP.hide?"Show all":"Hide ticked"}</button></div>
   <div class="prog"><span class="c">${d}/${mine.length}</span><span class="small muted">${dt?esc(fmtDate(dt))+" · ":""}${mods.length?"+ "+esc(mods.join(", + ")):"Base only"}${nOpt?` · ${nOpt} optional`:""}</span></div>
   <div class="track ${d===mine.length&&mine.length?"done":""}"><i style="width:${pct}%"></i></div></div>
   ${body}
@@ -550,8 +551,8 @@ function vEdit(){
   return `<div class="wrap">
   <div class="top"><div class="bar"><button class="ib" data-a="home" aria-label="Back">‹</button><div class="t">Edit lists</div></div></div>
   <p class="muted small" style="margin-top:0">Tap an activity to edit its modules and items.</p>
-  ${DATA.activities.map((a,i)=>`<div class="mod"><div class="mh"><button class="x" style="background:none;border:0;text-align:left;padding:6px 0" data-a="eact" data-id="${a.id}"><b>${esc(a.name)}</b><div class="s">${a.modules.length} modules · ${a.modules.reduce((s,m)=>s+m.items.length,0)} items</div></button>
-  <button class="ar" data-a="mvact" data-id="${a.id}" data-d="-1" ${i===0?"disabled":""} aria-label="Move up">↑</button><button class="ar" data-a="mvact" data-id="${a.id}" data-d="1" ${i===DATA.activities.length-1?"disabled":""} aria-label="Move down">↓</button><button class="ar" data-a="actsheet" data-id="${a.id}" aria-label="Rename or delete">⋯</button></div></div>`).join("")}
+  ${DATA.activities.map((a,i)=>`<div class="mod"><div class="mh"><button class="x" style="background:none;border:0;text-align:left;padding:6px 0" data-a="eact" data-id="${esc(a.id)}"><b>${esc(a.name)}</b><div class="s">${a.modules.length} modules · ${a.modules.reduce((s,m)=>s+m.items.length,0)} items</div></button>
+  <button class="ar" data-a="mvact" data-id="${esc(a.id)}" data-d="-1" ${i===0?"disabled":""} aria-label="Move up">↑</button><button class="ar" data-a="mvact" data-id="${esc(a.id)}" data-d="1" ${i===DATA.activities.length-1?"disabled":""} aria-label="Move down">↓</button><button class="ar" data-a="actsheet" data-id="${esc(a.id)}" aria-label="Rename or delete">⋯</button></div></div>`).join("")}
   <button class="btn" style="width:100%" data-a="actsheet">+ Add activity</button>
   </div>`;
 }
@@ -559,11 +560,11 @@ function vEdit(){
 function vEditAct(){
   const a=actById(V.id); if(!a) return vEdit();
   return `<div class="wrap">
-  <div class="top"><div class="bar"><button class="ib" data-a="edit" aria-label="Back">‹</button><div class="t">${esc(a.name)}</div><button class="ib" data-a="actsheet" data-id="${a.id}">Rename</button></div></div>
+  <div class="top"><div class="bar"><button class="ib" data-a="edit" aria-label="Back">‹</button><div class="t">${esc(a.name)}</div><button class="ib" data-a="actsheet" data-id="${esc(a.id)}">Rename</button></div></div>
   ${a.modules.map((m,mi)=>`<div class="mod"><div class="mh"><div class="x"><b>${m.base?"":"+ "}${esc(m.name)}</b><div class="s">${m.base?"Base, always packed":"Add-on"}${m.includes?.length?" · includes "+esc(m.includes.map(i=>a.modules.find(x=>x.id===i)?.name).filter(Boolean).join(", ")):""} · ${m.items.length} items</div></div>
-    <button class="ar" data-a="mvmod" data-id="${m.id}" data-d="-1" ${mi===0?"disabled":""} aria-label="Move module up">↑</button><button class="ar" data-a="mvmod" data-id="${m.id}" data-d="1" ${mi===a.modules.length-1?"disabled":""} aria-label="Move module down">↓</button><button class="ar" data-a="modsheet" data-id="${m.id}" aria-label="Module settings">⋯</button></div>
-    ${m.items.map((it,ii)=>`<div class="er"><button class="x" data-a="itemsheet" data-m="${m.id}" data-id="${it.id}"><span class="nm" style="font-size:16px">${esc(it.name)}</span>${it.opt?'<span class="pill">opt</span>':""}<div class="note">${esc(it.cat)}${it.note?" · "+esc(it.note):""}</div></button><button class="ar" data-a="mvit" data-m="${m.id}" data-id="${it.id}" data-d="-1" ${ii===0?"disabled":""} aria-label="Move up">↑</button><button class="ar" data-a="mvit" data-m="${m.id}" data-id="${it.id}" data-d="1" ${ii===m.items.length-1?"disabled":""} aria-label="Move down">↓</button></div>`).join("")}
-    <button class="add" data-a="itemsheet" data-m="${m.id}">+ Add item</button></div>`).join("")}
+    <button class="ar" data-a="mvmod" data-id="${esc(m.id)}" data-d="-1" ${mi===0?"disabled":""} aria-label="Move module up">↑</button><button class="ar" data-a="mvmod" data-id="${esc(m.id)}" data-d="1" ${mi===a.modules.length-1?"disabled":""} aria-label="Move module down">↓</button><button class="ar" data-a="modsheet" data-id="${esc(m.id)}" aria-label="Module settings">⋯</button></div>
+    ${m.items.map((it,ii)=>`<div class="er"><button class="x" data-a="itemsheet" data-m="${esc(m.id)}" data-id="${esc(it.id)}"><span class="nm" style="font-size:16px">${esc(it.name)}</span>${it.opt?'<span class="pill">opt</span>':""}<div class="note">${esc(it.cat)}${it.note?" · "+esc(it.note):""}</div></button><button class="ar" data-a="mvit" data-m="${esc(m.id)}" data-id="${esc(it.id)}" data-d="-1" ${ii===0?"disabled":""} aria-label="Move up">↑</button><button class="ar" data-a="mvit" data-m="${esc(m.id)}" data-id="${esc(it.id)}" data-d="1" ${ii===m.items.length-1?"disabled":""} aria-label="Move down">↓</button></div>`).join("")}
+    <button class="add" data-a="itemsheet" data-m="${esc(m.id)}">+ Add item</button></div>`).join("")}
   <button class="btn" style="width:100%" data-a="modsheet">+ Add module</button>
   </div>`;
 }
@@ -611,7 +612,7 @@ function renderSheet(){
     <label class="f">Pack</label><div class="seg"><button data-a="setopt" data-v="0" class="${it.opt?"":"on"}">✓ Always</button><button data-a="setopt" data-v="1" class="${it.opt?"on":""}">Optional</button></div>
     <label class="f" for="fNote">Note</label><input id="fNote" class="inp" value="${esc(it.note)}" autocomplete="off">
     <label class="f" for="fCat">Category</label><input id="fCat" class="inp" list="catList" value="${esc(it.cat)}" autocomplete="off"><datalist id="catList">${cats().map(c=>`<option value="${esc(c)}">`).join("")}</datalist>
-    <label class="f" for="fMod">Module</label><select id="fMod" class="inp">${a.modules.map(m=>`<option value="${m.id}" ${m.id===S.m?"selected":""}>${esc(m.name)}</option>`).join("")}</select>
+    <label class="f" for="fMod">Module</label><select id="fMod" class="inp">${a.modules.map(m=>`<option value="${esc(m.id)}" ${m.id===S.m?"selected":""}>${esc(m.name)}</option>`).join("")}</select>
     <div class="btns"><button class="btn" data-a="close">Cancel</button><button class="btn p" data-a="saveitem">Save</button></div>
     ${S.isNew?"":`<div class="btns"><button class="btn d ${S.arm?"arm":""}" data-a="delitem">${S.arm?"Tap again to delete":"Delete item"}</button></div>`}`;
   } else if(S.k==="mod"){
@@ -620,7 +621,7 @@ function renderSheet(){
     h=`<h2>${S.isNew?"New module":"Module"}</h2>
     <label class="f" for="fName">Name</label><input id="fName" class="inp" value="${esc(m.name)}" autocomplete="off">
     <label class="chk" style="margin-top:12px"><input type="checkbox" id="fBase" ${m.base?"checked":""}> Base: always packed</label>
-    ${others.length?`<label class="f">Switching this on also adds</label>${others.map(o=>`<label class="chk"><input type="checkbox" class="fInc" value="${o.id}" ${m.includes?.includes(o.id)?"checked":""}> ${esc(o.name)}</label>`).join("")}`:""}
+    ${others.length?`<label class="f">Switching this on also adds</label>${others.map(o=>`<label class="chk"><input type="checkbox" class="fInc" value="${esc(o.id)}" ${m.includes?.includes(o.id)?"checked":""}> ${esc(o.name)}</label>`).join("")}`:""}
     <div class="btns"><button class="btn" data-a="close">Cancel</button><button class="btn p" data-a="savemod">Save</button></div>
     ${S.isNew?"":`<div class="btns"><button class="btn d ${S.arm?"arm":""}" data-a="delmod">${S.arm?`Tap again to delete ${m.items.length} items`:"Delete module"}</button></div>`}`;
   } else if(S.k==="share"){

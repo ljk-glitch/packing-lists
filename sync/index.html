@@ -6,6 +6,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f4f1ea" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#14161a" media="(prefers-color-scheme: dark)">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src https://api.github.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Cloud sync</title>
 <link rel="icon" href="../icon-192.png">
@@ -57,68 +58,18 @@ code{font-size:14px}
 
   <h2>Status</h2>
   <div class="card" id="status"></div>
-  <p class="note">Each app syncs when you open it and a few seconds after every change. Race Notes syncs races, notes, transcripts and lessons, but not the audio recordings (too big), so keep using its "Export with audio" for those. Unsaved drafts stay on the device. Every save is a commit in the repo, so on github.com you can see and restore older versions.</p>
+  <p class="note">Each app syncs when you open it and a few seconds after every change. Race Notes syncs races, notes, transcripts and lessons, but not the audio recordings (too big), so keep using its "Export with audio" for those. Unsaved drafts stay on the device. Every save is a commit in the repo, so on github.com you can see and restore older versions. That also means deleted data stays in the repo's history. Credentials (such as the Nolio key) are never synced.</p>
 
   <h2>Setup, once</h2>
   <div class="card">
     <ol>
       <li><a href="https://github.com/new?name=app-data&visibility=private&description=Data+from+my+apps" target="_blank" rel="noopener">Create the private repo</a>: check it says <b>Private</b>, then tap <b>Create repository</b>.</li>
-      <li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Make a token</a>: any name, Expiration <b>No expiration</b> (or a long one), Repository access <b>Only select repositories</b> → <code>app-data</code>, Permissions → <b>Contents: Read and write</b>. Tap <b>Generate token</b> and copy it.</li>
-      <li>Paste it above and tap <b>Save and connect</b>. Let Safari save it as a password: if Safari ever clears this site, your data comes back from GitHub, and only the token needs re-entering.</li>
+      <li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Make a fine-grained token</a>: any name, Expiration <b>90 days</b> (never "No expiration"), Repository access <b>Only select repositories</b> → <code>app-data</code>, Permissions → <b>Contents: Read and write</b> and nothing else (Metadata: Read is added automatically and is needed). Tap <b>Generate token</b> and copy it. Never use a classic token.</li>
+      <li>Paste it above and tap <b>Save and connect</b>. Let Safari save it as a password: if Safari ever clears this site, your data comes back from GitHub, and only the token needs re-entering. This page warns you before the token expires; make a new one then and delete the old one on GitHub.</li>
       <li>Open each app once with signal to upload what's on this iPhone.</li>
     </ol>
   </div>
 </main>
-<script>
-const $ = s => document.querySelector(s);
-const J = (s,d) => { try{ return s==null?d:JSON.parse(s); }catch(e){ return d; } };
-const cfg = () => J(localStorage.getItem("sync.cfg"), null);
-function ago(t){
-  if(!t) return "";
-  const m = Math.round((Date.now()-t)/60000);
-  return m<1 ? "just now" : m<60 ? m+" min ago" : m<1440 ? Math.round(m/60)+" h ago" : new Date(t).toLocaleDateString("en-GB",{day:"numeric",month:"short"});
-}
-function renderStatus(){
-  const on = !!cfg();
-  $("#off").hidden = !on;
-  $("#status").innerHTML = Object.entries(Sync.apps).map(([id,a])=>{
-    const s = J(localStorage.getItem("sync.st."+id), {}) || {};
-    let txt = !on ? "Off" : s.err && (!s.at || s.errAt > s.at) ? `<span class="bad">${s.err.replace(/</g,"&lt;")}</span>` : s.at ? "Synced "+ago(s.at) : "Open the app once";
-    return `<div class="row"><span>${a.name}</span><span>${txt}</span></div>`;
-  }).join("");
-}
-function msg(t, cls){ $("#msg").className = cls||""; $("#msg").textContent = t; }
-const c0 = cfg(); if(c0){ $("#repo").value = c0.repo; $("#tok").value = c0.token; }
-renderStatus();
-
-$("#f").onsubmit = async e => {
-  e.preventDefault();
-  const repo = $("#repo").value.trim().replace(/^https?:\/\/github\.com\//,"").replace(/\.git$|\/$/g,"");
-  const token = $("#tok").value.trim();
-  if(!/^[\w.-]+\/[\w.-]+$/.test(repo)) return msg("Repo should look like name/app-data", "bad");
-  if(!token) return msg("Paste your token first", "bad");
-  $("#go").disabled = true; msg("Checking…");
-  try{
-    const r = await fetch("https://api.github.com/repos/"+repo, {cache:"no-store", headers:{Authorization:"Bearer "+token, Accept:"application/vnd.github+json"}});
-    if(r.status===401) throw new Error("GitHub didn't accept this token. Copy it again?");
-    if(r.status===404) throw new Error("Can't see that repo. Check the name, and that the token has access to it.");
-    if(!r.ok) throw new Error("GitHub answered "+r.status+". Try again in a minute.");
-    const j = await r.json();
-    if(!j.private) throw new Error("That repo is public, so anyone could read your data. Make it private on GitHub first.");
-    const prev = cfg();
-    if(prev && prev.repo!==repo) Object.keys(Sync.apps).forEach(id=>localStorage.removeItem("sync.st."+id)); // new repo: start fresh
-    localStorage.setItem("sync.cfg", JSON.stringify({repo, token}));
-    msg("✓ Connected to "+repo+". Now open each app once to sync it.", "ok");
-    renderStatus();
-  }catch(err){ msg(navigator.onLine ? err.message : "You're offline. Connect and try again.", "bad"); }
-  $("#go").disabled = false;
-};
-let arm = false;
-$("#off").onclick = () => {
-  if(!arm){ arm = true; $("#off").textContent = "Tap again to turn off"; setTimeout(()=>{ arm=false; $("#off").textContent="Turn off sync on this device"; }, 3000); return; }
-  localStorage.removeItem("sync.cfg"); $("#tok").value = ""; msg("Sync is off on this device. Your data stays here and in the repo.");
-  renderStatus();
-};
-</script>
+<script src="sync-page.js"></script>
 </body>
 </html>
