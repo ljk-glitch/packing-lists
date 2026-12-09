@@ -113,7 +113,7 @@ Capabilities: `manage_options` for settings/import pages; `edit_post` per tour f
 
 ## 10. WordPress hardening checklist (Unverified)
 
-2FA for all admins, unique admin names, limit login attempts (Wordfence), automatic minor updates, remove unused plugins/themes, `DISALLOW_FILE_EDIT`, no PHP execution in `uploads`, XML-RPC off if unused, REST user enumeration limited, file permissions 755/644, backups offsite, update Elementor/Elementor Pro and the Tour Book plugin only after a backup.
+2FA for all admins, unique admin names, limit login attempts, automatic minor updates, remove unused plugins/themes, `DISALLOW_FILE_EDIT`, no PHP execution in `uploads`, XML-RPC off if unused, REST user enumeration limited, file permissions 755/644, backups offsite, update Elementor/Elementor Pro and the Tour Book plugin only after a backup.
 
 ## 11. Dependencies and supply chain
 
