@@ -37,7 +37,7 @@ ok('password report: noindex, no metadata, no JSON-LD', 'noindex' in sec and 'ld
 ok('draft is not public', ' 404 ' in get('/tours/draft-tour/', False).split('\n')[0] + ' ' or '404' in get('/tours/draft-tour/', False).split('\n')[0])
 home = ld(get('/'))
 ok('home: Person + WebSite, sameAs https only', len(home) == 1 and {'Person', 'WebSite'} <= {x['@type'] for x in home[0]['@graph']} and all(u.startswith('https://') for u in home[0]['@graph'][0].get('sameAs', [])))
-ok('/tours/ archive is noindex', 'noindex' in get('/tours/'))
+ok('/tours/ archive is private (302 to the overview)', get('/tours/', False).startswith('HTTP/1.1 302'))
 r = get('/tourbook', False)
 ok('301 /tourbook -> /tour-book/', r.startswith('HTTP/1.1 301') and 'tour-book/' in r)
 sm = get('/wp-sitemap-posts-tour-1.xml')
