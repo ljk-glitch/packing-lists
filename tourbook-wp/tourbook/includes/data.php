@@ -146,6 +146,8 @@ function tourbook_tours( $args = array() ) {
 			'activity' => '',
 			'year'     => '',
 			'limit'    => -1,
+			'from'     => '',
+			'to'       => '',
 		)
 	);
 	// The same list is asked for several times per page (map, cards, totals, older/newer): read it once.
@@ -170,12 +172,22 @@ function tourbook_tours( $args = array() ) {
 			'type'    => 'DATE',
 		);
 	}
+	$from = tourbook_ymd( $args['from'] );
+	$to   = tourbook_ymd( $args['to'] );
+	if ( $from || $to ) {
+		$meta[] = array(
+			'key'     => '_tb_date',
+			'value'   => array( $from ? $from : '1900-01-01', $to ? $to : '2999-12-31' ),
+			'compare' => 'BETWEEN',
+			'type'    => 'DATE',
+		);
+	}
 	$q    = new WP_Query(
 		array(
 			'post_type'              => 'tour',
 			'post_status'            => 'publish',
 			'has_password'           => false, // Password-protected tours never appear in lists, maps or totals.
-			'posts_per_page'         => (int) $args['limit'],
+			'posts_per_page'         => -1, // Sorted by tour date below, then cut to the limit.
 			'meta_query'             => $meta, // phpcs:ignore WordPress.DB.SlowDBQuery
 			'no_found_rows'          => true,
 			'update_post_term_cache' => true,
@@ -188,8 +200,47 @@ function tourbook_tours( $args = array() ) {
 			return strcmp( $b['date'], $a['date'] );
 		}
 	);
+	if ( (int) $args['limit'] > 0 ) {
+		$out = array_slice( $out, 0, (int) $args['limit'] );
+	}
 	$memo[ $mk ] = $out;
 	return $out;
+}
+
+/** A valid Y-m-d date (also from "2026-11-01 00:00" of a date picker), else ''. */
+function tourbook_ymd( $s ) {
+	if ( ! preg_match( '/^(\d{4})-(\d{2})-(\d{2})/', trim( (string) $s ), $m ) ) {
+		return '';
+	}
+	return checkdate( (int) $m[2], (int) $m[3], (int) $m[1] ) ? $m[1] . '-' . $m[2] . '-' . $m[3] : '';
+}
+
+/**
+ * Timeframe of a season block: winter (1 Nov – 31 May, the current or last one), summer (1 Jun – 31 Oct),
+ * a calendar year, an own date range, or all. Returns array( from, to, label, winter ).
+ */
+function tourbook_timeframe( $mode, $year = '', $from = '', $to = '' ) {
+	$now = (int) wp_date( 'Y' );
+	$mon = (int) wp_date( 'n' );
+	switch ( $mode ) {
+		case 'winter':
+			$y = $mon >= 11 ? $now : $now - 1; // Jun–Oct: the last winter.
+			return array( $y . '-11-01', ( $y + 1 ) . '-05-31', sprintf( 'winter %02d/%02d', $y % 100, ( $y + 1 ) % 100 ), true );
+		case 'summer':
+			$y = $mon >= 6 ? $now : $now - 1;
+			return array( $y . '-06-01', $y . '-10-31', 'summer ' . $y, false );
+		case 'year':
+			$y = preg_match( '/^\d{4}$/', (string) $year ) ? (int) $year : $now;
+			return array( $y . '-01-01', $y . '-12-31', (string) $y, true );
+		case 'range':
+			$f = tourbook_ymd( $from );
+			$t = tourbook_ymd( $to );
+			if ( $f && $t && $f > $t ) {
+				list( $f, $t ) = array( $t, $f );
+			}
+			return array( $f, $t, '', true );
+	}
+	return array( '', '', 'all tours', true );
 }
 
 /** Resolve year="current" / "all" / 2026. */

@@ -556,7 +556,7 @@ function tourbook_profile_svg( $profile, $summits = array(), $winter = true ) {
 }
 
 /** One tour card: featured image, badges, title, meta line. */
-function tourbook_card( $t, $label = '' ) {
+function tourbook_card( $t, $label = '', $intro = '' ) {
 	$thumb = (int) get_post_thumbnail_id( $t['id'] );
 	$img   = $thumb && tourbook_image_safe( $thumb ) ? get_the_post_thumbnail( $t['id'], 'large', array( 'loading' => 'lazy', 'sizes' => '(max-width: 700px) 100vw, 50vw' ) ) : '';
 	if ( ! $img ) {
@@ -593,10 +593,227 @@ function tourbook_card( $t, $label = '' ) {
 		$h .= '<span class="tb-ckick">' . esc_html( $label ) . '</span>';
 	}
 	$h .= '<span class="tb-ctitle"><b>' . esc_html( $main ) . '</b>' . ( $rest ? '<span>' . esc_html( $rest ) . '</span>' : '' ) . '</span>';
+	if ( '' !== $intro ) {
+		$h .= '<span class="tb-cintro">' . esc_html( $intro ) . '</span>';
+	}
 	$h .= '<span class="tb-cstrip">';
 	foreach ( $cells as $c ) {
 		$h .= '<span>' . esc_html( $c ) . '</span>';
 	}
 	$h .= '</span></span></a>';
 	return $h;
+}
+
+/**
+ * Season in numbers: tours, vertical, summits and highest point of the published tours in a timeframe.
+ * Optional "whole season" line with numbers typed in by hand (training laps are not in the tour book).
+ */
+function tourbook_season_html( $a ) {
+	$a = wp_parse_args(
+		$a,
+		array(
+			'mode'        => 'winter',
+			'year'        => '',
+			'from'        => '',
+			'to'          => '',
+			'label'       => '',
+			'activity'    => '',
+			'season'      => '',
+			'whole'       => '',
+			'nolio_ski'   => true,
+			'nolio_run'   => true,
+			'ski_label'   => 'ski mountaineering',
+			'run_label'   => 'trail running',
+			'whole_label' => 'whole season',
+			'whole_days'  => '',
+			'whole_vert'  => '',
+			'whole_text'  => '',
+			'note'        => true,
+		)
+	);
+	list( $from, $to, $auto, $winter ) = tourbook_timeframe( $a['mode'], $a['year'], $a['from'], $a['to'] );
+	if ( 'winter' === $a['season'] || 'summer' === $a['season'] ) {
+		$winter = 'winter' === $a['season'];
+	}
+	$tours = tourbook_tours( array( 'activity' => $a['activity'], 'from' => $from, 'to' => $to ) );
+	$s     = tourbook_totals( $tours );
+	$top   = null;
+	foreach ( $tours as $t ) {
+		if ( ! $t['turned'] && $t['high'] && ( ! $top || $t['high'] > $top['high'] ) ) {
+			$top = $t;
+		}
+	}
+	$label = trim( (string) $a['label'] );
+	if ( '' === $label ) {
+		$label = $auto;
+	}
+	$span = '';
+	if ( $from && $to ) {
+		$span = gmdate( 'j M', strtotime( $from . ' 12:00' ) ) . ' – ' . gmdate( 'j M', strtotime( $to . ' 12:00' ) );
+		if ( substr( $from, 0, 4 ) !== substr( $to, 0, 4 ) && 'winter' !== $a['mode'] ) {
+			$span = gmdate( 'j M y', strtotime( $from . ' 12:00' ) ) . ' – ' . gmdate( 'j M y', strtotime( $to . ' 12:00' ) );
+		}
+	} elseif ( $from ) {
+		$span = __( 'since', 'tourbook' ) . ' ' . gmdate( 'j M Y', strtotime( $from . ' 12:00' ) );
+	} elseif ( $to ) {
+		$span = __( 'until', 'tourbook' ) . ' ' . gmdate( 'j M Y', strtotime( $to . ' 12:00' ) );
+	}
+	$h = '<div class="tb-season tb-' . ( $winter ? 'winter' : 'summer' ) . '">';
+	if ( '' !== $label || '' !== $span ) {
+		$h .= '<div class="tb-sk"><b>' . esc_html( $label ) . '</b><span>' . esc_html( $span ) . '</span></div>';
+	}
+	$cell = function ( $num, $unit, $what, $sub = '' ) {
+		return '<div><b>' . esc_html( $num ) . ( $unit ? '<small>' . esc_html( $unit ) . '</small>' : '' ) . '</b><i>' . esc_html( $what ) . '</i>' . ( '' !== $sub ? '<em>' . esc_html( $sub ) . '</em>' : '' ) . '</div>';
+	};
+	$h .= '<div class="tb-sn">';
+	$h .= $cell( tourbook_num( $s['tours'] ), '', _n( 'tour', 'tours', $s['tours'], 'tourbook' ) );
+	$h .= $cell( tourbook_num( $s['vert'] ), 'm', __( 'vertical', 'tourbook' ) );
+	$h .= $cell( tourbook_num( $s['summits'] ), '', _n( 'summit', 'summits', $s['summits'], 'tourbook' ) );
+	if ( $top ) {
+		$h .= $cell( tourbook_num( $top['high'] ), 'm', __( 'highest', 'tourbook' ), 1 === count( $top['peaks'] ) ? $top['peaks'][0]->name : '' );
+	} else {
+		$h .= $cell( '–', '', __( 'highest', 'tourbook' ) );
+	}
+	$h .= '</div>';
+	$lines = array();
+	if ( 'nolio' === $a['whole'] ) {
+		$groups = array();
+		if ( $a['nolio_ski'] ) {
+			$groups['ski'] = $a['ski_label'];
+		}
+		if ( $a['nolio_run'] ) {
+			$groups['run'] = $a['run_label'];
+		}
+		foreach ( $groups as $g => $lab ) {
+			$t = tourbook_nolio_totals( $from, $to, $g );
+			if ( ! $t || empty( $t['n'] ) ) {
+				continue;
+			}
+			$bits = array();
+			if ( 'ski' === $g ) {
+				/* translators: %s: number of days */
+				$bits[] = sprintf( _n( '%s day', '%s days', $t['days'], 'tourbook' ), tourbook_num( $t['days'] ) );
+			} else {
+				/* translators: %s: number of runs */
+				$bits[] = sprintf( _n( '%s run', '%s runs', $t['n'], 'tourbook' ), tourbook_num( $t['n'] ) );
+				if ( $t['km'] ) {
+					$bits[] = tourbook_num( $t['km'] ) . ' km';
+				}
+			}
+			if ( $t['vert'] ) {
+				$bits[] = tourbook_num( $t['vert'] ) . ' m';
+			}
+			$lines[] = array( $lab, $bits, 'ski' === $g ? 'tb-winter' : 'tb-summer' );
+		}
+		if ( ! $lines && class_exists( '\Elementor\Plugin' ) && isset( \Elementor\Plugin::$instance->editor ) && \Elementor\Plugin::$instance->editor->is_edit_mode() ) {
+			$h .= '<p class="tb-snote">' . esc_html( tourbook_nolio_settings()['token'] ? __( 'Nolio numbers are being read. They show up within a few minutes.', 'tourbook' ) : __( 'Add a Nolio key under Tour book → Settings for these lines.', 'tourbook' ) ) . '</p>';
+		}
+	} elseif ( 'manual' === $a['whole'] ) {
+		$bits = array();
+		$days = (int) preg_replace( '/\D/', '', (string) $a['whole_days'] );
+		$vert = (int) preg_replace( '/\D/', '', (string) $a['whole_vert'] );
+		if ( $days ) {
+			/* translators: %s: number of days */
+			$bits[] = sprintf( _n( '%s day', '%s days', $days, 'tourbook' ), tourbook_num( $days ) );
+		}
+		if ( $vert ) {
+			$bits[] = tourbook_num( $vert ) . ' m';
+		}
+		if ( '' !== trim( (string) $a['whole_text'] ) ) {
+			$bits[] = trim( (string) $a['whole_text'] );
+		}
+		if ( $bits ) {
+			$lines[] = array( $a['whole_label'], $bits, '' );
+		}
+	}
+	if ( $lines ) {
+		$h .= '<div class="tb-wholes">';
+		foreach ( $lines as $l ) {
+			$h .= '<div class="tb-whole ' . esc_attr( $l[2] ) . '"><b>' . esc_html( $l[0] ) . '</b><span>' . esc_html( implode( ' · ', $l[1] ) ) . '</span></div>';
+		}
+		$h .= '</div>';
+		if ( $a['note'] ) {
+			$h .= '<p class="tb-snote">' . esc_html( 'nolio' === $a['whole'] ? __( 'numbers above: tours in the book. lines below: every session of the season, also short training laps.', 'tourbook' ) : __( 'numbers above: tours in the book. whole season also counts short training laps.', 'tourbook' ) ) . '</p>';
+		}
+	}
+	return $h . '</div>';
+}
+
+/** Featured tour: one big card, the latest tour (optionally of one activity) or a chosen one. */
+function tourbook_feature_html( $id = 0, $activity = '', $label = '', $intro = true ) {
+	$t = null;
+	$id = (int) $id;
+	if ( $id && 'tour' === get_post_type( $id ) && 'publish' === get_post_status( $id ) && ! post_password_required( $id ) ) {
+		$t = tourbook_tour( $id );
+	}
+	if ( ! $t ) {
+		$id    = 0;
+		$latest = tourbook_tours( array( 'activity' => $activity, 'limit' => 1 ) );
+		$t     = $latest ? $latest[0] : null;
+	}
+	if ( ! $t ) {
+		return '<p class="tb-empty">' . esc_html__( 'No tours published yet.', 'tourbook' ) . '</p>';
+	}
+	$label = trim( (string) $label );
+	if ( '' === $label ) {
+		$label = $id ? __( 'featured tour', 'tourbook' ) : __( 'latest tour', 'tourbook' );
+	}
+	$text = '';
+	if ( $intro ) {
+		$text = tourbook_intro_text( $t['id'] );
+		if ( function_exists( 'mb_strlen' ) && mb_strlen( $text ) > 220 ) {
+			$text = rtrim( mb_substr( $text, 0, 210 ), " ,.;:" ) . '…';
+		}
+	}
+	return '<div class="tb-feature">' . tourbook_card( $t, $label, $text ) . '</div>';
+}
+
+/** Summit register: searchable list of summits with height, region, ascents and last date. */
+function tourbook_register_html( $limit = 6, $search = true, $title = '' ) {
+	$rows = tourbook_peak_rows();
+	if ( ! $rows ) {
+		return '<p class="tb-empty">' . esc_html__( 'No summits in the register yet.', 'tourbook' ) . '</p>';
+	}
+	$limit = max( 0, (int) $limit );
+	$total = count( $rows );
+	$sum   = array_sum( array_column( $rows, 'count' ) );
+	$title = '' !== trim( (string) $title ) ? $title : __( 'summit register', 'tourbook' );
+	/* translators: 1: number of summits, 2: number of ascents */
+	$info = sprintf( __( '%1$s summits · %2$s ascents', 'tourbook' ), tourbook_num( $total ), tourbook_num( $sum ) );
+	$h    = '<div class="tb-reg" data-limit="' . esc_attr( $limit ) . '" data-total="' . esc_attr( $total ) . '">';
+	$h   .= '<div class="tb-rk"><b>' . esc_html( $title ) . '</b><span class="tb-rinfo" data-all="' . esc_attr( $info ) . '" data-of="' . esc_attr__( '%1$s of %2$s', 'tourbook' ) . '">' . esc_html( $info ) . '</span></div>';
+	if ( $search && $total > 1 ) {
+		$h .= '<label class="tb-rs"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="6" cy="6" r="4.5"/><path d="M9.5 9.5 13 13"/></svg>';
+		$h .= '<span class="screen-reader-text">' . esc_html__( 'Search a summit or region', 'tourbook' ) . '</span><input type="search" autocomplete="off" placeholder="' . esc_attr__( 'search a summit or region', 'tourbook' ) . '"></label>';
+	}
+	if ( $total > 1 ) {
+		$h   .= '<div class="tb-rt" role="group" aria-label="' . esc_attr__( 'Sort summits', 'tourbook' ) . '">';
+		$sorts = array(
+			'height' => __( 'highest', 'tourbook' ),
+			'last'   => __( 'recent', 'tourbook' ),
+			'count'  => __( 'most climbed', 'tourbook' ),
+			'name'   => __( 'a–z', 'tourbook' ),
+		);
+		foreach ( $sorts as $k => $v ) {
+			$on = 'height' === $k;
+			$h .= '<button type="button" data-k="' . esc_attr( $k ) . '"' . ( $on ? ' class="is-on"' : '' ) . ' aria-pressed="' . ( $on ? 'true' : 'false' ) . '">' . esc_html( $v ) . '</button>';
+		}
+		$h .= '</div>';
+	}
+	$h .= '<ol>';
+	foreach ( $rows as $i => $r ) {
+		$name   = $r['url'] ? '<a class="tb-rn" href="' . esc_url( $r['url'] ) . '">' . esc_html( $r['name'] ) . '</a>' : '<span class="tb-rn">' . esc_html( $r['name'] ) . '</span>';
+		$kind   = '' === $r['winter'] ? '' : '<span class="' . ( $r['winter'] ? 'tb-kw">' . esc_html__( 'ski', 'tourbook' ) : 'tb-ks">' . esc_html__( 'summer', 'tourbook' ) ) . '</span>';
+		$last   = $r['last'] ? strtotime( $r['last'] . ' 12:00' ) : 0;
+		$search = remove_accents( strtolower( $r['name'] . ' ' . $r['region'] ) );
+		$h     .= '<li data-height="' . esc_attr( $r['height'] ) . '" data-last="' . esc_attr( $r['last'] ) . '" data-count="' . esc_attr( $r['count'] ) . '" data-name="' . esc_attr( remove_accents( strtolower( $r['name'] ) ) ) . '" data-q="' . esc_attr( $search ) . '"' . ( $limit && $i >= $limit ? ' class="tb-over"' : '' ) . '>';
+		$h     .= $name . '<span class="tb-rh">' . ( $r['height'] ? esc_html( tourbook_num( $r['height'] ) ) . ' m' : '–' ) . '</span>';
+		$h     .= '<span class="tb-rm">' . ( $r['region'] ? '<span>' . esc_html( $r['region'] ) . '</span>' : '' ) . $kind . '<span class="tb-rc">' . esc_html( $r['count'] ) . '×' . ( $last ? ' · ' . esc_html__( 'last', 'tourbook' ) . ' ' . esc_html( gmdate( 'd.m.y', $last ) ) : '' ) . '</span></span></li>';
+	}
+	$h .= '</ol><p class="tb-empty tb-rnone" hidden>' . esc_html__( 'No summit matches.', 'tourbook' ) . '</p>';
+	if ( $limit && $total > $limit ) {
+		/* translators: %s: number of summits */
+		$h .= '<button type="button" class="tb-more" aria-expanded="false">' . esc_html( sprintf( __( 'show all %s summits', 'tourbook' ), tourbook_num( $total ) ) ) . '</button>';
+	}
+	return $h . '</div>';
 }

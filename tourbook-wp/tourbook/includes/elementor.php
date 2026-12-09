@@ -204,10 +204,13 @@ function tourbook_overview_design() {
 	};
 	return array(
 		$sec( array( tourbook_el_widget( 'tourbook-logo' ) ), $pad( 17, 0, 16 ) ),
-		$sec( array( tourbook_el_widget( 'tourbook-book-title', array( 'title' => 'tour book', 'rest' => 'ski tours & trail runs', 'season' => 'winter', 'totals' => 'yes', 'year' => '' ) ) ), $pad( 16, 8 ) ),
+		$sec( array( tourbook_el_widget( 'tourbook-book-title', array( 'title' => 'tour book', 'rest' => 'ski tours & trail runs', 'season' => 'winter', 'totals' => '', 'year' => '' ) ) ), $pad( 16, 8 ) ),
 		$sec( array( tourbook_el_widget( 'text-editor', array_merge( array( 'editor' => '<p>' . esc_html__( 'where i have been in the mountains, with photos, route and conditions of each day. (replace this text)', 'tourbook' ) . '</p>', 'align' => 'center', 'text_color' => $ink, '_css_classes' => 'tb-intro' ), $type( 20, 700, 16 ) ) ) ), $pad( 8, 16 ) ),
+		$sec( array( tourbook_el_widget( 'tourbook-featured', array( 'tour' => '', 'activity' => '', 'label' => '', 'intro' => 'yes' ) ) ), $pad( 16, 16 ) ),
+		$sec( array( tourbook_el_widget( 'tourbook-season', array( 'mode' => 'winter', 'label' => '', 'activity' => '', 'season' => '', 'whole' => 'nolio', 'nolio_ski' => 'yes', 'nolio_run' => 'yes', 'ski_label' => 'ski mountaineering', 'run_label' => 'trail running', 'note' => 'yes' ) ) ), $pad( 16, 16 ) ),
 		$sec( array( $head( __( 'map', 'tourbook' ) ), tourbook_el_widget( 'tourbook-map', array( 'activity' => '', 'year' => '', 'height' => 460 ) ) ), $pad( 16, 16 ), 900 ),
-		$sec( array( $head( __( 'tours', 'tourbook' ) ), tourbook_el_widget( 'tourbook-lists', array( 'kind' => 'tours', 'activity' => '', 'year' => '', 'limit' => 0, 'filters' => 'yes' ) ) ), $pad( 16, 40 ), 900 ),
+		$sec( array( $head( __( 'tours', 'tourbook' ) ), tourbook_el_widget( 'tourbook-lists', array( 'kind' => 'tours', 'activity' => '', 'year' => '', 'limit' => 0, 'filters' => 'yes' ) ) ), $pad( 16, 16 ), 900 ),
+		$sec( array( tourbook_el_widget( 'tourbook-register', array( 'title' => 'summit register', 'limit' => 6, 'search' => 'yes' ) ) ), $pad( 16, 40 ) ),
 	);
 }
 
@@ -279,7 +282,7 @@ add_action(
 	'elementor/widgets/register',
 	function ( $widgets ) {
 		require_once TOURBOOK_DIR . 'includes/elementor-widgets.php';
-		foreach ( array( 'Logo', 'Header', 'Stats', 'Route', 'Facts', 'Photos', 'Gpx', 'Pager', 'Lists', 'Map', 'Booktitle' ) as $c ) {
+		foreach ( array( 'Logo', 'Header', 'Stats', 'Route', 'Facts', 'Photos', 'Gpx', 'Pager', 'Lists', 'Map', 'Booktitle', 'Season', 'Featured', 'Register' ) as $c ) {
 			$class = 'Tourbook_Widget_' . $c;
 			$widgets->register( new $class() );
 		}

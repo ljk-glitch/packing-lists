@@ -552,3 +552,145 @@ class Tourbook_Widget_Booktitle extends Tourbook_Widget {
 		echo tourbook_book_title_html( (string) $s['title'], (string) $s['rest'], 'summer' !== $s['season'], 'yes' === $s['totals'], (string) $s['year'] ); // phpcs:ignore WordPress.Security.EscapeOutput
 	}
 }
+
+/** Season in numbers: tours, vertical, summits, highest point for a timeframe you choose. */
+class Tourbook_Widget_Season extends Tourbook_Widget {
+	public function get_name() {
+		return 'tourbook-season';
+	}
+	public function get_title() {
+		return __( 'Season in numbers', 'tourbook' );
+	}
+	public function get_icon() {
+		return 'eicon-counter';
+	}
+	protected function register_controls() {
+		$this->start_controls_section( 'content', array( 'label' => __( 'Season in numbers', 'tourbook' ) ) );
+		$this->add_control(
+			'mode',
+			array(
+				'label'   => __( 'Timeframe', 'tourbook' ),
+				'type'    => Controls_Manager::SELECT,
+				'default' => 'winter',
+				'options' => array(
+					'winter' => __( 'This winter (1 Nov – 31 May, switches by itself)', 'tourbook' ),
+					'summer' => __( 'This summer (1 Jun – 31 Oct)', 'tourbook' ),
+					'year'   => __( 'One calendar year', 'tourbook' ),
+					'range'  => __( 'Own dates', 'tourbook' ),
+					'all'    => __( 'All tours', 'tourbook' ),
+				),
+			)
+		);
+		$this->add_control( 'year', array( 'label' => __( 'Year', 'tourbook' ), 'type' => Controls_Manager::TEXT, 'default' => '', 'placeholder' => '2026', 'condition' => array( 'mode' => 'year' ) ) );
+		$this->add_control( 'from', array( 'label' => __( 'From', 'tourbook' ), 'type' => Controls_Manager::DATE_TIME, 'default' => '', 'picker_options' => array( 'enableTime' => false ), 'condition' => array( 'mode' => 'range' ) ) );
+		$this->add_control( 'to', array( 'label' => __( 'To', 'tourbook' ), 'type' => Controls_Manager::DATE_TIME, 'default' => '', 'picker_options' => array( 'enableTime' => false ), 'condition' => array( 'mode' => 'range' ) ) );
+		$this->add_control( 'label', array( 'label' => __( 'Heading (empty = automatic, e.g. winter 25/26)', 'tourbook' ), 'type' => Controls_Manager::TEXT, 'default' => '' ) );
+		$this->add_control( 'activity', array( 'label' => __( 'Activity', 'tourbook' ), 'type' => Controls_Manager::SELECT, 'default' => '', 'options' => array( '' => __( 'All', 'tourbook' ) ) + tourbook_activities() ) );
+		$this->add_control(
+			'season',
+			array(
+				'label'   => __( 'Colour', 'tourbook' ),
+				'type'    => Controls_Manager::SELECT,
+				'default' => '',
+				'options' => array(
+					''       => __( 'Automatic', 'tourbook' ),
+					'winter' => __( 'Blue (winter)', 'tourbook' ),
+					'summer' => __( 'Rust (summer)', 'tourbook' ),
+				),
+			)
+		);
+		$this->end_controls_section();
+		$this->start_controls_section( 'whole_sec', array( 'label' => __( 'Whole season line', 'tourbook' ) ) );
+		$this->add_control(
+			'whole',
+			array(
+				'label'   => __( 'Lines under the numbers', 'tourbook' ),
+				'type'    => Controls_Manager::SELECT,
+				'default' => 'nolio',
+				'options' => array(
+					'nolio'  => __( 'Whole season from Nolio (every session)', 'tourbook' ),
+					'manual' => __( 'One line typed in by hand', 'tourbook' ),
+					'none'   => __( 'None', 'tourbook' ),
+				),
+			)
+		);
+		$this->switch_control( 'nolio_ski', __( 'Ski mountaineering line', 'tourbook' ) );
+		$this->add_control( 'ski_label', array( 'label' => __( 'Label', 'tourbook' ), 'type' => Controls_Manager::TEXT, 'default' => 'ski mountaineering', 'condition' => array( 'whole' => 'nolio', 'nolio_ski' => 'yes' ) ) );
+		$this->switch_control( 'nolio_run', __( 'Trail running line', 'tourbook' ) );
+		$this->add_control( 'run_label', array( 'label' => __( 'Label', 'tourbook' ), 'type' => Controls_Manager::TEXT, 'default' => 'trail running', 'condition' => array( 'whole' => 'nolio', 'nolio_run' => 'yes' ) ) );
+		$this->add_control( 'whole_label', array( 'label' => __( 'Label', 'tourbook' ), 'type' => Controls_Manager::TEXT, 'default' => 'whole season', 'condition' => array( 'whole' => 'manual' ) ) );
+		$this->add_control( 'whole_days', array( 'label' => __( 'Days', 'tourbook' ), 'type' => Controls_Manager::NUMBER, 'default' => '', 'min' => 0, 'condition' => array( 'whole' => 'manual' ) ) );
+		$this->add_control( 'whole_vert', array( 'label' => __( 'Vertical metres', 'tourbook' ), 'type' => Controls_Manager::NUMBER, 'default' => '', 'min' => 0, 'condition' => array( 'whole' => 'manual' ) ) );
+		$this->add_control( 'whole_text', array( 'label' => __( 'Extra text (optional)', 'tourbook' ), 'type' => Controls_Manager::TEXT, 'default' => '', 'condition' => array( 'whole' => 'manual' ) ) );
+		$this->switch_control( 'note', __( 'Small explanation under it', 'tourbook' ) );
+		$this->end_controls_section();
+	}
+	protected function render() {
+		$s = $this->get_settings_for_display();
+		tourbook_enqueue();
+		$a              = array_intersect_key( $s, array_flip( array( 'mode', 'year', 'from', 'to', 'label', 'activity', 'season', 'whole', 'ski_label', 'run_label', 'whole_label', 'whole_days', 'whole_vert', 'whole_text' ) ) );
+		$a              = array_map( 'strval', $a );
+		$a['nolio_ski'] = 'yes' === $s['nolio_ski'];
+		$a['nolio_run'] = 'yes' === $s['nolio_run'];
+		$a['note']  = 'yes' === $s['note'];
+		echo tourbook_season_html( $a ); // phpcs:ignore WordPress.Security.EscapeOutput
+	}
+}
+
+/** Featured tour: one big card at the top, the latest tour unless you pick one. */
+class Tourbook_Widget_Featured extends Tourbook_Widget {
+	public function get_name() {
+		return 'tourbook-featured';
+	}
+	public function get_title() {
+		return __( 'Featured tour', 'tourbook' );
+	}
+	public function get_icon() {
+		return 'eicon-featured-image';
+	}
+	protected function register_controls() {
+		$tours = array( '' => __( 'Latest tour (changes by itself)', 'tourbook' ) );
+		foreach ( tourbook_tours( array( 'limit' => 200 ) ) as $t ) {
+			$tours[ (string) $t['id'] ] = $t['title'] . ' (' . gmdate( 'd.m.y', strtotime( $t['date'] . ' 12:00' ) ) . ')';
+		}
+		$this->start_controls_section( 'content', array( 'label' => __( 'Featured tour', 'tourbook' ) ) );
+		$this->add_control( 'tour', array( 'label' => __( 'Tour', 'tourbook' ), 'type' => Controls_Manager::SELECT, 'default' => '', 'options' => $tours ) );
+		$this->add_control( 'activity', array( 'label' => __( 'Latest of', 'tourbook' ), 'type' => Controls_Manager::SELECT, 'default' => '', 'options' => array( '' => __( 'All', 'tourbook' ) ) + tourbook_activities(), 'condition' => array( 'tour' => '' ) ) );
+		$this->add_control( 'label', array( 'label' => __( 'Small line above the title (empty = latest tour / featured tour)', 'tourbook' ), 'type' => Controls_Manager::TEXT, 'default' => '' ) );
+		$this->switch_control( 'intro', __( 'Intro text of the tour', 'tourbook' ) );
+		$this->end_controls_section();
+	}
+	protected function render() {
+		$s = $this->get_settings_for_display();
+		tourbook_enqueue();
+		echo tourbook_feature_html( (int) $s['tour'], (string) $s['activity'], (string) $s['label'], 'yes' === $s['intro'] ); // phpcs:ignore WordPress.Security.EscapeOutput
+	}
+}
+
+/** Summit register: searchable list of summits. */
+class Tourbook_Widget_Register extends Tourbook_Widget {
+	public function get_name() {
+		return 'tourbook-register';
+	}
+	public function get_title() {
+		return __( 'Summit register', 'tourbook' );
+	}
+	public function get_icon() {
+		return 'eicon-bullet-list';
+	}
+	public function get_script_depends() {
+		return array( 'tourbook' );
+	}
+	protected function register_controls() {
+		$this->start_controls_section( 'content', array( 'label' => __( 'Summit register', 'tourbook' ) ) );
+		$this->add_control( 'title', array( 'label' => __( 'Heading', 'tourbook' ), 'type' => Controls_Manager::TEXT, 'default' => 'summit register' ) );
+		$this->add_control( 'limit', array( 'label' => __( 'Summits shown before "show all" (0 = all)', 'tourbook' ), 'type' => Controls_Manager::NUMBER, 'default' => 6, 'min' => 0 ) );
+		$this->switch_control( 'search', __( 'Search field', 'tourbook' ) );
+		$this->end_controls_section();
+	}
+	protected function render() {
+		$s = $this->get_settings_for_display();
+		tourbook_enqueue();
+		echo tourbook_register_html( (int) $s['limit'], 'yes' === $s['search'], (string) $s['title'] ); // phpcs:ignore WordPress.Security.EscapeOutput
+	}
+}

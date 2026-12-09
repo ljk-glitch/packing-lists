@@ -60,6 +60,51 @@
 		});
 	});
 
+	/* Summit register: search, sort, show all */
+	$$('.tb-reg', root).filter(once).forEach(function (box) {
+		var list = box.querySelector('ol'), input = box.querySelector('.tb-rs input'), more = box.querySelector('.tb-more'),
+			info = box.querySelector('.tb-rinfo'), none = box.querySelector('.tb-rnone');
+		if (!list) { return; }
+		var rows = $$('li', list), total = rows.length;
+		var norm = function (v) { return String(v || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim(); };
+		function filter() {
+			var q = input ? norm(input.value) : '', n = 0;
+			box.classList.toggle('is-search', !!q);
+			rows.forEach(function (r) {
+				var hit = !q || (r.dataset.q || '').indexOf(q) !== -1;
+				r.hidden = !hit;
+				if (hit) { n++; }
+			});
+			if (q) { box.classList.add('is-open'); } else if (!box.dataset.opened) { box.classList.remove('is-open'); }
+			if (more) { more.hidden = !!q || !!box.dataset.opened; }
+			if (none) { none.hidden = n > 0; }
+			if (info) { info.textContent = q ? info.dataset.of.replace('%1$s', n).replace('%2$s', total) : info.dataset.all; }
+		}
+		function relimit() {
+			var lim = +box.dataset.limit || 0;
+			rows.forEach(function (r, i) { r.classList.toggle('tb-over', !!lim && i >= lim); });
+		}
+		if (input) { input.addEventListener('input', filter); }
+		$$('.tb-rt button', box).forEach(function (b) {
+			b.addEventListener('click', function () {
+				var k = b.dataset.k;
+				$$('.tb-rt button', box).forEach(function (o) { var on = o === b; o.classList.toggle('is-on', on); o.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+				rows.sort(function (a, c) {
+					if (k === 'name') { return a.dataset.name.localeCompare(c.dataset.name); }
+					if (k === 'last') { return (c.dataset.last || '').localeCompare(a.dataset.last || ''); }
+					return (+c.dataset[k] || 0) - (+a.dataset[k] || 0) || (+c.dataset.height || 0) - (+a.dataset.height || 0);
+				});
+				rows.forEach(function (r) { list.appendChild(r); });
+				relimit();
+			});
+		});
+		if (more) {
+			more.addEventListener('click', function () {
+				box.dataset.opened = '1'; box.classList.add('is-open'); more.hidden = true; more.setAttribute('aria-expanded', 'true');
+			});
+		}
+	});
+
 	/* Elevation profile read-out */
 	$$('.tb-profile svg', root).filter(once).forEach(function (svg) {
 		var P = JSON.parse(svg.dataset.profile || '[]');
@@ -313,7 +358,7 @@
 		if (!window.elementorFrontend || !elementorFrontend.hooks) { return; }
 		elementorFrontend.hooks.addAction('frontend/element_ready/global', function ($scope) {
 			var el = $scope && $scope[0];
-			if (el && (el.classList.contains('elementor-widget-image-gallery') || el.querySelector('.tb-map, .tb-imap, .tb-profile, .tb-tours, .tb-peaks, .tb-mosaic'))) { init(el); }
+			if (el && (el.classList.contains('elementor-widget-image-gallery') || el.querySelector('.tb-map, .tb-imap, .tb-profile, .tb-tours, .tb-peaks, .tb-reg, .tb-mosaic'))) { init(el); }
 		});
 	});
 })();

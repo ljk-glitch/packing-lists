@@ -356,3 +356,80 @@ select.tb-pill { padding-right: 34px; appearance: none; -webkit-appearance: none
 .tb-map-off { position: relative; }
 .tb-map-off .leaflet-pane, .tb-map-off .leaflet-control-container { visibility: hidden; }
 .tb-map-err { position: absolute; inset: 0; z-index: 500; display: flex; align-items: center; justify-content: center; margin: 0; padding: 24px; text-align: center; font: 500 10.5px/1.6 ui-monospace, "SF Mono", Menlo, "Roboto Mono", Consolas, monospace; letter-spacing: .05em; text-transform: uppercase; color: #6b6b6b; background: #f4f3ef; }
+
+/* 1.3.32 Featured tour: one big card */
+.tb-feature .tb-card .tb-ph { aspect-ratio: 4 / 5 !important; }
+@media (min-width: 700px) { .tb-feature .tb-card .tb-ph { aspect-ratio: 3 / 2 !important; } }
+.tb-feature .tb-card .tb-ctitle { font-size: 34px !important; }
+.tb-feature .tb-card .tb-ckick { font-size: 10.5px !important; }
+.tb-feature .tb-card .tb-ctitle { margin-bottom: 0 !important; }
+.tb-card .tb-cintro { display: block !important; margin: 10px 0 14px !important; padding: 0 !important; font: 400 15px/1.45 Roboto, system-ui, sans-serif !important; color: #3a3a3a !important; text-transform: none !important; text-align: left !important; letter-spacing: 0 !important; }
+.tb-feature .tb-card .tb-cstrip { margin-top: 14px !important; }
+.tb-feature .tb-card .tb-cintro + .tb-cstrip { margin-top: 0 !important; }
+
+/* Season in numbers */
+.tb-season { --tb-rule: #b4532a; color: #3a3a3a; }
+.tb-season.tb-winter { --tb-rule: #2f5d9e; }
+.tb-season .tb-sk { display: flex !important; justify-content: space-between !important; align-items: baseline !important; gap: 10px; margin: 0 !important; padding: 0 0 8px !important; border: 0 !important; border-bottom: 1px solid var(--tb-rule) !important; font: 600 10px/1.2 ui-monospace, "SF Mono", Menlo, "Roboto Mono", Consolas, monospace !important; letter-spacing: .08em !important; text-transform: uppercase !important; }
+.tb-season .tb-sk b { font-weight: 600 !important; color: var(--tb-rule) !important; }
+.tb-season .tb-sk span { font-weight: 500 !important; color: #8a8a8a !important; text-align: right; }
+.tb-season .tb-sn { display: grid !important; grid-template-columns: 1fr 1fr !important; margin: 0 !important; padding: 0 !important; border-bottom: 1px solid var(--tb-rule) !important; }
+.tb-season .tb-sn > div { min-width: 0; margin: 0 !important; padding: 14px 8px 12px !important; text-align: center !important; border: 0 !important; }
+.tb-season .tb-sn > div:nth-child(2n) { border-left: 1px solid var(--tb-rule) !important; }
+.tb-season .tb-sn > div:nth-child(n+3) { border-top: 1px solid var(--tb-rule) !important; }
+.tb-season .tb-sn b { display: block !important; margin: 0 !important; font: 700 34px/1 "Tourbook Grotesk", Roboto, system-ui, sans-serif !important; letter-spacing: -.01em !important; color: #2b2b2b !important; white-space: nowrap; }
+.tb-season .tb-sn b small { font-size: 18px !important; font-weight: 300 !important; margin-left: 2px !important; }
+.tb-season .tb-sn i, .tb-season .tb-sn em { display: block !important; font-style: normal !important; text-transform: uppercase !important; font-family: ui-monospace, "SF Mono", Menlo, "Roboto Mono", Consolas, monospace !important; }
+.tb-season .tb-sn i { margin: 8px 0 0 !important; font-size: 9.5px !important; line-height: 1 !important; font-weight: 500 !important; letter-spacing: .08em !important; color: var(--tb-rule) !important; }
+.tb-season .tb-sn em { margin: 5px 0 0 !important; font-size: 10px !important; line-height: 1.2 !important; font-weight: 400 !important; letter-spacing: .04em !important; color: #8a8a8a !important; overflow-wrap: anywhere; }
+@media (min-width: 600px) {
+	.tb-season .tb-sn { grid-template-columns: repeat(4, 1fr) !important; }
+	.tb-season .tb-sn > div:nth-child(n+3) { border-top: 0 !important; }
+	.tb-season .tb-sn > div + div { border-left: 1px solid var(--tb-rule) !important; }
+	.tb-season .tb-sn b { font-size: 30px !important; }
+}
+.tb-season .tb-whole { display: flex !important; align-items: center !important; gap: 10px; margin: 0 !important; padding: 9px 0 !important; border-bottom: 1px solid var(--tb-rule) !important; font: 500 10px/1.3 ui-monospace, "SF Mono", Menlo, "Roboto Mono", Consolas, monospace !important; letter-spacing: .06em !important; text-transform: uppercase !important; }
+.tb-season .tb-whole b { color: var(--tb-rule) !important; font-weight: 700 !important; white-space: nowrap; }
+.tb-season .tb-whole.tb-winter b { color: #2f5d9e !important; }
+.tb-season .tb-whole.tb-summer b { color: #b4532a !important; }
+.tb-season .tb-whole span { flex: 1; text-align: right !important; color: #3a3a3a !important; }
+.tb-season .tb-snote { margin: 8px 0 0 !important; padding: 0 !important; font: 400 12px/1.4 Roboto, system-ui, sans-serif !important; color: #8a8a8a !important; text-align: center !important; }
+
+/* Summit register */
+.tb-reg { color: #3a3a3a; }
+.tb-reg .tb-rk { display: flex !important; justify-content: space-between !important; align-items: baseline !important; gap: 10px; margin: 0 !important; padding: 0 0 10px !important; font: 600 10px/1.2 ui-monospace, "SF Mono", Menlo, "Roboto Mono", Consolas, monospace !important; letter-spacing: .08em !important; text-transform: uppercase !important; }
+.tb-reg .tb-rk b { font-weight: 600 !important; color: #3a3a3a !important; }
+.tb-reg .tb-rk span { font-weight: 500 !important; color: #8a8a8a !important; text-align: right; }
+.tb-reg .tb-rs { display: flex !important; align-items: center !important; gap: 8px; margin: 0 0 4px !important; padding: 8px 0 !important; border: 0 !important; border-bottom: 1px solid #3a3a3a !important; color: #3a3a3a; cursor: text; }
+.tb-reg .tb-rs svg { flex: none; }
+.tb-reg .tb-rs input, .tb-reg .tb-rs input:focus { -webkit-appearance: none; appearance: none; flex: 1 1 auto !important; width: auto !important; min-width: 0 !important; height: auto !important; min-height: 0 !important; margin: 0 !important; padding: 4px 0 !important; border: 0 !important; border-radius: 0 !important; outline: 0 !important; box-shadow: none !important; background: none !important; font: 500 16px/1.2 ui-monospace, "SF Mono", Menlo, "Roboto Mono", Consolas, monospace !important; letter-spacing: .03em !important; color: #3a3a3a !important; }
+.tb-reg .tb-rs input::placeholder { color: #a5a5a5; text-transform: uppercase; font-size: 12px; letter-spacing: .05em; }
+.tb-reg .tb-rs:focus-within { border-bottom-width: 2px !important; padding-bottom: 7px !important; }
+.tb-reg .tb-rs input::-webkit-search-cancel-button { opacity: .5; }
+.tb-reg .tb-rt { display: flex !important; flex-wrap: wrap; gap: 0 18px; margin: 0 0 4px !important; padding: 0 !important; border-bottom: 1px solid #e5e5e5 !important; }
+.tb-reg .tb-rt button, .tb-reg .tb-rt button:hover, .tb-reg .tb-rt button:focus { -webkit-appearance: none; appearance: none; background: none !important; border: 0 !important; border-bottom: 2px solid transparent !important; border-radius: 0 !important; box-shadow: none !important; margin: 0 !important; padding: 10px 0 9px !important; min-height: 0 !important; width: auto !important; font: 500 10px/1 ui-monospace, "SF Mono", Menlo, "Roboto Mono", Consolas, monospace !important; letter-spacing: .07em !important; text-transform: uppercase !important; color: #8a8a8a !important; cursor: pointer; }
+.tb-reg .tb-rt button.is-on { color: #3a3a3a !important; border-bottom-color: #3a3a3a !important; }
+.tb-reg ol { list-style: none !important; margin: 0 !important; padding: 0 !important; }
+.tb-reg li { display: grid !important; grid-template-columns: 1fr auto !important; column-gap: 12px; align-items: baseline !important; margin: 0 !important; padding: 11px 0 !important; border-bottom: 1px solid #ececec !important; list-style: none !important; background: none !important; }
+.tb-reg li::before, .tb-reg li::marker { content: none !important; }
+.tb-reg li.tb-over, .tb-reg li[hidden] { display: none !important; }
+.tb-reg.is-open li.tb-over:not([hidden]) { display: grid !important; }
+.tb-reg .tb-rn { justify-self: start; margin: 0 !important; padding: 0 !important; font: 700 19px/1.15 "Tourbook Grotesk", Roboto, system-ui, sans-serif !important; letter-spacing: -.005em !important; color: #2b2b2b !important; text-transform: none !important; text-decoration: none !important; border: 0 !important; }
+.tb-reg a.tb-rn { border-bottom: 1px solid currentColor !important; }
+.tb-reg a.tb-rn:hover { color: #000 !important; }
+.tb-reg .tb-rh { margin: 0 !important; font: 500 11px/1 ui-monospace, "SF Mono", Menlo, "Roboto Mono", Consolas, monospace !important; letter-spacing: .05em !important; color: #3a3a3a !important; text-align: right !important; white-space: nowrap; }
+.tb-reg .tb-rm { grid-column: 1 / -1; display: flex !important; flex-wrap: wrap; gap: 4px 10px; margin: 5px 0 0 !important; font: 500 9.5px/1.2 ui-monospace, "SF Mono", Menlo, "Roboto Mono", Consolas, monospace !important; letter-spacing: .06em !important; text-transform: uppercase !important; color: #8a8a8a !important; }
+.tb-reg .tb-rm span { margin: 0 !important; }
+.tb-reg .tb-rm .tb-kw { color: #2f5d9e !important; }
+.tb-reg .tb-rm .tb-ks { color: #b4532a !important; }
+.tb-reg .tb-rm .tb-rc { margin-left: auto !important; color: #3a3a3a !important; white-space: nowrap; }
+.tb-reg .tb-more, .tb-reg .tb-more:hover, .tb-reg .tb-more:focus { -webkit-appearance: none; appearance: none; display: block !important; width: 100% !important; margin: 6px 0 0 !important; padding: 12px 0 !important; min-height: 0 !important; background: none !important; border: 0 !important; border-bottom: 1px solid #3a3a3a !important; border-radius: 0 !important; box-shadow: none !important; font: 600 10px/1 ui-monospace, "SF Mono", Menlo, "Roboto Mono", Consolas, monospace !important; letter-spacing: .08em !important; text-transform: uppercase !important; color: #3a3a3a !important; cursor: pointer; }
+.tb-reg .tb-more[hidden] { display: none !important; }
+.tb-reg .tb-rnone { margin: 14px 0 0 !important; }
+.tb-reg .screen-reader-text { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Theme rules on b/strong must not colour the titles */
+.tb-title b, .tb-title h1 span, .tb-card .tb-ctitle b, .tb-card .tb-ctitle span, .tb-season .tb-sn b small { color: inherit !important; }
+.tb-season .tb-sn b, .tb-reg .tb-rn { color: #2b2b2b !important; }
+.tb-title h1.tb-el-title { color: #2b2b2b !important; }
+.tb-card .tb-ctitle { color: #2b2b2b !important; }

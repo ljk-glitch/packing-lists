@@ -319,8 +319,33 @@ function tourbook_settings_page() {
 			update_option( 'tourbook_editor', 'blocks' === $in['tb_editor'] ? 'blocks' : 'elementor' );
 		}
 		update_option( 'tourbook_trim_m', max( 0, min( 2000, (int) ( isset( $in['tb_trim'] ) ? $in['tb_trim'] : 200 ) ) ) );
+		$ns     = tourbook_nolio_settings();
+		$before = $ns;
+		if ( ! empty( $in['tb_nolio_token'] ) && ! tourbook_nolio_token_from_config() ) {
+			$ns['token'] = preg_replace( '/[^A-Za-z0-9_.\-]/', '', $in['tb_nolio_token'] );
+		}
+		if ( ! empty( $in['tb_nolio_forget'] ) ) {
+			$ns['token'] = '';
+		}
+		$ns['ski'] = implode( ', ', tourbook_nolio_sports( isset( $in['tb_nolio_ski'] ) ? $in['tb_nolio_ski'] : '' ) );
+		$ns['run'] = implode( ', ', tourbook_nolio_sports( isset( $in['tb_nolio_run'] ) ? $in['tb_nolio_run'] : '' ) );
+		$nstore    = $ns;
+		if ( tourbook_nolio_token_from_config() ) {
+			$nstore['token'] = '';
+		}
+		update_option( 'tourbook_nolio', $nstore, false );
+		if ( $before['token'] !== $ns['token'] || $before['ski'] !== $ns['ski'] || $before['run'] !== $ns['run'] ) {
+			tourbook_nolio_flush();
+		}
 		tourbook_reschedule();
 		$msg = __( 'Settings saved.', 'tourbook' );
+	}
+	if ( isset( $_POST['tourbook_nolio_check'] ) && check_admin_referer( 'tourbook_settings' ) ) {
+		$err = tourbook_nolio_test();
+		$msg = $err ? $err : __( 'Nolio key works. Season numbers are read in the background and refreshed daily.', 'tourbook' );
+		if ( ! $err ) {
+			tourbook_nolio_flush();
+		}
 	}
 	if ( isset( $_POST['tourbook_check'] ) && check_admin_referer( 'tourbook_settings' ) ) {
 		$r   = tourbook_run_auto_import( true );
@@ -371,6 +396,28 @@ function tourbook_settings_page() {
 		}
 		echo '</select><p class="description">' . esc_html__( 'To change the design: import tourbook-tour-template.json under Templates → Saved Templates → Import, edit it in Elementor, then pick it here. Every new tour starts as a copy of it.', 'tourbook' ) . ' <a href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=tourbook_el_export' ), 'tourbook_el_export' ) ) . '">' . esc_html__( 'Download the built-in design (.json)', 'tourbook' ) . '</a> · <a href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=tourbook_el_export&design=overview' ), 'tourbook_el_export' ) ) . '">' . esc_html__( 'Download the overview page design (.json)', 'tourbook' ) . '</a></p></td></tr></tbody></table>';
 	}
+	$ns = tourbook_nolio_settings();
+	echo '<h2>' . esc_html__( 'Whole season from Nolio', 'tourbook' ) . '</h2>';
+	echo '<p style="max-width:720px">' . esc_html__( 'For the "Season in numbers" widget: the lines under the tour numbers count every session logged in Nolio, also short training laps. Only totals are read and shown (days or runs, kilometres, vertical metres), never names, places or times of a workout. Read in the background and refreshed once a day.', 'tourbook' ) . '</p><table class="form-table"><tbody>';
+	if ( tourbook_nolio_token_from_config() ) {
+		echo '<tr><th scope="row">' . esc_html__( 'Nolio key', 'tourbook' ) . '</th><td>' . esc_html__( 'Read from TOURBOOK_NOLIO_TOKEN in wp-config.php (not stored in the database).', 'tourbook' );
+	} else {
+		echo '<tr><th scope="row"><label for="tb_nolio_token">' . esc_html__( 'Nolio key', 'tourbook' ) . '</label></th><td><input id="tb_nolio_token" name="tb_nolio_token" type="password" class="regular-text" autocomplete="new-password" placeholder="' . esc_attr( $ns['token'] ? __( 'Saved. Leave empty to keep it.', 'tourbook' ) : '' ) . '">';
+		if ( $ns['token'] ) {
+			echo ' <label><input type="checkbox" name="tb_nolio_forget" value="1"> ' . esc_html__( 'Remove key', 'tourbook' ) . '</label>';
+		}
+	}
+	echo '<p class="description">' . wp_kses_post( __( 'A personal access token with <strong>real:read</strong> only. Make a new one just for the website, not the one of the debrief app, so you can revoke it on its own. Safer: put it in wp-config.php as define( \'TOURBOOK_NOLIO_TOKEN\', \'…\' );', 'tourbook' ) ) . '</p></td></tr>';
+	echo '<tr><th scope="row"><label for="tb_nolio_ski">' . esc_html__( 'Ski mountaineering line: Nolio sports', 'tourbook' ) . '</label></th><td><input id="tb_nolio_ski" name="tb_nolio_ski" class="regular-text code" value="' . esc_attr( $ns['ski'] ) . '"><p class="description">' . esc_html__( 'Counts days. Sport ids, separated by commas. Default: Ski mountaineering.', 'tourbook' ) . '</p></td></tr>';
+	echo '<tr><th scope="row"><label for="tb_nolio_run">' . esc_html__( 'Trail running line: Nolio sports', 'tourbook' ) . '</label></th><td><input id="tb_nolio_run" name="tb_nolio_run" class="regular-text code" value="' . esc_attr( $ns['run'] ) . '"><p class="description">' . esc_html__( 'Counts runs and kilometres. Default: Trail running.', 'tourbook' ) . '</p>';
+	if ( $ns['token'] ) {
+		echo '<p><button class="button" name="tourbook_nolio_check" value="1">' . esc_html__( 'Test Nolio key', 'tourbook' ) . '</button></p>';
+	}
+	$nl = get_option( 'tourbook_nolio_last' );
+	if ( is_array( $nl ) && ! empty( $nl['time'] ) ) {
+		echo '<p class="description">' . esc_html( sprintf( /* translators: 1: date and time, 2: result */ __( 'Last read: %1$s, %2$s', 'tourbook' ), wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $nl['time'] ), $nl['error'] ? $nl['error'] : __( 'ok', 'tourbook' ) ) ) . '</p>';
+	}
+	echo '</td></tr></tbody></table>';
 	echo '<h2>' . esc_html__( 'Route privacy', 'tourbook' ) . '</h2><table class="form-table"><tbody>';
 	echo '<tr><th scope="row"><label for="tb_trim">' . esc_html__( 'Hide start and end of summer routes', 'tourbook' ) . '</label></th><td><input id="tb_trim" name="tb_trim" type="number" min="0" max="2000" step="50" value="' . esc_attr( (int) get_option( 'tourbook_trim_m', 200 ) ) . '"> m<p class="description">' . esc_html__( 'For trail runs, fastpacking and hikes, the first and last metres, and everything that close to the start or the end point, are left off the map, the tour map dot and the GPX download, so a run that starts at home does not show where you live. Routes too short for that are not shown at all. Times are never published. Ski tours always show the whole route. 0 shows everything.', 'tourbook' ) . '</p></td></tr>';
 	echo '</tbody></table>';

@@ -11,6 +11,31 @@ add_shortcode( 'tourbook_stats', 'tourbook_sc_stats' );
 add_shortcode( 'tourbook_peaks', 'tourbook_sc_peaks' );
 add_shortcode( 'tourbook_highlights', 'tourbook_sc_highlights' );
 add_shortcode( 'tourbook_map', 'tourbook_sc_map' );
+add_shortcode( 'tourbook_season', 'tourbook_sc_season' );
+add_shortcode( 'tourbook_featured', 'tourbook_sc_featured' );
+add_shortcode( 'tourbook_register', 'tourbook_sc_register' );
+
+/** [tourbook_season mode="winter|summer|year|range|all" year="2026" from="2025-11-01" to="2026-05-31" label="" whole="nolio|manual|none" whole_days="" whole_vert=""] */
+function tourbook_sc_season( $atts ) {
+	$a = shortcode_atts( array( 'mode' => 'winter', 'year' => '', 'from' => '', 'to' => '', 'label' => '', 'activity' => '', 'whole' => 'nolio', 'whole_days' => '', 'whole_vert' => '', 'whole_text' => '' ), $atts, 'tourbook_season' );
+	tourbook_enqueue();
+	$a['whole'] = in_array( $a['whole'], array( 'nolio', 'manual' ), true ) ? $a['whole'] : '';
+	return tourbook_season_html( array_map( function ( $v ) { return is_string( $v ) ? sanitize_text_field( $v ) : $v; }, $a ) );
+}
+
+/** [tourbook_featured id="123" activity="ski" label=""] – latest tour when no id. */
+function tourbook_sc_featured( $atts ) {
+	$a = shortcode_atts( array( 'id' => 0, 'activity' => '', 'label' => '', 'intro' => 'yes' ), $atts, 'tourbook_featured' );
+	tourbook_enqueue();
+	return tourbook_feature_html( (int) $a['id'], sanitize_text_field( $a['activity'] ), sanitize_text_field( $a['label'] ), 'no' !== $a['intro'] );
+}
+
+/** [tourbook_register limit="6" search="yes"] */
+function tourbook_sc_register( $atts ) {
+	$a = shortcode_atts( array( 'limit' => 6, 'search' => 'yes', 'title' => '' ), $atts, 'tourbook_register' );
+	tourbook_enqueue();
+	return tourbook_register_html( (int) $a['limit'], 'no' !== $a['search'], sanitize_text_field( $a['title'] ) );
+}
 
 /**
  * Tour index map: one swisstopo map with a dot for every published tour at its high point
@@ -221,6 +246,7 @@ function tourbook_peak_rows() {
 			'count'  => $count,
 			'last'   => $last,
 			'url'    => $up ? $up[0]['url'] : '',
+			'winter' => $up ? tourbook_is_winter( $up[0]['activity'] ) : '',
 		);
 	}
 	usort(
