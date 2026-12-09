@@ -84,3 +84,10 @@ v1.3.36 (Loris: 'remove that line, make the title smaller', 'more minimalist, as
 v1.3.37 (Loris): teaser text field shows under the tour title, above the link (hidden when empty).
 v1.3.38 (Loris): teaser link larger (12.5px), title underlines on hover (photo + title already link to the tour), default text 'days in the mountains, documented.'.
 v1.3.39 (Loris + outside feedback): teaser photo 4:3 by default; lowercase 16px link with soft underline and arrow nudge on hover; widget Style tab 'Photo and spacing' with responsive photo shape and sliders for space above/below heading, below photo, below 'latest tour', below title, above/below link (CSS variables via Elementor selectors; shortcode uses inline defaults).
+
+## 1.3.40 (2026-12-09)
+- `includes/layout.php`: Tour book → Tour pages: widths (text 640 px, wide 850 px for mosaics/maps/profiles), side space per device (24/24/20), story line height, profile and map heights, page layout of tours (default Elementor Full Width so the global footer shows; one-click apply to existing tours), back link text/address, 301 redirect /tourbook → /tour-book/. All values are CSS variables printed in `<head>`.
+- `includes/seo.php`: automatic title, one meta description (manual override in tour details), Open Graph/Twitter tags, JSON-LD (Person + WebSite on the home page; BlogPosting + BreadcrumbList on reports), noindex for previews/password reports/`/tours/` archive/thin peak pages, sitemap tidy-up. Silent when Yoast/Rank Math/SEOPress/AIOSEO/SEO Framework is active. `share.php` no longer prints tags.
+- Race reports: activity `race`. Related tours and back link in the Pager widget.
+- Speed: hero image sized to the text column and loaded first, Leaflet CSS non-blocking, scripts deferred, `assets/tourbook.min.css` (build: `python3 tools/minify-css.py tourbook/assets/tourbook.css tourbook/assets/tourbook.min.css` before zipping).
+- Tests: `tests/security-checks.php` (3 environment-only failures, same as before) and `tests/seo-checks.py` (needs `tests/seo-fixtures.php` loaded in a local WordPress).

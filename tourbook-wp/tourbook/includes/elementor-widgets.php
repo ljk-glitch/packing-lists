@@ -115,9 +115,9 @@ class Tourbook_Widget_Header extends Tourbook_Widget {
 		echo '<header class="tb-el-header">';
 		$pick = isset( $s['image']['id'] ) ? absint( $s['image']['id'] ) : 0;
 		if ( 'yes' === $s['show_image'] && $pick && wp_attachment_is_image( $pick ) && tourbook_image_safe( $pick, $t['id'] ) ) {
-			echo '<div class="tb-hero">' . wp_get_attachment_image( $pick, 'full', false, array( 'sizes' => '100vw' ) ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput
+			echo '<div class="tb-hero">' . wp_get_attachment_image( $pick, 'full', false, tourbook_hero_attr( $pick, $t['id'] ) ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput
 		} elseif ( 'yes' === $s['show_image'] && has_post_thumbnail( $t['id'] ) && tourbook_image_safe( get_post_thumbnail_id( $t['id'] ), $t['id'] ) ) {
-			echo '<div class="tb-hero">' . get_the_post_thumbnail( $t['id'], 'full', array( 'sizes' => '100vw' ) ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput
+			echo '<div class="tb-hero">' . get_the_post_thumbnail( $t['id'], 'full', tourbook_hero_attr( get_post_thumbnail_id( $t['id'] ), $t['id'] ) ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput
 		} elseif ( 'yes' === $s['show_image'] && \Elementor\Plugin::$instance->editor->is_edit_mode() ) {
 			echo '<p class="tb-empty">' . esc_html__( 'No photo yet: pick one in this widget, or set the featured image under page settings → Tour details.', 'tourbook' ) . '</p>';
 		}
@@ -324,7 +324,7 @@ class Tourbook_Widget_Photos extends Tourbook_Widget {
 		}
 		$s    = $this->get_settings_for_display();
 		$own  = ! empty( $s['gallery'] ) ? tourbook_photo_ids( $s['gallery'] ) : array();
-		$html = tourbook_gallery_html( $own ? $own : tourbook_gallery_ids( $t['id'] ), isset( $s['layout'] ) ? $s['layout'] : 'mosaic', isset( $s['captions'] ) ? ( 'yes' === $s['captions'] ? 'always' : ( '' === $s['captions'] ? 'off' : $s['captions'] ) ) : 'always' );
+		$html = tourbook_gallery_html( $own ? $own : tourbook_gallery_ids( $t['id'] ), isset( $s['layout'] ) ? $s['layout'] : 'mosaic', isset( $s['captions'] ) ? ( 'yes' === $s['captions'] ? 'always' : ( '' === $s['captions'] ? 'off' : $s['captions'] ) ) : 'always', $t['id'] );
 		if ( $html ) {
 			echo $html; // phpcs:ignore WordPress.Security.EscapeOutput
 		} elseif ( \Elementor\Plugin::$instance->editor->is_edit_mode() ) {
@@ -356,8 +356,8 @@ class Tourbook_Widget_Pager extends Tourbook_Widget {
 		$t = $this->tour();
 		if ( $t ) {
 			$s = $this->get_settings_for_display();
-			echo 'yes' === ( $s['related'] ?? 'yes' ) ? tourbook_related_html( $t ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput
 			echo tourbook_pager( $t ); // phpcs:ignore WordPress.Security.EscapeOutput
+			echo 'yes' === ( $s['related'] ?? 'yes' ) ? tourbook_related_html( $t ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput
 			if ( 'yes' === ( $s['back'] ?? 'yes' ) ) {
 				echo tourbook_back_link( (string) ( $s['back_text'] ?? '' ), (string) ( $s['back_url']['url'] ?? '' ) ); // phpcs:ignore WordPress.Security.EscapeOutput
 			}

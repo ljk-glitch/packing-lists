@@ -342,7 +342,7 @@ function tourbook_apply_elementor_design( $post_id ) {
 	update_post_meta( $post_id, '_elementor_template_type', 'wp-post' );
 	update_post_meta( $post_id, '_elementor_version', defined( 'ELEMENTOR_VERSION' ) ? ELEMENTOR_VERSION : '3.0.0' );
 	update_post_meta( $post_id, '_elementor_data', wp_slash( wp_json_encode( tourbook_elementor_template_data() ) ) );
-	update_post_meta( $post_id, '_wp_page_template', 'elementor_canvas' ); // Loris's choice: canvas, the design brings its own logo.
+	update_post_meta( $post_id, '_wp_page_template', tourbook_layout_template() ); // Full Width (shows the global footer); changeable in Tour book → Tour pages.
 	// Same page background as the landing page (global colour of the Elementor kit).
 	update_post_meta(
 		$post_id,

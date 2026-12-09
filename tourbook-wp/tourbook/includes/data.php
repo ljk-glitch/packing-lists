@@ -318,3 +318,8 @@ function tourbook_date( $ymd ) {
 function tourbook_peak_name( $t ) {
 	return ! empty( $t['peaks'] ) ? $t['peaks'][0]->name : $t['title'];
 }
+
+/** Lower case that also works without mbstring. */
+function tourbook_lc( $s ) {
+	return function_exists( 'mb_strtolower' ) ? mb_strtolower( (string) $s, 'UTF-8' ) : strtolower( (string) $s );
+}

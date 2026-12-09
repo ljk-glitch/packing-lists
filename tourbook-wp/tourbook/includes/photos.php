@@ -46,8 +46,25 @@ function tourbook_gallery_ids( $post_id ) {
 	return array_values( array_diff( $ids, array( (int) get_post_thumbnail_id( $post_id ) ) ) );
 }
 
+/**
+ * Alt text of a tour photo: the one typed in the media library wins; else the caption; else the tour title
+ * with the photo's number (never the same text for every photo).
+ */
+function tourbook_photo_alt( $id, $tour_id, $n = 0 ) {
+	$alt = trim( (string) get_post_meta( $id, '_wp_attachment_image_alt', true ) );
+	if ( '' === $alt ) {
+		$alt = trim( wp_strip_all_tags( (string) wp_get_attachment_caption( $id ) ) );
+	}
+	if ( '' === $alt ) {
+		$title = $tour_id ? get_the_title( $tour_id ) : '';
+		/* translators: 1: tour title, 2: photo number */
+		$alt = $title ? ( $n ? sprintf( __( '%1$s, photo %2$d', 'tourbook' ), $title, $n ) : $title ) : '';
+	}
+	return $alt;
+}
+
 /** Gallery markup; a tap opens the photo big (assets/tourbook.js). */
-function tourbook_gallery_html( $ids, $layout = 'mosaic', $captions = 'always' ) {
+function tourbook_gallery_html( $ids, $layout = 'mosaic', $captions = 'always', $tour_id = 0 ) {
 	$ids = array_values( array_filter( (array) $ids, 'tourbook_image_safe' ) );
 	if ( ! $ids ) {
 		return '';
@@ -55,11 +72,17 @@ function tourbook_gallery_html( $ids, $layout = 'mosaic', $captions = 'always' )
 	$layout   = array_key_exists( $layout, tourbook_photo_layouts() ) ? $layout : 'mosaic';
 	$captions = true === $captions ? 'always' : ( false === $captions ? 'off' : $captions );
 	$h      = '<div class="tb-gal tb-' . esc_attr( $layout ) . ( 'hover' === $captions ? ' tb-cap-hover' : '' ) . '">';
+	$tour_id = $tour_id ? $tour_id : (int) get_the_ID();
+	$n       = 0;
 	foreach ( $ids as $id ) {
+		++$n;
 		$full = wp_get_attachment_image_url( $id, 'full' );
-		$img  = wp_get_attachment_image( $id, 'large', false, array( 'sizes' => 'mosaic' === $layout || 'pairs' === $layout ? '(max-width: 640px) 50vw, 320px' : '(max-width: 640px) 100vw, 640px' ) );
+		$wide = (int) tourbook_design( 'wide' );
+		$sz   = 'mosaic' === $layout || 'pairs' === $layout ? '(max-width: 600px) 100vw, ' . (int) ( $wide / 2 ) . 'px' : '(max-width: ' . $wide . 'px) 100vw, ' . $wide . 'px';
+		$img  = wp_get_attachment_image( $id, 'large', false, array( 'sizes' => $sz, 'loading' => 'lazy', 'decoding' => 'async', 'alt' => tourbook_photo_alt( $id, $tour_id, $n ) ) );
 		$cap  = 'off' !== $captions ? wp_get_attachment_caption( $id ) : '';
-		$h   .= '<figure class="tb-gi"><a href="' . esc_url( $full ) . '" class="tb-zoom">' . $img . '</a>' . ( $cap ? '<figcaption>' . esc_html( $cap ) . '</figcaption>' : '' ) . '</figure>';
+		$alt  = tourbook_photo_alt( $id, $tour_id, $n );
+		$h   .= '<figure class="tb-gi"><a href="' . esc_url( $full ) . '" class="tb-zoom" aria-label="' . esc_attr( $alt ? $alt : __( 'Open photo', 'tourbook' ) ) . '">' . $img . '</a>' . ( $cap ? '<figcaption>' . esc_html( $cap ) . '</figcaption>' : '' ) . '</figure>';
 	}
 	return $h . '</div>';
 }

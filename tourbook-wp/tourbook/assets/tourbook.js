@@ -270,7 +270,30 @@
 		});
 		setTimeout(function () { if (!ok && navigator.onLine === false) { mapFail(el); } }, 6000);
 	}
+	/* A plain sketch of the route under the map: shows while tiles load, when they can't, and in a PDF / print where lazy maps never start. */
+	function sketch(el) {
+		if (el.dataset.tbSketch || !el.classList.contains('tb-map')) { return; }
+		var line; try { line = JSON.parse(el.dataset.line || '[]'); } catch (e) { return; }
+		if (line.length < 2) { return; }
+		el.dataset.tbSketch = '1';
+		var la = line.map(function (p) { return p[0]; }), lo = line.map(function (p) { return p[1]; });
+		var a0 = Math.min.apply(null, la), a1 = Math.max.apply(null, la), o0 = Math.min.apply(null, lo), o1 = Math.max.apply(null, lo);
+		var k = Math.cos((a0 + a1) / 2 * Math.PI / 180), W = (o1 - o0) * k || 1e-6, H = (a1 - a0) || 1e-6, S = 1000, sc = (S - 80) / Math.max(W, H);
+		var ox = (S - W * sc) / 2, oy = (S - H * sc) / 2;
+		var pts = line.map(function (p) { return (ox + (p[1] - o0) * k * sc).toFixed(1) + ',' + (oy + (a1 - p[0]) * sc).toFixed(1); }).join(' ');
+		var ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg');
+		svg.setAttribute('viewBox', '0 0 ' + S + ' ' + S); svg.setAttribute('preserveAspectRatio', 'xMidYMid meet'); svg.setAttribute('class', 'tb-sketch'); svg.setAttribute('aria-hidden', 'true');
+		var pl = document.createElementNS(ns, 'polyline'); pl.setAttribute('points', pts); pl.setAttribute('fill', 'none'); pl.setAttribute('stroke', el.dataset.winter === '1' ? '#1b5fcf' : '#d2352b'); pl.setAttribute('stroke-width', '6'); pl.setAttribute('stroke-linejoin', 'round'); pl.setAttribute('vector-effect', 'non-scaling-stroke');
+		svg.appendChild(pl); el.insertBefore(svg, el.firstChild);
+	}
+	/* Print / save as PDF: start every map now (they are lazy) and give tiles a moment. */
+	window.addEventListener('beforeprint', function () {
+		$$('.tb-map, .tb-imap').forEach(function (e) { delete e.dataset.tbWait; });
+		if (window.L) { document.tbLazy = true; maps(document); document.tbLazy = false; }
+		$$('.tb-map').forEach(sketch);
+	});
 	function maps(root) {
+		$$('.tb-map', root).forEach(sketch);
 		if (window.IntersectionObserver && !root.tbLazy) {
 			var els = $$('.tb-map, .tb-imap', root).filter(function (e) { return !e.dataset.tbOn && !e.dataset.tbWait; });
 			if (els.length) {

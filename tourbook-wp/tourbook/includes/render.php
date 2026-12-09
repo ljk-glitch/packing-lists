@@ -11,10 +11,24 @@ function tourbook_register_assets() {
 		return;
 	}
 	wp_register_style( 'tourbook-leaflet', TOURBOOK_URL . 'vendor/leaflet/leaflet.css', array(), '1.9.4' );
-	wp_register_script( 'tourbook-leaflet', TOURBOOK_URL . 'vendor/leaflet/leaflet.js', array(), '1.9.4', true );
-	wp_register_style( 'tourbook', TOURBOOK_URL . 'assets/tourbook.css', array(), TOURBOOK_VERSION );
-	wp_register_script( 'tourbook', TOURBOOK_URL . 'assets/tourbook.js', array(), TOURBOOK_VERSION, true );
+	wp_register_script( 'tourbook-leaflet', TOURBOOK_URL . 'vendor/leaflet/leaflet.js', array(), '1.9.4', array( 'in_footer' => true, 'strategy' => 'defer' ) );
+	$min = ! ( defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG ) && file_exists( TOURBOOK_DIR . 'assets/tourbook.min.css' ) ? 'tourbook.min.css' : 'tourbook.css';
+	wp_register_style( 'tourbook', TOURBOOK_URL . 'assets/' . $min, array(), TOURBOOK_VERSION );
+	wp_register_script( 'tourbook', TOURBOOK_URL . 'assets/tourbook.js', array(), TOURBOOK_VERSION, array( 'in_footer' => true, 'strategy' => 'defer' ) );
 }
+
+/* The map style is only needed below the fold: load it without blocking the first paint (PageSpeed "render-blocking requests"). */
+add_filter(
+	'style_loader_tag',
+	function ( $tag, $handle ) {
+		if ( 'tourbook-leaflet' === $handle && false === strpos( $tag, 'onload=' ) ) {
+			$tag = str_replace( "media='all'", "media='print' onload=\"this.media='all'\"", $tag ) . '<noscript>' . str_replace( array( "media='all'", ' id=' ), array( "media='all'", ' data-id=' ), $tag ) . '</noscript>';
+		}
+		return $tag;
+	},
+	10,
+	2
+);
 add_action( 'wp_enqueue_scripts', 'tourbook_register_assets', 1 );
 add_action( 'elementor/frontend/after_register_scripts', 'tourbook_register_assets' );
 
@@ -348,7 +362,7 @@ function tourbook_stat_strip( $stats ) {
 
 /** Map, profile, facts, conditions and previous / next links below the report. */
 function tourbook_tour_foot( $t ) {
-	return '<div class="tb-tour-foot">' . tourbook_part_route( $t ) . tourbook_part_facts( $t ) . tourbook_pager( $t ) . '</div>';
+	return '<div class="tb-tour-foot">' . tourbook_part_route( $t ) . tourbook_part_facts( $t ) . tourbook_pager( $t ) . tourbook_related_html( $t ) . tourbook_back_link() . '</div>';
 }
 
 /** Route heading, map and elevation profile. */

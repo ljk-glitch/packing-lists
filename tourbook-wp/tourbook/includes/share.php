@@ -1,8 +1,6 @@
 <?php
 /**
- * Share previews: Open Graph and Twitter tags for tour pages (title, short description, featured photo),
- * so a tour link shows a proper card in WhatsApp, Instagram, Signal, iMessage and co.
- * Skipped when an SEO plugin already prints these tags, so they are never doubled.
+ * Share preview helpers (the tags are printed by seo.php, so title, description and share cards always match).
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -62,41 +60,4 @@ function tourbook_share_facts( $t ) {
 	return implode( ' · ', array_filter( $bits ) );
 }
 
-add_action(
-	'wp_head',
-	function () {
-		if ( ! is_singular( 'tour' ) || tourbook_other_og() || post_password_required( get_queried_object_id() ) ) {
-			return;
-		}
-		$t     = tourbook_tour( get_queried_object_id() );
-		$intro = tourbook_intro_text( $t['id'] );
-		$facts = tourbook_share_facts( $t );
-		$desc  = $intro ? wp_html_excerpt( $intro, 180, '…' ) : $facts;
-		$tags  = array(
-			'og:type'        => 'article',
-			'og:site_name'   => get_bloginfo( 'name' ),
-			'og:title'       => $t['title'],
-			'og:description' => $desc,
-			'og:url'         => $t['url'],
-			'twitter:card'   => 'summary',
-			'twitter:title'  => $t['title'],
-			'twitter:description' => $desc,
-		);
-		$img = has_post_thumbnail( $t['id'] ) && tourbook_image_safe( get_post_thumbnail_id( $t['id'] ), $t['id'] ) ? wp_get_attachment_image_src( get_post_thumbnail_id( $t['id'] ), 'large' ) : false;
-		if ( $img ) {
-			$tags['og:image']        = $img[0];
-			$tags['og:image:width']  = $img[1];
-			$tags['og:image:height'] = $img[2];
-			$tags['og:image:alt']    = $t['title'];
-			$tags['twitter:card']    = 'summary_large_image';
-			$tags['twitter:image']   = $img[0];
-		}
-		echo "\n<!-- Tour book share preview -->\n";
-		echo '<meta name="description" content="' . esc_attr( $desc ) . '">' . "\n";
-		foreach ( $tags as $k => $v ) {
-			$attr = 0 === strpos( $k, 'og:' ) ? 'property' : 'name';
-			echo '<meta ' . $attr . '="' . esc_attr( $k ) . '" content="' . esc_attr( (string) $v ) . '">' . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput
-		}
-	},
-	5
-);
+/* The tags themselves are printed by includes/seo.php (one description, one set of share tags, JSON-LD). */
