@@ -456,3 +456,5 @@ select.tb-pill { padding-right: 34px; appearance: none; -webkit-appearance: none
 .tb-teaser .tb-card .tb-ctitle { margin-bottom: 0 !important; }
 .tb-teaser .tb-morelink { margin-top: 14px !important; }
 .tb-teaser .tb-card .tb-cintro { margin: 8px 0 0 !important; }
+.tb-teaser .tb-morelink { font-size: 12.5px !important; letter-spacing: .07em !important; padding: 14px 0 !important; }
+.tb-teaser .tb-card:hover .tb-ctitle b { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }

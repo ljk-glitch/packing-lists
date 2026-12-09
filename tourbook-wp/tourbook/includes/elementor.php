@@ -296,7 +296,7 @@ function tourbook_teaser_design( $url = '' ) {
 	return array(
 		tourbook_el_section(
 			array(
-				tourbook_el_widget( 'tourbook-teaser', array( 'heading' => 'tour book', 'text' => '', 'tour' => '', 'activity' => '', 'label' => '', 'photo' => 'yes', 'url' => array( 'url' => $url, 'is_external' => '', 'nofollow' => '' ), 'link_text' => 'open the tour book' ) ),
+				tourbook_el_widget( 'tourbook-teaser', array( 'heading' => 'tour book', 'text' => 'days in the mountains, documented.', 'tour' => '', 'activity' => '', 'label' => '', 'photo' => 'yes', 'url' => array( 'url' => $url, 'is_external' => '', 'nofollow' => '' ), 'link_text' => 'open the tour book' ) ),
 			),
 			array(
 				'content_width' => $px( 640 ),
