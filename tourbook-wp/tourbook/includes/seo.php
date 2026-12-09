@@ -17,7 +17,7 @@ function tourbook_seo_defaults() {
 		'job'         => 'Trail and ultra runner',
 		'club'        => 'LC Uster',
 		'photo'       => '',                   // Profile photo address.
-		'same_as'     => '',                   // Profile addresses, one per line.
+		'same_as'     => "https://www.instagram.com/loriskaufmann/\nhttps://pics.loriskaufmann.ch/", // Profile addresses, one per line.
 		'peak_min'    => 2,                    // Peak pages with fewer tours are noindex and stay out of the sitemap.
 		'home_schema' => 1,
 	);
