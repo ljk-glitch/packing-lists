@@ -21,7 +21,7 @@ How personal data is handled. Technical controls are in [security.md](security.m
 | Independent Analytics | Stored by the WordPress plugin in the site's own database | Server | Visitor statistics |
 | Fonts, scripts | Space Grotesk and Leaflet are bundled, no CDN. Roboto and any Elementor assets are loaded by the site (**Unverified** whether from the host or Google) | | |
 
-The apps' own list of transfers is `DATA-TRANSFERS.md` once PR 32 is merged (**Open PR**).
+The apps' own list of transfers is [../DATA-TRANSFERS.md](../DATA-TRANSFERS.md).
 
 ## Visitor analytics (Reported by owner)
 
@@ -44,5 +44,5 @@ The Impressum and Datenschutz pages are WordPress pages written by hand by the o
 |---|---|
 | Analytics | 12 months |
 | Debriefs, cloud copy | until the owner deletes them; Git history of the private repo keeps older versions |
-| Photos in the inbox | removed after the site confirms import (`main`: history rewrite; PR 32: normal commits, bytes stay in branch history until the branch is deleted) |
+| Photos in the inbox | removed from the branch after the site confirms the import (normal commit); the bytes stay in the inbox branch history until the `photo-inbox` branch is deleted on GitHub |
 | WordPress drafts/uploads/backups | until deleted; backup retention **Unverified** |

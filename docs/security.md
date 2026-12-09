@@ -1,6 +1,6 @@
 # Security documentation
 
-Describes `main` (plugin 1.3.43) and marks **Open PR 32** differences. Status tags: see [README](README.md#status-legend). This file must never contain real tokens, keys, passwords or personal debrief data.
+Describes the released state (PR 32 and PR 33 merged; plugin 1.3.45). Hardening evidence, findings, accepted risks and test results live in [../security-audit/](../security-audit/), authoritative for what was tested; this file does not repeat them. Status tags: see [README](README.md#status-legend). This file must never contain real tokens, keys, passwords or personal debrief data.
 
 ## 1. Assets and threat model
 
@@ -17,17 +17,17 @@ Describes `main` (plugin 1.3.43) and marks **Open PR 32** differences. Status ta
 
 Realistic threats and current mitigation:
 
-| Threat | Mitigation on `main` | Gap |
+| Threat | Mitigation | Remaining gap |
 |---|---|---|
 | Accidental publication of private debrief text | Allowlist importer; drafts only; name check before publish (default on) | The raw JSON is still read into server memory; names check is heuristic |
 | Home/parking location revealed by track or photos | Summer tracks trimmed 200 m + radius around start/end, private places cut for all activities, ski tours untrimmed by choice; photos re-encoded on phone and location-stripped again on server, fail closed | Ski tours expose the full route including start (Loris's decision). Without Imagick the plain-PHP cleaner is used |
-| `app-data` made public or token leaked | `/sync/` refuses a public repo at setup; fine-grained token limited to one repo | `main` never re-checks visibility; setup text suggests "No expiration" |
-| Secrets in git history | Tokens are only in `localStorage`/`wp-config.php`, never in the public repo | On `main` the debrief Nolio key is part of the synced cloud file (so it can enter the history of the private data repo); Open PR 32 keeps it device-only. Rotation: see below |
-| Malicious or corrupted cloud file / import | Plugin: strict per-field cleaning, 20 MB cap, depth limit, regex-checked ids and track | App: no schema validation, trusts the cloud file on `main` (PR 32 fixes) |
-| XSS in the apps | `esc()` for rendered values; no third-party scripts | Inline handlers, no CSP on `main` (PR 32 adds CSP) |
+| `app-data` made public or token leaked | `/sync/` refuses a public repo; visibility is re-checked before sync and photo upload (10-minute cache); fine-grained one-repo token, 90-day expiry asked for and shown | A leaked token works until revoked; the token is readable by any script on the shared web origin (see limitations) |
+| Secrets in git history | Tokens are only in `localStorage`/`wp-config.php`, never in the repo; credential-named keys are never synced; secret scan of the tree and history found only dummy test strings | Credentials that were synced before the hardening may remain in the private repo history: rotation is the fix (below) |
+| Malicious or corrupted cloud file / import | Plugin: strict per-field cleaning, 20 MB cap, depth limit, regex-checked ids and track. App: schema whitelist for every inbound source, 25 MB cap, damaged cloud file pauses sync | Real-world FIT variety and real GitHub/Nolio behaviour untested |
+| XSS in the apps | `esc()` everywhere, no inline handlers in Debrief, strict CSP on `/debrief/` and `/sync/`, schema whitelist | Other apps still use inline scripts and have a partial CSP; shared origin; CSP effectiveness against real attacks not tested |
 | WordPress compromise (plugin vuln, weak admin password) | a security plugin (details Unverified), capability checks (`manage_options`/`edit_post`), nonces on admin forms, output escaping, two external security reviews addressed (1.3.31, 1.3.34) | 2FA, updates, file permissions, shared hosting are Unverified |
 | SSRF/redirect abuse via import settings | Fixed host `api.github.com`/`www.nolio.io`, `wp_safe_remote_get`, no redirects, repo regex | – |
-| Public REST data leak | `/tourbook/v1/photo-ids` returns opaque ids only; drafts/password tours hidden from REST and sitemap | Reveals count and ids of imported photos (PR 32 replaces with `photo-ack`) |
+| Public REST data leak | `/tourbook/v1/photo-ack?ids=` answers only for asked ids (max 40) with a fingerprint; no list; drafts/password tours hidden from REST and sitemap | Someone with the exact original photo bytes and an id can confirm a photo reached the site |
 | Loss of data | Cloud sync, exports | No tested restore, WordPress backups Unverified |
 | Third-party tile/API availability or tracking | Maps load swisstopo/OpenTopoMap tiles directly in visitors' browsers (IP address visible to those services) | Mention in Datenschutz (Loris maintains it) |
 
@@ -47,7 +47,7 @@ Out of scope: nation-state attackers, physical device theft beyond normal iOS pr
 | GitHub sync token (phone) | `localStorage["sync.cfg"]` per browser origin | Never synced; Safari password manager optional. Protected only by the device |
 | GitHub token (plugin) | **Preferred**: `define('TOURBOOK_GITHUB_TOKEN','…')` in `wp-config.php`. **Fallback**: option `tourbook_auto` in the database (plain text) | When the constant exists the DB copy is never written. Deleted at plugin uninstall |
 | Nolio token (plugin) | **Preferred**: `TOURBOOK_NOLIO_TOKEN` in `wp-config.php`; fallback option `tourbook_nolio` | Same |
-| Nolio PAT (app) | `localStorage["avy.nolio.key"]`, **synced to `app-data` on `main`** | Open PR 32: device-only `nolio.key` and purged from cloud file |
+| Nolio PAT (app) | `localStorage["nolio.key"]`, device-only | Excluded from sync, backups, exports and logs; an older synced copy is removed on load |
 | Dropbox tokens (Race Notes) | `localStorage["dbx.auth"]` | Device-only |
 | WordPress admin passwords | WordPress DB (hashed) | Use unique long passwords + 2FA (Unverified) |
 
@@ -64,7 +64,7 @@ Use **fine-grained personal access tokens**, repository access **only `ljk-glitc
 
 Never give token B write access. Never use a classic token (full account scope). Never reuse A on the server. A leaked B exposes private debriefs and tracks; a leaked A additionally allows overwriting or deleting the data (git history lets you restore).
 
-Open PR 32 sets the setup page to ask for a 90-day token, rejects classic tokens and shows the expiry; `main` still suggests "No expiration".
+The setup page asks for a **90-day** fine-grained token, rejects classic tokens (`ghp_…`) and shows the expiry GitHub reports; a token that never expires is flagged for replacement.
 
 ## 5. Required Nolio token permissions
 
@@ -85,7 +85,7 @@ Open PR 32 sets the setup page to ask for a 90-day token, rejects classic tokens
 
 - Fine-grained GitHub tokens can expire (max 1 year, or no expiry if the org allows). Choose 90 days and put the expiry in a calendar. On expiry: the phone shows "Token not accepted", the plugin shows "GitHub did not accept the token. It may have expired".
 - Rotate immediately if a device is lost, a token appeared in a log, screenshot or file, or if a credential may have been synchronised into Git history.
-- **Planned routine (owner decision): rotate every credential every six months**, see below. After Open PR 32 is deployed, rotate the Nolio key and the sync token once as well.
+- **Planned routine (owner decision): rotate every credential every six months**, see section 7c. Because credentials may have been synchronised before the hardening, rotate the Nolio key and the sync token **once** now, **after** the hardened app is deployed (it is) and verified: revoke the old credential first, then enter the new one only into the hardened app.
 - Step-by-step: [runbook.md](runbook.md#rotate-tokens).
 - If a credential ever reached Git history, rotating (revoking) it is the fix; rewriting history is not needed while the repository is private (setup refuses a public repo).
 
@@ -127,6 +127,6 @@ Bundled and vendored (no CDN): Leaflet 1.9.4 (BSD-2), Space Grotesk fonts (SIL O
 4. **`app-data` made public**: make private immediately, rotate tokens, assume content was read.
 5. Record what happened in `CHANGELOG.md` (without sensitive detail).
 
-## 13. Open PR 32 summary (security)
+## 13. Released hardening (PR 32) in one paragraph
 
-Schema validation for all inbound data, no inline scripts + CSP on `/debrief/` and `/sync/`, other apps limit where data can go, credentials device-only and keys with token/secret/password names never synced, untrusted cloud copy, record-level merge, repo visibility re-check, photo ack by fingerprint with no force-push, size limits, `DATA-TRANSFERS.md`, tests. Unmerged: none of this protects the live app until merged and deployed (and the plugin 1.3.44 updated at the same time).
+Schema validation for all inbound data, no inline scripts + CSP on `/debrief/` and `/sync/`, partial CSP on other apps, credentials device-only and credential-named keys never synced, untrusted cloud copy, record-level merge with tombstones, repo visibility re-check, strict local writes during sync, photo acknowledgement by fingerprint with normal commits and retry, size limits, `DATA-TRANSFERS.md`. Accepted risks: [../security-audit/SECURITY-LIMITATIONS.md](../security-audit/SECURITY-LIMITATIONS.md). Test results (EXEC/MOCK/NOT labels): [../security-audit/TEST-RESULTS.md](../security-audit/TEST-RESULTS.md). The audit was written by the party that made the fixes and is not independent; passing tests do not prove the apps are secure.

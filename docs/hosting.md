@@ -124,4 +124,4 @@ Fill in and date each item, then update this file. "Why" says what breaks if it 
 - [ ] `pics.loriskaufmann.ch`: same server? same WordPress? separate backup?
 - [ ] Canonical tag present in tour page source; `wp-sitemap.xml` reachable and listed in Search Console.
 - [ ] Visitor analytics (Independent Analytics): confirm it is active, the retention setting is twelve months, IP anonymisation/cookie behaviour matches the Datenschutz page, and who can see the dashboard.
-- [ ] The plugin on the server really is 1.3.43 (Plugins list) and matches the repository.
+- [ ] The plugin on the server really is 1.3.45 (Plugins list) and matches the repository.

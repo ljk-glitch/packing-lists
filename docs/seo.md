@@ -11,7 +11,7 @@ Implementation details of the plugin's SEO module are in [tourbook-plugin.md](to
 | Tours indexed | Goal of the SEO priority; index coverage is checked in Search Console (no figures recorded here) |
 | Other SEO plugins | None assumed; the module stays silent if Yoast, Rank Math, SEOPress, AIOSEO or SEO Framework is active |
 
-## What the code does (Implemented, plugin 1.3.43)
+## What the code does (Implemented, plugin 1.3.45; SEO module unchanged since 1.3.40/1.3.43)
 
 Automatic title and one meta description per report (~150 chars, manual `seo_desc` wins), Open Graph/Twitter tags, JSON-LD, `noindex` for drafts, previews, password-protected reports, the archive and thin peak pages (fewer than 2 tours), sitemap tidy-up, WordPress core canonical tags (no own canonical tag), 301 `/tourbook` → `/tour-book/`. Home page and overview descriptions are set by the owner in Elementor Custom Code, not by the plugin.
 
@@ -35,7 +35,7 @@ Profile photo, Instagram, pics site and club (`LC Uster`) are present in the Per
 | A published tour | mobile | _tbd_ | _tbd_ | _tbd_ | _tbd_ | _tbd_ | _tbd_ | |
 | A published tour | desktop | _tbd_ | _tbd_ | _tbd_ | _tbd_ | _tbd_ | _tbd_ | |
 
-Record the Lighthouse version, test URL, throttling preset and whether the page cache was warm. Re-measure after PR 32/33 and after each plugin release.
+Record the Lighthouse version, test URL, throttling preset and whether the page cache was warm. Re-measure after each plugin release (the baseline should state which plugin version it was taken on).
 
 ## Maintenance
 

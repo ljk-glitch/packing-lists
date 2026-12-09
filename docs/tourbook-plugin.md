@@ -1,4 +1,4 @@
-# Tour Book WordPress plugin (v1.3.43)
+# Tour Book WordPress plugin (v1.3.45)
 
 Source: `tourbook-wp/tourbook/`. Requires WordPress 6.2+, PHP 7.4+. Elementor (Pro on the live site) is optional; without it a block layout is used. Install by uploading `tourbook.zip` (see [runbook.md](runbook.md#release-and-install-the-plugin)). Status tags: see [README](README.md#status-legend).
 
@@ -12,8 +12,8 @@ All features are PHP modules loaded by `tourbook.php` in a fixed order. Data is 
 
 | File | Responsibility |
 |---|---|
-| `tourbook.php` | Header (version 1.3.43), constants, loads modules, activation (flush rewrites). |
-| `uninstall.php` | On delete: removes settings, stored tokens, caches, unschedules hooks. Tours, photos, peaks stay. Note: options `tourbook_design`, `tourbook_priv`, `tourbook_seo`, `tourbook_inbox_done`, `tourbook_inbox_last` are not in its list. |
+| `tourbook.php` | Header (version 1.3.45), constants, loads modules, activation (flush rewrites). |
+| `uninstall.php` | On delete: removes settings, stored tokens, caches, unschedules hooks. Tours, photos, peaks stay. Note: options `tourbook_design`, `tourbook_priv`, `tourbook_seo`, `tourbook_inbox_done` (photo id → attachment), `tourbook_inbox_sha` (photo id → git blob SHA for the acknowledgement), `tourbook_inbox_last` are not in its list. |
 | `includes/data.php` | Activities, danger levels, field definitions (`tourbook_fields()`), tour query helper `tourbook_tours()`, season timeframes, formatting. |
 | `includes/privacy.php` | Tour book → Privacy: private places, peak pages/archive switches (off by default), clean-up of existing photos/GPX, name check before publishing. |
 | `includes/post-types.php` | Post type `tour`, taxonomy `tour_peak`, meta registration, block template, forced block editor. |
@@ -28,7 +28,7 @@ All features are PHP modules loaded by `tourbook.php` in a fixed order. Data is 
 | `includes/shortcodes.php` | Nine shortcodes. |
 | `includes/import.php` | Debrief JSON reader with the public-field allowlist, manual import page, draft creation. |
 | `includes/auto.php` | Automatic daily import from GitHub, Settings page, token handling, import lock. |
-| `includes/photo-inbox.php` | Hourly pull of phone photos from branch `photo-inbox`, public id endpoint. |
+| `includes/photo-inbox.php` | Hourly pull of phone photos from branch `photo-inbox`, `photo-ack` acknowledgement endpoint, fingerprints in `tourbook_inbox_sha`. |
 | `includes/nolio.php` | Season totals from Nolio (background cron, cached). |
 | `includes/elementor.php` | Elementor integration, built-in tour/overview/teaser designs, page-settings merge, template export. |
 | `includes/elementor-widgets.php` | 15 widgets. |
@@ -89,7 +89,9 @@ Quirk: Elementor drops page settings equal to control defaults, so the "Tour det
 | `tourbook_resync_track` | single | Rebuild public track/GPX in background (page views never parse files). |
 | `tourbook_check_images` | single | Background GPS check of tour photos. |
 
-These are WP-cron events: they run when the site gets visits unless a real server cron calls `wp-cron.php` (**Unverified**, see [hosting.md](hosting.md#scheduled-tasks-and-wp-cron)). Filters worth knowing: `tourbook_activities`, `tourbook_winter_activities`, `tourbook_force_block_editor`; REST route `/wp-json/tourbook/v1/photo-ids` (public; **Open PR 32** replaces it with `/photo-ack`).
+These are WP-cron events: they run when the site gets visits unless a real server cron calls `wp-cron.php` (**Unverified**, see [hosting.md](hosting.md#scheduled-tasks-and-wp-cron)). Filters worth knowing: `tourbook_activities`, `tourbook_winter_activities`, `tourbook_force_block_editor`; REST route `GET /wp-json/tourbook/v1/photo-ack?ids=<12-hex>,…` (public, max 40 ids, answers `{ack:{id: git blob SHA-1}}` only for imported ids; the old `photo-ids` list is gone). Photos imported by older versions get their fingerprint recorded on the next import run. Update plugin and debrief app together: the app does not empty the inbox against an older plugin.
+
+**Timing and "Check now"** (Tour book → Settings, shown when a token is set): the automatic tour import is the daily cron event; **Check now** runs the tour import immediately (ignoring the ETag) and reports "N new drafts, M drafts filled in" or the error. It does **not** run the photo inbox. Photos are pulled by the hourly `tourbook_photo_inbox` event and right after each *scheduled* daily import, and only for tours that already exist on the site (so after a new tour appears, its photos arrive within about an hour). Confirmed end to end by the owner on 2026-12-09 (tour import and photo import).
 
 ## Automatic GitHub import, drafts, publication
 
@@ -138,21 +140,20 @@ Canonical URLs: the plugin prints **no own canonical tag**; it relies on WordPre
 
 ## Mountain safety disclaimer
 
-**Not on `main` (plugin 1.3.43). Open PR 33 (plugin 1.3.45) adds it:**
-- One line, "Recorded route, not a route recommendation. Conditions change.", on every tour report (ski, run, race, future types), small muted text, no box, rendered by `tourbook_disclaimer()` at template/widget level, once per report, never stored in posts. Filter `tourbook_disclaimer_text` can change the wording.
-- Placement: directly above the GPX button (`tourbook_part_gpx()`); without a public GPX it follows the route information (route widget, facts part as fallback).
+**Implemented, released in 1.3.45 (PR 33).**
+- One line, "Recorded route, not a route recommendation. Conditions change.", on every tour report (ski, run, race, future types): small muted text (about 5:1 contrast), no box, built by `tourbook_disclaimer()` in `render.php`, printed once per tour per request at template/widget level, **not stored in posts**. The `tourbook_disclaimer_text` filter changes the wording.
+- Placement: directly above the GPX button (`tourbook_part_gpx()`, used by the GPX widget and the non-Elementor layout). Without a public GPX it follows the route information (route widget); the facts widget is a safety net if the route widget was removed from a custom template.
 - Facts block: "Avalanche danger on <date>" and "Conditions on <date>" use the tour date; the note refers to the SLF bulletin of that day and keeps links to whiterisk.ch / slf.ch for the current bulletin.
-- PR 32 takes version 1.3.44: whichever PR merges second must keep the higher version and rebuild `tourbook.zip`. PR 33 was verified with PHP lint only, not inside WordPress/Elementor.
-Until PR 33 is merged and the plugin is updated on the server, the live site shows no disclaimer. Impressum/Datenschutz are WordPress pages edited by hand.
+- Test status: PHP lint and the plugin test suites (see Tests); the rendered Elementor page is **not** covered by automated tests. Impressum/Datenschutz remain WordPress pages edited by hand.
 
 ## Caching and performance
 
 Implemented: hero image sized to the text column with `fetchpriority=high`; Leaflet CSS non-blocking; scripts deferred, in footer; `tourbook.min.css`; lazy maps; WebP responsive images; track stats cached in meta (`_tb_track`, signature of raw track + trim + places + version); Nolio totals cached in an option; ETag on the GitHub fetch; locks to avoid overlapping runs; front end never parses files or calls external APIs. There is **no page cache** in the plugin. Server-side/page caching (Plesk nginx caching, a WordPress cache plugin, Elementor cache) is **Unverified**; after changing settings "clear the cache plugin, if any".
 
-## Open PR 32 changes to the plugin (1.3.44)
-
-`photo-ids` list replaced by `GET /wp-json/tourbook/v1/photo-ack?ids=…` returning a fingerprint only for asked ids. Plugin and debrief app must be updated together. Test: `tourbook-wp/tests/photo-ack-checks.php`.
-
 ## Tests
 
-`tourbook-wp/tests/`: `security-checks.php` (3 environment-only failures noted in the README), `privacy-checks.php`, `webp-checks.php` (need a local WordPress and small fixture images), `seo-checks.py` + `seo-fixtures.php`. There is no CI (`.github/` absent); run them by hand. A cloud test WordPress can be built with `@wp-playground/cli`; wordpress.org is blocked from cloud sessions, so Elementor was only tested against a stub.
+Plugin tests in `tourbook-wp/tests/` (need a local WordPress; no CI, run by hand): `security-checks.php`, `privacy-checks.php`, `webp-checks.php`, `photo-ack-checks.php`, `wp-handoff-checks.php` (real WordPress 6.7, mocked GitHub: draft import, no duplicates, capabilities, escaping on 17 surfaces, private GPS absent from REST/sitemap/GPX of drafts, import lock, GitHub outage), `seo-checks.py` + `seo-fixtures.php`.
+
+Recorded results of the hardening round (2026-12-09, synthetic data): security 51 pass, privacy 27 pass, webp 15 pass, wp-handoff 33 pass, photo-ack all pass, 0 failures. Earlier fixture failures were fixed in the tests, not by loosening the product. Full table with EXEC/MOCK/NOT labels: [../security-audit/TEST-RESULTS.md](../security-audit/TEST-RESULTS.md).
+
+**Not tested, do not claim as passing:** all **Imagick** behaviour (all-format stripping, HEIC/AVIF/GIF, multi-frame images; the test server has no Imagick, everything ran on the plain-PHP cleaner for JPEG/PNG/WebP, and photos whose position cannot be removed are refused), Elementor-rendered pages, the live site, real GitHub and Nolio.

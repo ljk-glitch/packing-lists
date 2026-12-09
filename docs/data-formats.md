@@ -47,7 +47,7 @@ Import merges by `id`; the record with the larger `updated` wins. The plugin's m
 
 ## 3. Cloud-sync file (`app-data/debrief.json`)
 
-Written by `sync.js`. Keys under `data` are parsed localStorage values; values that are not JSON go to `raw`; `t` holds the last-change time (ms) per key (used to resolve conflicts).
+Written by `sync.js` (cloud copy is validated on read: allowed keys only, 25 MB cap; a damaged file pauses sync and is never overwritten). Keys under `data` are parsed localStorage values; values that are not JSON go to `raw`; `t` holds the last-change time (ms) per key (used to resolve conflicts).
 
 ```json
 {
@@ -56,6 +56,7 @@ Written by `sync.js`. Keys under `data` are parsed localStorage values; values t
   "data": {
     "avy.tours.v1": [ { "id": "lx3k2a9ab12cd", "...": "..." } ],
     "avy.meta.v1": { "lastExport": 1768465800000 },
+    "avy.tombs.v1": {},
     "avy.nolio.v1": { "skip": [ "wk_example1" ] }
   },
   "raw": {},
@@ -63,7 +64,7 @@ Written by `sync.js`. Keys under `data` are parsed localStorage values; values t
 }
 ```
 
-On `main`, the key `avy.nolio.key` (the Nolio token) is also part of the synced file; **Open PR 32** makes it device-only and removes it from the cloud copy. Other apps use the same envelope plus, for Race Notes, `idb` and `tomb` (see [other-apps.md](other-apps.md)).
+The Nolio token is **never** part of this file: it is device-only (`nolio.key`) and any key, token, secret, password or credential-named key is excluded from sync, and an older synced copy is removed on load. Other apps use the same envelope plus, for Race Notes, `idb` and `tomb` (see [other-apps.md](other-apps.md)). Tombstones for deleted tours are kept in `avy.tombs.v1` (up to 20 000, 120 days).
 
 The plugin accepts three shapes (`tourbook_debrief_source`): `{"tours":[…]}` (export), `{"data":{"avy.tours.v1":[…]}}` (sync file), or a bare list.
 
@@ -94,7 +95,7 @@ Source of truth: `tourbook_debrief_public()` in `tourbook-wp/tourbook/includes/i
 
 Not imported, ever: `partners`, `group`, `gut`, `voiced`, `human`, `traps`, `keyDecision`, `reasons`, `turnReasons`, `outcome`, `story`, `hindsight`, `lesson`, `signs`, `aspects`, `coreAspects`, `coreElev`, `steep`, `nolio`, any unknown key. File size limit 20 MB (`TOURBOOK_JSON_MAX_BYTES`), JSON depth 64.
 
-**Caveat found while documenting**: on `main` the plugin discards the private fields *on the server*, but the whole private debrief is *transported* to the server's PHP memory (the GitHub file includes it). The privacy guarantee is "never stored", not "never read".
+**Caveat**: the plugin discards the private fields *on the server*, but the whole private debrief is *transported* to the server's PHP memory (the GitHub file includes it). The privacy guarantee is "never stored", not "never read".
 
 ## 5. Synthetic import example
 
@@ -151,7 +152,11 @@ Plugin accepts only paths matching `^inbox/([A-Za-z0-9_-]{1,40})/([a-z0-9]{1,12}
 | `avy.tours.v1` | Debrief | yes | tours array |
 | `avy.draft.v1` | Debrief | no | unsaved form draft |
 | `avy.meta.v1` | Debrief | yes | `{lastExport}` |
-| `avy.nolio.key` | Debrief | **yes on `main`** (Open PR 32: device-only `nolio.key`) | Nolio PAT |
+| `nolio.key` | Debrief | **no** (device-only, excluded from backups) | Nolio PAT |
+| `avy.tombs.v1` | Debrief | yes | deletion records for record-level merge |
+| `debrief.hist.v1` | Debrief | no | recoverable history of deleted/replaced tours ("Recently removed") |
+| `debrief.rejected.v1` | Debrief | no | unreadable records set aside as text instead of deleted |
+| `photos.cleanPending` | Debrief | no | flag: confirmed photos still wait for inbox removal |
 | `avy.nolio.v1` | Debrief | yes | `{skip:[workoutIds]}` (max 300) |
 | `nolio.cache`, `nolio.hi` | Debrief | no (not `avy.`-prefixed) | candidate workouts, high point per run |
 | `avy.photoSite` | Debrief | yes | site URL for photo ack (default `https://loriskaufmann.ch`) |

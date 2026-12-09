@@ -8,7 +8,7 @@ Status tags: see [README](README.md#status-legend).
 |---|---|---|---|
 | `loriskaufmann.ch` | Public WordPress site (WordPress + Elementor Pro, German admin). Carries the tour book: overview `/tour-book/`, tours under `/tours/…`, home page teaser, Impressum/Datenschutz. | Hosting provider (control panel) | Live per owner; **Unverified** (no server access) |
 | `pics.loriskaufmann.ch` | Separate photo site (WordPress, own theme). Linked from the tour book via `sameAs`. Original idea was to host the tour book here; the tour book now lives on `loriskaufmann.ch`. | Hosting provider | **Unverified** whether same server/install |
-| Tour Book plugin | Custom WordPress plugin, v1.3.43, source `tourbook-wp/tourbook/`. | Inside WordPress | Implemented |
+| Tour Book plugin | Custom WordPress plugin, v1.3.45, source `tourbook-wp/tourbook/`. | Inside WordPress | Implemented |
 | Tour Debrief app | Private, single-user, offline-first web app at `/debrief/`. | Browser (iPhone Safari); static files from GitHub Pages | Implemented |
 | Other apps | Packing Lists (`/`), Gel Lab (`/gels/`), Race Notes (`/voice-notes/`), launcher (`/apps/`), sync settings (`/sync/`). | Same | Implemented |
 | GitHub Pages | Hosts the static apps from `ljk-glitch/packing-lists` (`main`, root). Repo is **public**. | GitHub | Implemented (repo visibility checked via API) |
@@ -37,7 +37,7 @@ flowchart LR
   end
   subgraph HOST["Web hosting (details unverified)"]
     WP["WordPress + Elementor Pro\nloriskaufmann.ch"]
-    PLUG["Tour Book plugin 1.3.43"]
+    PLUG["Tour Book plugin 1.3.45"]
     PICS["pics.loriskaufmann.ch"]
   end
   NOLIO["Nolio API"]
@@ -92,7 +92,7 @@ Where each kind of data lives:
 | Public track (GPX file, map line) | Uploads folder, only while published; generated from privacy-cut points, no timestamps | Plugin | Public |
 | Photos (original) | Never leaves the phone as original; phone keeps re-encoded copy in IndexedDB `avy-photos` | Canvas re-draw removes all metadata | Phone → `photo-inbox` → WordPress |
 | Photos (published) | WordPress media library (WebP, ≤3000 px, location stripped) | Plugin (Imagick or PHP cleaners) | Public |
-| Nolio API key (debrief app) | Phone `localStorage`. On `main`: key `avy.nolio.key` **is synced** to `app-data` (**Open PR 32** makes it device-only `nolio.key`) | Browser | Phone → Nolio |
+| Nolio API key (debrief app) | Phone `localStorage["nolio.key"]`, device-only: excluded from sync, backups and exports; an older synced copy is removed on load | Browser | Phone → Nolio |
 | Nolio token (plugin) | `wp-config.php` constant `TOURBOOK_NOLIO_TOKEN` or WordPress option `tourbook_nolio` (plain text in DB) | Server | Server → Nolio |
 | GitHub token (sync, phone) | Phone `localStorage` `sync.cfg` | Browser | Phone → GitHub |
 | GitHub token (plugin) | `TOURBOOK_GITHUB_TOKEN` constant or option `tourbook_auto` | Server | Server → GitHub |
@@ -105,7 +105,7 @@ flowchart LR
   subgraph PUBLIC["PUBLIC"]
     PG["GitHub Pages static apps\n(code only, no user data)"]
     SITE["loriskaufmann.ch published tours,\nmaps, public GPX, photos"]
-    REST["WP REST: /tourbook/v1/photo-ids\n(opaque ids; PR 32: photo-ack)"]
+    REST["WP REST: /tourbook/v1/photo-ack?ids=\n(fingerprint only for asked ids)"]
   end
   subgraph PRIVATE["PRIVATE"]
     PH["Phone storage: all debriefs, drafts,\nNolio key, sync token, photos"]
@@ -117,12 +117,12 @@ flowchart LR
   WPA -- "manual publish only" --> SITE
 ```
 
-Rules of the boundary (all **Implemented** unless noted):
+Rules of the boundary (all **Implemented**):
 
 1. Nothing is published automatically. Every imported tour is a **draft**.
 2. Only the allowlisted fields leave the private side ([data-formats.md](data-formats.md#importer-public-field-allowlist)).
 3. The public repo `packing-lists` contains code only. User data lives in `app-data` and on the device. Token and repo name are only in `localStorage`.
-4. `app-data` must stay private. **Open PR 32** adds a re-check of repo visibility every 10 minutes before sync and photo uploads; `main` does not re-check.
+4. `app-data` must stay private. The apps re-check repository visibility (answer trusted for 10 minutes) before sync and photo uploads, and `/sync/` refuses a public repo.
 5. The raw GPS track is stored only in the database (`_tb_raw`), never as a public file.
 
 ## 5. Authentication and credential flows
@@ -187,13 +187,10 @@ sequenceDiagram
   W->>I: Hourly + after import: list tree, GET file (read-only token)
   W->>W: Validate magic bytes, size ≤15 MB, strip/verify location again
   W->>M: Add attachment, append to _tb_photos (drafts only)
-  alt main (live)
-    P->>W: GET /wp-json/tourbook/v1/photo-ids (public list of opaque ids)
-    P->>I: Empty inbox: new parentless commit, force-update ref
-  else Open PR 32
-    P->>W: GET /photo-ack?ids=… (fingerprints for asked ids only)
-    P->>I: Delete only confirmed files in a normal commit (no force-push)
-  end
+  P->>W: GET /wp-json/tourbook/v1/photo-ack?ids=… (max 40 ids)
+  W-->>P: fingerprint (git blob SHA-1) of the imported file, only for imported ids
+  P->>I: Normal commit deleting only files whose id and SHA match (force:false)
+  P->>P: Failed removal sets a device flag and is retried on every later run
 ```
 
-Note for `main`: the code empties the inbox with a parentless commit forced over the branch, so photos are no longer in the branch history. Whether GitHub still serves the old commit objects by SHA until garbage collection is **Unverified**. PR 32 instead keeps photo bytes in branch history until the `photo-inbox` branch is deleted on GitHub. Either way the repo is private and photos are re-encoded and stripped before upload.
+Photo bytes stay in the inbox branch history after cleanup until the `photo-inbox` branch is deleted on GitHub (accepted, documented risk). The repo is private and photos are re-encoded and stripped before upload. Someone holding the exact original bytes and an id could confirm that a photo reached the site.

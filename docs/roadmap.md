@@ -10,8 +10,8 @@ Ideas and priorities from the owner (2026-12-09). Everything here is **Planned**
 | 4 | **Instagram/Strava**: Instagram for discovery, Strava for data (links only, no Strava data in the site), site as archive; story links, highlights, report links, generated share graphics 1080×1350 and 1080×1920, UTM tags | Planned |
 | 5 | **Performance, security, maintenance**: WebP and lazy loading (WebP done in 1.3.42), Core Web Vitals, automated backups with restore tests, 2FA, updates, minimal read-only credentials, reliable EXIF strip (done), tour data exportable independent of WordPress/Elementor | Mixed; backups and export are Planned |
 | 6 | Credential rotation every six months | Planned routine ([security.md](security.md#7c-planned-credential-rotation-routine)) |
-| 7 | Mountain-safety disclaimer | Open PR 33 |
-| 8 | Debrief security hardening | Open PR 32 |
+| 7 | Mountain-safety disclaimer | **Implemented** (plugin 1.3.45) |
+| 8 | Debrief security hardening | **Implemented** (PR 32); open items are the accepted risks in [../security-audit/SECURITY-LIMITATIONS.md](../security-audit/SECURITY-LIMITATIONS.md), e.g. a separate origin per app |
 
 ## Later ideas
 

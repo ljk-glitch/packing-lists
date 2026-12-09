@@ -25,7 +25,7 @@ rm -f tourbook.zip && zip -rq tourbook.zip tourbook -x '*.DS_Store'
 5. Check **Search Console → URL inspection** if SEO output changed.
 6. Keep a copy of the zip in the project files (`tourbook-wp/tourbook.zip`); it is git-ignored.
 
-Pair updates: plugin 1.3.44 and the debrief app of PR 32 must go live together (`photo-ids` → `photo-ack`).
+Pair updates: the debrief app and the plugin (1.3.44 and later) use `photo-ack`; update the plugin when the app's photo protocol changes and vice versa. If PR numbers touch the plugin version or `tourbook.zip`, the later merge keeps the higher version and rebuilds the zip.
 
 ## Check the imports are working
 
@@ -49,7 +49,7 @@ Nolio:
 1. Create a new PAT with `real:read` only. Replace it in the debrief app (Data → Nolio) and in `wp-config.php` (`TOURBOOK_NOLIO_TOKEN`) or Settings.
 2. Revoke the old PAT in Nolio.
 
-After PR 32: rotate the Nolio key and the sync token once (the old ones may have been synchronised into the data repository).
+After the hardening release: rotate the Nolio key and the sync token once (older copies may have been synchronised into the data repository). Order: revoke the old credential, confirm the hardened app is deployed, then enter the new credential into it only. Never enter a new credential into an old app version.
 
 Rotation routine (Planned): every six months for all credentials. Order matters: revoke the old credential, make sure the deployed app/plugin version is the hardened one, only then enter the new credential, then verify ("Check now", sync chip).
 
@@ -76,5 +76,5 @@ Rotation routine (Planned): every six months for all credentials. Order matters:
 ## Run the tests
 
 - Plugin: `tourbook-wp/tests/` (see [tourbook-plugin.md](tourbook-plugin.md#tests)).
-- Open PR 32 adds `node tests/schema.test.js`, `node tests/browser.test.js`, `php tourbook-wp/tests/photo-ack-checks.php`.
+- Apps: `node tests/schema.test.js`, `node tests/browser.test.js`, `node tests/browser-extra.test.js` (Playwright Chromium, `exiftool`), see [../tests/README.md](../tests/README.md). Plugin: `php tourbook-wp/tests/photo-ack-checks.php`, `wp-handoff-checks.php`. Results and gaps: [../security-audit/TEST-RESULTS.md](../security-audit/TEST-RESULTS.md).
 - Documentation check: the synthetic example in `data-formats.md` was verified by running `tourbook_debrief_public()` with stubs; re-run if the allowlist changes.

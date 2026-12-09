@@ -1,15 +1,17 @@
 # Tour Debrief application
 
-Live: `https://ljk-glitch.github.io/packing-lists/debrief/` (GitHub Pages). Private, single-user, English UI, dark/light. Status tags: see [README](README.md#status-legend). Describes `main`; **Open PR 32** changes are listed in the last section.
+Live: `https://ljk-glitch.github.io/packing-lists/debrief/` (GitHub Pages). Private, single-user, English UI, dark/light. Status tags: see [README](README.md#status-legend). Describes the released state after the security hardening (PR 32). Audit evidence and test results: [../security-audit/](../security-audit/).
 
 ## Architecture and files
 
 | File | Role |
 |---|---|
-| `debrief/index.html` | The whole app (HTML, CSS, JS in one file, about 86 KB; no framework, no build, no external libraries). |
+| `debrief/index.html` | HTML and CSS plus a Content Security Policy `<meta>` (no inline scripts). |
+| `debrief/app.js` | The application logic (no framework, no build, no external libraries); events via `data-act` delegation. |
+| `debrief/schema.js` | Single validator for everything entering the app (storage, backup, cloud copy, Nolio, FIT): safe ids, enum fields, numeric ranges, limits, merge rules, FIT parser. |
 | `debrief/photos.js` | Photo capture, re-encoding, IndexedDB store, upload to the inbox. |
 | `debrief/regions.json` | Polygons of SLF/EAWS warning micro-regions used to name the region from a GPS point. |
-| `debrief/sw.js` | Service worker, cache `debrief-v17`. Network first with `cache:"no-cache"`, cached copy offline. Caches `./`, `index.html`, `regions.json`, `photos.js`, `../sync.js`. Deletes only `debrief-*` caches (other apps keep theirs). |
+| `debrief/sw.js` | Service worker, cache `debrief-v20`. Network first with `cache:"no-cache"`, cached copy offline. Caches the page, `app.js`, `schema.js`, `regions.json`, `photos.js` and `../sync.js`. Deletes only `debrief-*` caches (other apps keep theirs). |
 | `/sync.js`, `/sync/index.html` | Shared cloud sync and its settings page. |
 
 Views: Tours (list, search, backup nudge, Nolio banner), Form (new/edit debrief), Detail, Patterns (statistics and avalanche analysis), Data (export/import/wipe, Nolio, sync).
@@ -40,11 +42,11 @@ Rules (from Loris): "turned back" never means "no summit" (summits are always de
 - Calls: `real/trainings/` (last 30 days, fields id, name, sport, date, duration, distance, elevation_gain, start_city) and the workout's `file_url` (FIT).
 - Offered workouts: ski mountaineering (`spt_FtGBUhCPwm4igvW`); XC ski ≥ 600 m gain (the Coros watch has no skimo mode, tours arrive as XC); run/trail/hike with ≥ 1000 m gain, or ≥ 25 km, or high point > 2000 m (high point from the FIT file for ≥ 300 m gain runs, cached in `nolio.hi`).
 - Skipped workouts remembered in `avy.nolio.v1` (max 300). Auto-check at most every 10 minutes.
-- Key: `localStorage["avy.nolio.key"]` (a `real:read` personal access token). Rotation: see [security.md](security.md#7-token-expiration-and-rotation).
+- Key: `localStorage["nolio.key"]` (a `real:read` personal access token), **device-only**: not synced, not in backups. Rotation: see [security.md](security.md#7-token-expiration-and-rotation).
 
 ## FIT and GPX processing
 
-- `parseFit()`: minimal in-browser FIT reader returning points (lat, lon, altitude, time) from "record" messages. `main` has no explicit size cap or fuzz hardening (**Open PR 32**: FIT ≤ 30 MB, bounds-checked parser).
+- `parseFit()` (in `schema.js`): in-browser FIT reader returning points (lat, lon, altitude, time) from "record" messages, with bounds checks, coordinate ranges, a point cap and a 30 MB file limit (tested with random, truncated and oversized input).
 - Simplified (`simplify`) and stored compactly as `trk = {v:1, t0, p}` where `p` is a polyline-style delta encoding of lat/lon (1e-5), altitude (m) and seconds. `trackStats` gives the high point (5-point smoothed).
 - GPX download from the detail page (`gpxFor`, GPX 1.1). Start/end are **not** trimmed in the app; trimming happens in the plugin for public output.
 - Region from `regions.json` (point-in-polygon) with legacy region renames (`REGION_RENAMED`).
@@ -61,35 +63,34 @@ Everything in the form is private by default: partners, group, gut feeling, deci
 
 ## GitHub synchronisation, multi-device and conflicts
 
-Shared `sync.js` (details in [other-apps.md](other-apps.md#shared-cloud-sync-syncjs)). For debrief on `main`:
-- Tracked keys: prefix `avy.`, except `avy.draft.v1`.
-- **Conflict resolution is per localStorage key, last write wins.** The whole `avy.tours.v1` array is one key, so if two devices edit different tours while offline, the device that syncs later overwrites the other's whole list for that key, unless the remote copy is newer than the local change (then remote wins and local edits to that key are lost). This is a real limitation on `main`. **Open PR 32** replaces it with per-record merge and tombstones (`avy.tombs.v1`) and a "Recently removed" list.
+Shared `sync.js` (details in [other-apps.md](other-apps.md#shared-cloud-sync-syncjs)). For debrief:
+- Tracked keys: prefix `avy.`, except `avy.draft.v1` and credentials.
+- **Tours merge per record**, not per key: each tour is merged by id and `updated`; deletions travel as tombstones (`avy.tombs.v1`); deleted or replaced tours stay recoverable on the device in Data → Recently removed (`debrief.hist.v1`).
+- The cloud copy is validated (schema, 25 MB cap, safe keys); a damaged file pauses sync and is never overwritten. Records that cannot be read are set aside as text (`debrief.rejected.v1`).
+- The cloud save happens before local data is changed, and local writes during apply are strict: a failed local write stops the run, keeps the dirty marks and shows an error instead of "Synced".
 - First sync on a device: the repo wins for keys that exist there; local-only keys are added.
-- After pulling remote changes the page reloads (guard: no more than 2 reloads in 30 s).
-- 409/422 conflicts on write retry up to 3 times.
+- After pulling remote changes the page reloads (no more than 2 reloads in 30 s). 409/422 conflicts on write retry up to 3 times.
+- Repository privacy is re-checked (cached 10 minutes) before sync and before photo uploads.
+
 
 ## Photo processing, upload and acknowledgement
 
-`photos.js`: each added photo is drawn onto a canvas (all metadata including GPS, camera and time disappear), scaled to 3000 px long edge, saved as WebP quality .88, or JPEG .9 where Safari cannot encode WebP (the server converts to WebP later). A 320 px thumbnail is kept. Stored in IndexedDB `avy-photos`. Upload uses the `sync.cfg` token: `PUT inbox/<debriefId>/<sort>-<12 hex>.<ext>` on branch `photo-inbox` of the sync repo. The branch is created on demand. After upload the app asks the website `GET <site>/wp-json/tourbook/v1/photo-ids`; when **every** photo in the inbox is listed as imported, it empties the inbox with a parentless commit forced over the branch. The plugin imports photos only for tours that already exist on the site (drafts get them in `_tb_photos`; published tours get them in the media library only).
+`photos.js`: each added photo is drawn onto a canvas (all metadata including GPS, camera and time disappear), scaled to 3000 px long edge, saved as WebP quality .88, or JPEG .9 where Safari cannot encode WebP (the server converts to WebP later). A 320 px thumbnail is kept. Stored in IndexedDB `avy-photos`. Upload uses the `sync.cfg` token: `PUT inbox/<debriefId>/<sort>-<12 hex>.<ext>` on branch `photo-inbox` of the sync repo. The branch is created on demand. After upload the app asks the website `GET <site>/wp-json/tourbook/v1/photo-ack?ids=…` (max 40 ids); the site answers with the git blob SHA of each imported file. The app then removes from the inbox **only files whose id and SHA match**, in one ordinary commit (`force:false`, pinned to the head it read), so concurrent uploads are never lost. If the removal fails, a device-only flag (`photos.cleanPending`) makes every later run retry it, independent of new uploads. Limits: photo 40 MB / 120 megapixels. Photo bytes stay in the branch history until the `photo-inbox` branch is deleted on GitHub. The plugin imports photos only for tours that already exist on the site (drafts get them in `_tb_photos`; published tours get them in the media library only).
 
 ## Backup and restore
 
 - **Backup**: Data → Back up (share sheet or download `tour-debrief-YYYY-MM-DD.json`) or Copy JSON. Updates `meta.lastExport`. Contains private data: store it privately.
-- **Restore**: Data → Import (file). Merge by `id`, newer `updated` wins. Invalid JSON is rejected with a toast; records without an object shape are skipped. **No schema validation on `main`** (Open PR 32 adds it).
-- **Wipe**: Data → delete all (confirm dialog), local only; cloud copy remains and would sync back.
+- **Restore**: Data → Import (file or pasted text, max 25 MB). Everything passes `parseBackup`/`cleanTours` in `schema.js`: ids and enum fields are whitelisted, unknown fields dropped, `__proto__`/`constructor` records refused. Merge by `id`, newer `updated` wins.
+- **Wipe**: Data → delete all (confirm dialog) writes tombstones, so **cloud sync deletes the tours on the other devices too**; they stay in Data → Recently removed on this device.
 - Second copy: the cloud-sync file in `app-data` (Git history gives older versions).
 - Photos are not part of the JSON backup (IndexedDB, device-only).
 
 ## Storage limits and error handling
 
-- `localStorage` limit (~5 MB in Safari) is shared by all `avy.*` keys; tracks inflate it. No quota warning other than the failed-save toast.
+- `localStorage` limit (~5 MB in Safari) is shared by all `avy.*` keys; tracks inflate it. A failed save (quota) is reported: the "saved" message only appears on success. Limits: 5 000 tours, 20 000 track points per tour.
 - Network errors: toast "Could not reach Nolio", "Nolio key not accepted" (401), "Could not reach the peak databases". Sync errors show on the status chip ("Sync problem") and in `/sync/`.
 - The service worker serves a cached shell offline.
 
-## Security and privacy protections (main)
+## Security and privacy protections
 
-Escaping with `esc()` for rendered values; no external scripts; credentials only in `localStorage`; repo is public so no user data is in it; sync repo private; photos re-encoded on the phone. Weaknesses on `main` (fixed in Open PR 32): inline event handlers (no CSP possible), Nolio key synced to the cloud file, no schema validation of imported/synced data, no repo-privacy re-check, tour-array conflicts.
-
-## Open PR 32 (not live)
-
-`debrief/app.js` (script moved out of HTML) and `debrief/schema.js` (single validator for storage/import/sync/Nolio data), CSP on `/debrief/` and `/sync/`, device-only `nolio.key`, per-record merge, photo ack by fingerprint, size limits (backup 25 MB, FIT 30 MB, photo 40 MB / 120 MP), cached/limited summit lookups, `DATA-TRANSFERS.md`, tests in `tests/`. After merging: rotate the Nolio key and the sync token, update the plugin to 1.3.44.
+Strict CSP on `/debrief/` and `/sync/` (no inline scripts; `connect-src https:` is broad because the Nolio file host is not fixed, see limitations); `esc()` on every interpolation; schema validation of all inbound data; credentials device-only; photos re-encoded on the phone; repo visibility re-check; cloud copy untrusted. Residual limits (token readable by scripts on the shared origin, other apps with weaker CSP, WebKit/iOS untested): [../security-audit/SECURITY-LIMITATIONS.md](../security-audit/SECURITY-LIMITATIONS.md). Test results: [../security-audit/TEST-RESULTS.md](../security-audit/TEST-RESULTS.md).

@@ -55,7 +55,7 @@ Boxed layout: content width is `min(configured width, viewport − 2 × padding)
 
 ## Components
 
-Title with contour lines in the season colour (shape seeded by post id) · legend strip TYPE / DATE / SUMMIT(S) / PLAN (and GRADE when set) · cards (photo, title, legend line) · mosaic gallery · route map with elevation profile (summits labelled) · facts list (conditions, gear, fuelling) · one-line safety disclaimer (Open PR 33, see [tourbook-plugin.md](tourbook-plugin.md#mountain-safety-disclaimer)) · older/newer cells · related tours · quiet pill links. Widgets and their controls: [tourbook-plugin.md](tourbook-plugin.md#elementor-widgets-category-tour-book).
+Title with contour lines in the season colour (shape seeded by post id) · legend strip TYPE / DATE / SUMMIT(S) / PLAN (and GRADE when set) · cards (photo, title, legend line) · mosaic gallery · route map with elevation profile (summits labelled) · facts list (conditions, gear, fuelling) · one-line safety disclaimer (released in 1.3.45, see [tourbook-plugin.md](tourbook-plugin.md#mountain-safety-disclaimer)) · older/newer cells · related tours · quiet pill links. Widgets and their controls: [tourbook-plugin.md](tourbook-plugin.md#elementor-widgets-category-tour-book).
 
 ## Credits
 
