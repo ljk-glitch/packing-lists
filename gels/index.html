@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: data:; connect-src 'self' https://api.github.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14161a" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#f4f1ea" media="(prefers-color-scheme: light)">
@@ -334,7 +335,7 @@ const ingById = id => S.ing.find(i => i.id===id);
 
 /* ---------- helpers ---------- */
 const $ = s => document.querySelector(s);
-const esc = s => String(s??"").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const esc = s => String(s??"").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const num = v => { const n = parseFloat(String(v).replace(",", ".")); return isFinite(n) ? n : 0; };
 function fmtG(g){
   if (!isFinite(g)) return "–";
@@ -452,7 +453,7 @@ function renderInputs(){
   $("#fixedWaterRow").style.display = r.waterMode==="fixed" ? "" : "none";
   const carbIng = S.ing.filter(i => i.carbs > 0);
   const opts = (sel, withNone) => (withNone?`<option value="none"${sel==="none"?" selected":""}>None</option>`:"") +
-    carbIng.map(i => `<option value="${i.id}"${i.id===sel?" selected":""}>${esc(i.name)}</option>`).join("");
+    carbIng.map(i => `<option value="${esc(i.id)}"${i.id===sel?" selected":""}>${esc(i.name)}</option>`).join("");
   $("#src1").innerHTML = opts(r.src1, false);
   $("#src2").innerHTML = opts(r.src2||"none", true);
   $("#extras").innerHTML = r.extras.length ? r.extras.map((e,ix) => {
@@ -464,7 +465,7 @@ function renderInputs(){
     mkStep(el, () => num(S.cur.extras[ix].g), v => { S.cur.extras[ix].g = v; changed(); });
   });
   $("#extras").querySelectorAll("[data-del]").forEach(b => b.onclick = () => { S.cur.extras.splice(+b.dataset.del,1); changed(); renderInputs(); });
-  $("#addExtra").innerHTML = `<option value="">+ Add an extra…</option>` + S.ing.map(i => `<option value="${i.id}">${esc(i.name)}</option>`).join("");
+  $("#addExtra").innerHTML = `<option value="">+ Add an extra…</option>` + S.ing.map(i => `<option value="${esc(i.id)}">${esc(i.name)}</option>`).join("");
   $("#recNotes").value = r.notes || "";
 }
 
@@ -536,9 +537,9 @@ function saveRecipe(){
 function renderRecipes(){
   $("#recList").innerHTML = S.recipes.length ? S.recipes.map(r => {
     const c = compute(r);
-    return `<div class="item"><div class="grow" data-open="${r.id}"><div class="t">${esc(r.name)}</div>
+    return `<div class="item"><div class="grow" data-open="${esc(r.id)}"><div class="t">${esc(r.name)}</div>
       <div class="s">${fmt(c.carbs)} g carbs · 1:${fmt(c.glu?c.fru/c.glu:0,2)} · ${fmt(c.na)} mg Na · per ${esc((r.container||"flask").toLowerCase())}${r.volume?` ${r.volume} ml`:""}</div></div>
-      <button class="btn small ghost" data-menu="${r.id}">⋯</button></div>`;
+      <button class="btn small ghost" data-menu="${esc(r.id)}">⋯</button></div>`;
   }).join("") : `<div class="empty">No saved recipes yet.</div>`;
   $("#recList").querySelectorAll("[data-open]").forEach(el => el.onclick = () => {
     const r = S.recipes.find(x => x.id===el.dataset.open); S.cur = clone(r); changed(); prevCur = null; renderInputs(); backState(); go("mix");
@@ -590,7 +591,7 @@ function ingSummary(i){
   return p.join(" · ") || "no carbs or sodium";
 }
 function renderIng(){
-  $("#ingList").innerHTML = S.ing.map(i => `<div class="item" data-ing="${i.id}"><div class="grow"><div class="t">${esc(i.name)}</div><div class="s">${ingSummary(i)}</div></div><span class="sub">›</span></div>`).join("");
+  $("#ingList").innerHTML = S.ing.map(i => `<div class="item" data-ing="${esc(i.id)}"><div class="grow"><div class="t">${esc(i.name)}</div><div class="s">${ingSummary(i)}</div></div><span class="sub">›</span></div>`).join("");
   $("#ingList").querySelectorAll("[data-ing]").forEach(el => el.onclick = () => editIng(ingById(el.dataset.ing)));
 }
 function editIng(i){
@@ -710,7 +711,7 @@ const sorted = rc => rc.stations.slice().sort((a,b) => a.km-b.km);
 function renderPlan(){
   const rc = race(); if (!rc){ return; }
   S.race = rc.id;
-  $("#raceSel").innerHTML = S.races.map(r => `<option value="${r.id}"${r.id===rc.id?" selected":""}>${esc(r.name)}</option>`).join("");
+  $("#raceSel").innerHTML = S.races.map(r => `<option value="${esc(r.id)}"${r.id===rc.id?" selected":""}>${esc(r.name)}</option>`).join("");
   const st = sorted(rc), tr = rc.track;
   // course
   if (tr){
@@ -729,7 +730,7 @@ function renderPlan(){
   }
   $("#gpxBtn").onclick = () => $("#gpxFile").click();
   // stations
-  const recOpts = S.recipes.map(r => `<option value="rec:${r.id}">${esc(r.name)}</option>`).join("");
+  const recOpts = S.recipes.map(r => `<option value="rec:${esc(r.id)}">${esc(r.name)}</option>`).join("");
   $("#stations").innerHTML = st.map((s, ix) => {
     const next = st[ix+1], sum = stationSum(s);
     let seg = "";
@@ -740,26 +741,26 @@ function renderPlan(){
     }
     const lines = s.lines.map((l, li) => {
       const i = lineInfo(l);
-      if (l.t==="water") return `<div class="ln"><span class="grow">💧 Water<div class="s">ml</div></span><div class="step" data-st="${s.id}" data-li="${li}" data-f="ml" data-step="250" data-min="0" data-u=""></div><button class="x" data-rm="${s.id}:${li}">×</button></div>`;
-      const label = l.t==="rec" ? `${esc(i.name)}<div class="s">${fmt(i.each||0)} g carbs each${i.r && i.r.volume?` in ${i.r.volume} ml`:""} · <a href="#" data-cg="${s.id}:${li}">change</a></div>`
+      if (l.t==="water") return `<div class="ln"><span class="grow">💧 Water<div class="s">ml</div></span><div class="step" data-st="${esc(s.id)}" data-li="${li}" data-f="ml" data-step="250" data-min="0" data-u=""></div><button class="x" data-rm="${esc(s.id)}:${li}">×</button></div>`;
+      const label = l.t==="rec" ? `${esc(i.name)}<div class="s">${fmt(i.each||0)} g carbs each${i.r && i.r.volume?` in ${i.r.volume} ml`:""} · <a href="#" data-cg="${esc(s.id)}:${li}">change</a></div>`
                                 : `${esc(l.name)}<div class="s">${fmt(num(l.carbs))} g carbs${num(l.caf)?` · ${fmt(num(l.caf))} mg caffeine`:""} each</div>`;
-      return `<div class="ln"><span class="grow">${label}</span><div class="step sm" data-st="${s.id}" data-li="${li}" data-f="qty" data-step="1" data-min="1" data-u=""></div><button class="x" data-rm="${s.id}:${li}">×</button></div>`;
+      return `<div class="ln"><span class="grow">${label}</span><div class="step sm" data-st="${esc(s.id)}" data-li="${li}" data-f="qty" data-step="1" data-min="1" data-u=""></div><button class="x" data-rm="${esc(s.id)}:${li}">×</button></div>`;
     }).join("");
     const isLast = !next;
     const gph = s.hours ? sum.carbs/s.hours : 0;
     return `<div class="card station${s.crewed?" crewed":""}">
-      <div class="row"><input type="text" class="grow stname" data-name="${s.id}" value="${esc(s.name)}">
-        <button class="chip" data-crew="${s.id}" aria-pressed="${!!s.crewed}">${s.crewed?"Crew ✓":"Crew"}</button>
-        <button class="x" data-stmenu="${s.id}" aria-label="more">⋯</button></div>
+      <div class="row"><input type="text" class="grow stname" data-name="${esc(s.id)}" value="${esc(s.name)}">
+        <button class="chip" data-crew="${esc(s.id)}" aria-pressed="${!!s.crewed}">${s.crewed?"Crew ✓":"Crew"}</button>
+        <button class="x" data-stmenu="${esc(s.id)}" aria-label="more">⋯</button></div>
       <div class="grid2" style="margin-top:10px">
-        <div><label class="f">At km</label><div class="step" data-st="${s.id}" data-f="km" data-step="0.5" data-min="0" data-u=""></div></div>
-        ${isLast?"":`<div><label class="f">Hours to next</label><div class="step" data-st="${s.id}" data-f="hours" data-step="0.25" data-min="0" data-u=""></div></div>`}
+        <div><label class="f">At km</label><div class="step" data-st="${esc(s.id)}" data-f="km" data-step="0.5" data-min="0" data-u=""></div></div>
+        ${isLast?"":`<div><label class="f">Hours to next</label><div class="step" data-st="${esc(s.id)}" data-f="hours" data-step="0.25" data-min="0" data-u=""></div></div>`}
       </div>
       ${isLast?"":`${seg}
       <div class="lines">${lines || `<p class="note" style="margin:6px 0">Nothing taken here.</p>`}</div>
-      <select class="addline" data-add="${s.id}"><option value="">+ Take…</option>${recOpts}<option value="prod">Product (gel, bar…)</option><option value="water">Water</option></select>
+      <select class="addline" data-add="${esc(s.id)}"><option value="">+ Take…</option>${recOpts}<option value="prod">Product (gel, bar…)</option><option value="water">Water</option></select>
       <div class="sumrow"><span><b>${fmt(sum.carbs)} g</b> carbs${gph?` · <b>${fmt(gph)}</b> g/h`:""}</span><span>${sum.caf?`${fmt(sum.caf)} mg caf · `:""}${fmt(sum.na)} mg Na · ${fmt(sum.ml)} ml</span></div>`}
-      <input type="text" class="stnotes" data-notes="${s.id}" value="${esc(s.notes||"")}" placeholder="Notes">
+      <input type="text" class="stnotes" data-notes="${esc(s.id)}" value="${esc(s.notes||"")}" placeholder="Notes">
     </div>`;
   }).join("");
   const S_ = id => rc.stations.find(x => x.id===id);
