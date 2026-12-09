@@ -104,3 +104,9 @@ v1.3.39 (Loris + outside feedback): teaser photo 4:3 by default; lowercase 16px 
 - Tour book → Privacy: "Also convert to WebP" tick converts existing library photos and rewrites links in page content and Elementor data. Back up first; converting replaces the old JPEG files.
 - Not rewritten: serialized options/theme mods and `_elementor_page_settings`.
 - Test: `tests/webp-checks.php`.
+
+## Safety disclaimer and dated conditions (v1.3.45)
+- Every tour report (ski tours, trail runs, races, future ones) shows one line, "Recorded route, not a route recommendation. Conditions change.", in small muted text (about 5:1 contrast, no box). Built in `tourbook_disclaimer()` (`includes/render.php`), printed once per tour per request, not stored in the post content. Text can be changed with the `tourbook_disclaimer_text` filter.
+- Placement: directly above the GPX button (`tourbook_part_gpx()`, used by the GPX widget and the non-Elementor layout). When the tour has no public GPX it comes straight after the route information (route widget); the facts widget is a safety net if the route widget was removed from a custom template.
+- Facts block: "Avalanche danger on <date>" and "Conditions on <date>" use the tour date; the note names the SLF bulletin of that day and keeps the links to whiterisk.ch / slf.ch for the current bulletin.
+- Changelog: 1.3.45 adds the above. PR 32 (security hardening) takes 1.3.44; on merge, keep the higher version and rebuild `tourbook.zip`.

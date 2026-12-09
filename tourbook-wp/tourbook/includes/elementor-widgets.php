@@ -243,13 +243,9 @@ class Tourbook_Widget_Gpx extends Tourbook_Widget {
 	}
 	protected function render() {
 		$t = $this->tour();
-		if ( ! $t || ! $t['gpx'] || 'publish' !== get_post_status( $t['id'] ) || ! get_post_meta( (int) $t['gpx'], '_tb_public_gpx', true ) || ! tourbook_track( $t['id'] ) ) {
-			return;
-		}
-		$url = wp_get_attachment_url( (int) $t['gpx'] );
-		if ( $url ) {
+		if ( $t ) {
 			$s = $this->get_settings_for_display();
-			echo '<p class="tb-gpx-dl"><a class="tb-pill" href="' . esc_url( $url ) . '" download>' . esc_html( $s['label'] ) . '</a></p>';
+			echo tourbook_part_gpx( $t, $s['label'] ); // phpcs:ignore WordPress.Security.EscapeOutput
 		}
 	}
 }

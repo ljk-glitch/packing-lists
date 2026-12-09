@@ -361,10 +361,43 @@ function tourbook_stat_strip( $stats ) {
 
 /** Map, profile, facts, conditions and previous / next links below the report. */
 function tourbook_tour_foot( $t ) {
-	return '<div class="tb-tour-foot">' . tourbook_part_route( $t ) . tourbook_part_facts( $t ) . tourbook_pager( $t ) . tourbook_related_html( $t ) . tourbook_back_link() . '</div>';
+	return '<div class="tb-tour-foot">' . tourbook_part_route( $t ) . tourbook_part_gpx( $t ) . tourbook_part_facts( $t ) . tourbook_pager( $t ) . tourbook_related_html( $t ) . tourbook_back_link() . '</div>';
 }
 
-/** Route heading, map and elevation profile. */
+/** Public GPX download URL of a tour, or '' when no button is shown (same rules as the GPX widget). */
+function tourbook_gpx_url( $t ) {
+	if ( ! $t || empty( $t['gpx'] ) || 'publish' !== get_post_status( $t['id'] ) || ! get_post_meta( (int) $t['gpx'], '_tb_public_gpx', true ) || ! tourbook_track( $t['id'] ) ) {
+		return '';
+	}
+	$url = wp_get_attachment_url( (int) $t['gpx'] );
+	return $url ? $url : '';
+}
+
+/**
+ * One-line safety disclaimer, printed once per tour and request (all tours, races included).
+ * With a GPX button it sits directly above the button (GPX part); without one, directly
+ * below the route information (route part, or facts part as a fallback).
+ */
+function tourbook_disclaimer( $t ) {
+	static $shown = array();
+	if ( ! $t || isset( $shown[ $t['id'] ] ) ) {
+		return '';
+	}
+	$shown[ $t['id'] ] = true;
+	return '<p class="tb-disclaimer">' . esc_html( apply_filters( 'tourbook_disclaimer_text', __( 'Recorded route, not a route recommendation. Conditions change.', 'tourbook' ), $t ) ) . '</p>';
+}
+
+/** GPX download button with the disclaimer directly above it; '' without a public GPX. */
+function tourbook_part_gpx( $t, $label = '' ) {
+	$url = tourbook_gpx_url( $t );
+	if ( '' === $url ) {
+		return '';
+	}
+	$label = '' !== $label ? $label : __( 'Download GPX', 'tourbook' );
+	return tourbook_disclaimer( $t ) . '<p class="tb-gpx-dl"><a class="tb-pill" href="' . esc_url( $url ) . '" download>' . esc_html( $label ) . '</a></p>';
+}
+
+/** Route heading, map and elevation profile. Ends with the disclaimer when the tour has no GPX button. */
 function tourbook_part_route( $t, $map = true, $profile = true, $heading = true ) {
 	$track = tourbook_track( $t['id'] );
 	$h     = '';
@@ -377,6 +410,9 @@ function tourbook_part_route( $t, $map = true, $profile = true, $heading = true 
 			$h .= tourbook_profile_svg( $track['profile'], tourbook_profile_summits( $t, $track ), tourbook_is_winter( $t['activity'] ) );
 		}
 	}
+	if ( '' === tourbook_gpx_url( $t ) ) {
+		$h .= tourbook_disclaimer( $t );
+	}
 	return $h;
 }
 
@@ -385,6 +421,7 @@ function tourbook_part_facts( $t ) {
 	$h    = '';
 	$rows = array();
 	$race = tourbook_is_race( $t );
+	$day  = ! empty( $t['date'] ) ? tourbook_date( $t['date'] ) : '';
 	if ( $race ) {
 		if ( ! empty( $t['race_cat'] ) ) {
 			$rows[] = array( __( 'Category', 'tourbook' ), esc_html( $t['race_cat'] ) );
@@ -420,7 +457,7 @@ function tourbook_part_facts( $t ) {
 	}
 	$levels = tourbook_danger_levels();
 	if ( $t['danger'] && isset( $levels[ $t['danger'] ] ) ) {
-		$rows[] = array( __( 'Avalanche danger', 'tourbook' ), tourbook_danger_chip( $t['danger'], $t['danger_sub'] ) );
+		$rows[] = array( '' !== $day ? sprintf( /* translators: date of the activity */ __( 'Avalanche danger on %s', 'tourbook' ), $day ) : __( 'Avalanche danger', 'tourbook' ), tourbook_danger_chip( $t['danger'], $t['danger_sub'] ) );
 	}
 	if ( ! $race ) {
 		$rows[] = array( __( 'Activity', 'tourbook' ), esc_html( tourbook_label( $t ) ) );
@@ -439,11 +476,14 @@ function tourbook_part_facts( $t ) {
 	$h .= '</dl>';
 	$h .= '</div>';
 	if ( $t['conditions'] ) {
-		$h .= '<div><h2 class="tb-h">' . esc_html__( 'Conditions', 'tourbook' ) . '</h2><p>' . nl2br( esc_html( $t['conditions'] ) ) . '</p>';
+		$h .= '<div><h2 class="tb-h">' . esc_html( '' !== $day ? sprintf( /* translators: date of the activity */ __( 'Conditions on %s', 'tourbook' ), $day ) : __( 'Conditions', 'tourbook' ) ) . '</h2><p>' . nl2br( esc_html( $t['conditions'] ) ) . '</p>';
 		if ( $t['danger'] ) {
-			$h .= '<p class="tb-note">' . wp_kses_post( __( 'Danger level from the SLF bulletin on the day. Current bulletin: <a href="https://whiterisk.ch">whiterisk.ch</a> / <a href="https://www.slf.ch">slf.ch</a>.', 'tourbook' ) ) . '</p>';
+			$h .= '<p class="tb-note">' . wp_kses_post( ( '' !== $day ? sprintf( /* translators: date of the activity */ esc_html__( 'Danger level from the SLF bulletin of %s. Weather and snow as noted that day. Current bulletin: ', 'tourbook' ), esc_html( $day ) ) : esc_html__( 'Danger level from the SLF bulletin on the day. Current bulletin: ', 'tourbook' ) ) . '<a href="https://whiterisk.ch">whiterisk.ch</a> / <a href="https://www.slf.ch">slf.ch</a>.' ) . '</p>';
 		}
 		$h .= '</div>';
+	}
+	if ( '' === tourbook_gpx_url( $t ) ) {
+		$h .= tourbook_disclaimer( $t ); // Safety net when the route widget is missing; no-op if already shown.
 	}
 	return $h . '</div>';
 }

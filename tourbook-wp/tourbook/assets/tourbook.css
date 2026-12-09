@@ -20,6 +20,10 @@
 .tb-h { font-weight: 700; font-size: 1.35em; line-height: 1.2; margin: 1.6em 0 .6em; }
 .tb-lead { color: var(--tb-muted); font-weight: 600; margin: .2em 0 1em; }
 .tb-note { color: var(--tb-muted); font-size: .85em; }
+.tb-disclaimer { color: color-mix(in srgb, currentColor 76%, transparent); font-size: .85em; line-height: 1.5; margin: 18px 0 0; }
+.tb-gpx-dl + .tb-disclaimer { margin-top: 8px; }
+.tb-disclaimer + .tb-gpx-dl { margin-top: 8px; }
+.elementor-widget-tourbook-gpx .tb-disclaimer, .elementor-widget-tourbook-route .tb-disclaimer { text-align: center; }
 .tb-empty { color: var(--tb-muted); }
 
 /* Pills: filter buttons, selects, tags */
