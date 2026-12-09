@@ -96,3 +96,11 @@ v1.3.39 (Loris + outside feedback): teaser photo 4:3 by default; lowercase 16px 
 - `includes/privacy.php` (Tour book → Privacy): cleaning of all photos already in the media library (also homepage photos, every size and the unscaled original; Imagick, else lossless plain-PHP cleaning of JPEG/PNG/WebP), GPX clean-up (public files rewritten, old full-route files deleted after their points are kept privately), private places (radius cut-out from map, GPX and markers for all activities), peak pages and tours archive off by default (302 to the overview, out of the sitemap, summit names plain text), name check that holds a tour as draft until confirmed.
 - Tour book → Tour pages: one date format, wording of the turned back / cut short badge.
 - Test: `tests/privacy-checks.php` (local WordPress, needs three small fixture images).
+
+## 1.3.42 (2026-12-09)
+- **WebP photos** (`includes/media.php`): new JPEG/HEIC uploads are stored as WebP. Largest copy capped at 3000 px on the long edge (lightbox links to it), responsive WebP sizes below. PNG stays PNG. Falls back to the original file if the server can't write WebP.
+- Tour book → Tour pages → Photos: WebP on/off, max long edge (default 3000), quality (default 88).
+- EXIF/GPS is still stripped from every file.
+- Tour book → Privacy: "Also convert to WebP" tick converts existing library photos and rewrites links in page content and Elementor data. Back up first; converting replaces the old JPEG files.
+- Not rewritten: serialized options/theme mods and `_elementor_page_settings`.
+- Test: `tests/webp-checks.php`.

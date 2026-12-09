@@ -209,6 +209,14 @@ function tourbook_image_has_location( $file ) {
 		$raw  = (string) file_get_contents( $file, false, null, 0, 262144 ); // XMP sits near the start. phpcs:ignore WordPress.WP.AlternativeFunctions
 		return ! empty( $exif['GPS'] ) || false !== stripos( $raw, 'GPSLatitude' );
 	}
+	if ( 'image/webp' === $type['type'] || 'webp' === strtolower( pathinfo( $file, PATHINFO_EXTENSION ) ) ) {
+		$raw = (string) file_get_contents( $file ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+		if ( 'RIFF' !== substr( $raw, 0, 4 ) ) {
+			return null;
+		}
+		// An EXIF chunk can hold a position; an XMP chunk is checked for one.
+		return false !== strpos( $raw, 'EXIF' ) || false !== stripos( $raw, 'GPSLatitude' );
+	}
 	if ( in_array( $type['type'], array( 'image/png', 'image/gif' ), true ) ) {
 		$raw = (string) file_get_contents( $file ); // phpcs:ignore WordPress.WP.AlternativeFunctions
 		return false !== stripos( $raw, 'GPSLatitude' ) || false !== strpos( $raw, 'eXIf' );

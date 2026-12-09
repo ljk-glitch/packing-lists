@@ -253,7 +253,7 @@ add_action(
 /* ---------- Clean up what is already on the site ---------- */
 
 /** One batch of images, oldest first. Returns [done (bool), last id, cleaned, failed names]. */
-function tourbook_cleanup_media_batch( $after, $n = 6 ) {
+function tourbook_cleanup_media_batch( $after, $n = 6, $convert = false ) {
 	global $wpdb;
 	$ids = $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_type = 'attachment' AND post_mime_type LIKE 'image/%%' AND ID > %d ORDER BY ID ASC LIMIT %d", (int) $after, (int) $n ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 	$fail = array();
@@ -263,10 +263,17 @@ function tourbook_cleanup_media_batch( $after, $n = 6 ) {
 	foreach ( $ids as $id ) {
 		$id   = (int) $id;
 		$last = $id;
+		$name = basename( (string) get_attached_file( $id ) );
+		if ( $convert ) {
+			$c = tourbook_convert_existing( $id );
+			if ( 'converted' !== $c && 'skipped' !== $c ) {
+				$fail[] = $name . ' (' . $c . ')';
+			}
+		}
 		if ( tourbook_clean_image( $id ) ) {
 			++$ok;
-		} else {
-			$fail[] = basename( (string) get_attached_file( $id ) );
+		} elseif ( ! $convert || false === strpos( implode( '|', $fail ), $name ) ) {
+			$fail[] = $name;
 		}
 		if ( microtime( true ) - $t0 > 15 ) {
 			break;
@@ -288,7 +295,7 @@ add_action(
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_send_json_error( 'forbidden', 403 );
 		}
-		$r = tourbook_cleanup_media_batch( isset( $_POST['after'] ) ? absint( $_POST['after'] ) : 0 );
+		$r = tourbook_cleanup_media_batch( isset( $_POST['after'] ) ? absint( $_POST['after'] ) : 0, 4, ! empty( $_POST['convert'] ) );
 		wp_send_json_success( $r );
 	}
 );
@@ -417,7 +424,7 @@ function tourbook_privacy_page() {
 	wp_nonce_field( 'tourbook_priv' );
 
 	echo '<h2>' . esc_html__( 'Photos and routes already on the site', 'tourbook' ) . '</h2><table class="form-table"><tbody>';
-	echo '<tr><th scope="row">' . esc_html__( 'Photos', 'tourbook' ) . '</th><td><button type="button" class="button" id="tb-clean-media">' . esc_html__( 'Remove location data from all photos', 'tourbook' ) . '</button> <span id="tb-clean-out"></span><p class="description">' . esc_html( class_exists( 'Imagick' ) ? __( 'Goes through the whole media library (also homepage photos), every size and the unscaled original. Photos are kept, only the hidden data is removed. Takes a minute for a few hundred photos; keep this page open.', 'tourbook' ) : __( 'Goes through the whole media library, every size and the unscaled original. This server has no Imagick, so JPEG, PNG and WebP are cleaned directly in the file without changing the picture. Other formats that contain a location are listed so you can replace them.', 'tourbook' ) ) . '</p></td></tr>';
+	echo '<tr><th scope="row">' . esc_html__( 'Photos', 'tourbook' ) . '</th><td><label><input type="checkbox" id="tb-convert"' . ( tourbook_webp_on() ? ' checked' : ' disabled' ) . '> ' . esc_html__( 'Also convert JPEG photos to WebP (longest side and quality from Tour pages) and update the links in pages and Elementor designs', 'tourbook' ) . '</label><br><button type="button" class="button" id="tb-clean-media">' . esc_html__( 'Clean all photos', 'tourbook' ) . '</button> <span id="tb-clean-out"></span><p class="description" style="color:#b32d2e">' . esc_html__( 'Converting replaces the JPEG files with WebP files. Make a backup first (hosting panel or a backup plugin). Without the tick, photos are only cleaned.', 'tourbook' ) . '</p><p class="description">' . esc_html( class_exists( 'Imagick' ) ? __( 'Goes through the whole media library (also homepage photos), every size and the unscaled original. Photos are kept, only the hidden data is removed. Takes a minute for a few hundred photos; keep this page open.', 'tourbook' ) : __( 'Goes through the whole media library, every size and the unscaled original. This server has no Imagick, so JPEG, PNG and WebP are cleaned directly in the file without changing the picture. Other formats that contain a location are listed so you can replace them.', 'tourbook' ) ) . '</p></td></tr>';
 	echo '<tr><th scope="row">' . esc_html__( 'GPX files', 'tourbook' ) . '</th><td><button class="button" name="tourbook_gpx_cleanup" value="1" onclick="return confirm(\'' . esc_js( __( 'Rewrite all public GPX files, and delete old GPX files with the full route? The routes stay saved privately.', 'tourbook' ) ) . '\')">' . esc_html__( 'Clean GPX files', 'tourbook' ) . '</button><p class="description">' . esc_html__( 'Public GPX files are rewritten without times, with start and end trimmed and private places cut out. Old files with the full route that were attached to a tour are read into the private copy and then deleted from the uploads folder and the media library.', 'tourbook' ) . '</p></td></tr>';
 	echo '</tbody></table>';
 
@@ -444,11 +451,12 @@ function tourbook_privacy_page() {
 		var b = document.getElementById('tb-clean-media'), out = document.getElementById('tb-clean-out');
 		if (!b) { return; }
 		b.addEventListener('click', function () {
+			var conv = document.getElementById('tb-convert'), doConv = conv && conv.checked; if (doConv && !confirm('Convert photos to WebP and replace the old files? Is there a backup?')) { return; }
 			var ok = 0, bad = [], after = 0;
 			b.disabled = true;
 			function step() {
 				var f = new FormData();
-				f.append('action', 'tourbook_cleanup_media'); f.append('_ajax_nonce', <?php echo wp_json_encode( $nonce ); ?>); f.append('after', after);
+				f.append('action', 'tourbook_cleanup_media'); f.append('_ajax_nonce', <?php echo wp_json_encode( $nonce ); ?>); f.append('after', after); if (doConv) { f.append('convert', '1'); }
 				fetch(<?php echo wp_json_encode( admin_url( 'admin-ajax.php' ) ); ?>, { method: 'POST', body: f, credentials: 'same-origin' })
 					.then(function (r) { return r.json(); })
 					.then(function (j) {

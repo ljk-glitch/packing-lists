@@ -28,6 +28,9 @@ function tourbook_design_defaults() {
 		'lbl_short'  => 'Cut short',
 		'lbl_changed' => 'Changed plan',
 		'lbl_after'  => 'after reaching %s', // Added when the tour has a summit. Empty = left out.
+		'webp'       => 1,    // Photos as WebP.
+		'img_max'    => 3000, // Longest side of the biggest copy (px).
+		'webp_q'     => 88,   // WebP quality (40-100).
 		'redirect'   => 1,
 		'redirect_from' => 'tourbook',
 		'redirect_to'   => '/tour-book/',
@@ -77,6 +80,9 @@ function tourbook_design_sanitize( $in ) {
 		'lbl_short' => isset( $in['lbl_short'] ) && '' !== trim( $in['lbl_short'] ) ? sanitize_text_field( $in['lbl_short'] ) : $d['lbl_short'],
 		'lbl_changed' => isset( $in['lbl_changed'] ) && '' !== trim( $in['lbl_changed'] ) ? sanitize_text_field( $in['lbl_changed'] ) : $d['lbl_changed'],
 		'lbl_after' => isset( $in['lbl_after'] ) ? sanitize_text_field( $in['lbl_after'] ) : $d['lbl_after'],
+		'webp'     => empty( $in['webp'] ) ? 0 : 1,
+		'img_max'  => $int( 'img_max', 800, 8000 ),
+		'webp_q'   => $int( 'webp_q', 40, 100 ),
 		'redirect' => empty( $in['redirect'] ) ? 0 : 1,
 		'redirect_from' => isset( $in['redirect_from'] ) ? trim( preg_replace( '#[^a-z0-9/_-]#', '', strtolower( (string) $in['redirect_from'] ) ), '/' ) : $d['redirect_from'],
 		'redirect_to' => isset( $in['redirect_to'] ) ? tourbook_local_path( (string) $in['redirect_to'] ) : $d['redirect_to'],
@@ -283,6 +289,10 @@ function tourbook_design_page() {
 	$num( 'map_h', __( 'Route map height, desktop', 'tourbook' ) );
 	$num( 'map_h_m', __( 'Route map height, phone', 'tourbook' ) );
 	echo '<tr><th scope="row"><label for="tbd_back_text">' . esc_html__( 'Link at the bottom', 'tourbook' ) . '</label></th><td><input id="tbd_back_text" name="back_text" class="regular-text" value="' . esc_attr( $d['back_text'] ) . '"><br><input name="back_url" class="regular-text" placeholder="' . esc_attr( tourbook_overview_url() ) . '" value="' . esc_attr( $d['back_url'] ) . '"><p class="description">' . esc_html__( 'Text and address of the link back to the tour book (address empty = the overview page). Text empty = no link.', 'tourbook' ) . '</p></td></tr>';
+	echo '</tbody></table><h2>' . esc_html__( 'Photos', 'tourbook' ) . '</h2><table class="form-table"><tbody>';
+	echo '<tr><th scope="row">' . esc_html__( 'WebP', 'tourbook' ) . '</th><td><label><input type="checkbox" name="webp" value="1"' . checked( $d['webp'], 1, false ) . '> ' . esc_html__( 'Save new photos as WebP (JPEG and HEIC; PNG stays as it is)', 'tourbook' ) . '</label><p class="description">' . esc_html( wp_image_editor_supports( array( 'mime_type' => 'image/webp' ) ) ? __( 'This server can write WebP.', 'tourbook' ) : __( 'This server cannot write WebP, so photos stay as they are.', 'tourbook' ) ) . '</p></td></tr>';
+	$num( 'img_max', __( 'Longest side of the biggest copy', 'tourbook' ), 'px', 100, __( 'Bigger photos are scaled down to this when uploaded; this is also the copy the big view opens. Smaller sizes for phones are made automatically.', 'tourbook' ) );
+	$num( 'webp_q', __( 'WebP quality', 'tourbook' ), '%', 1, __( '88 is hard to tell from the original. Lower = smaller files.', 'tourbook' ) );
 	echo '</tbody></table><h2>' . esc_html__( 'Dates and wording', 'tourbook' ) . '</h2><table class="form-table"><tbody>';
 	echo '<tr><th scope="row"><label for="tbd_date_fmt">' . esc_html__( 'Date format', 'tourbook' ) . '</label></th><td><select id="tbd_date_fmt" name="date_fmt">';
 	foreach ( array( 'j F Y', 'j M Y', 'd.m.Y', 'd.m.y', 'Y-m-d' ) as $f ) {
