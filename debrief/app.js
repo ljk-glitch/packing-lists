@@ -643,6 +643,7 @@ const runName=sp=>typeof sp==="string"&&own(NOLIO_RUN,sp)?NOLIO_RUN[sp]:"";
 let nCache=(c=>({at:Number.isFinite(c&&c.at)?c.at:0,list:Array.isArray(c&&c.list)?c.list.slice(0,100).map(cleanW).filter(Boolean):[]}))(ls.get(NCACHE,null)), nBusy=false;
 const fmtDur=s=>{s=Math.round(Number(s)||0);if(!s)return"";const h=Math.floor(s/3600),m=Math.round((s%3600)/60);return m===60?`${h+1}:00`:`${h}:${String(m).padStart(2,"0")}`};
 const isoDay=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const daysAgo=n=>isoDay(new Date(Date.now()-n*864e5));
 async function nolioGet(path,params){
   const u=new URL(NOLIO_API+path); Object.entries(params||{}).forEach(([k,v])=>u.searchParams.set(k,v));
   const r=await fetch(u.href,{headers:{Authorization:"Bearer "+nolioKey(),Accept:"application/json"}});
@@ -745,15 +746,62 @@ async function debriefNolio(id){
   ls.set(DRAFT,applyPatch(blank(),P)); go("form",null);
   toast(P.trk?"Filled from Nolio, GPS track attached":"Filled from Nolio");
 }
+// Historical browser (Fill from Nolio): any month, season or date range, paged with the API's cursor (100 per request,
+// one more request per tap on "Load more"). Filters run on the device. The FIT file and the summit lookup only run
+// for the one activity you tap (nolioPatch), never for the list.
+let NB=null;
+const NB_STYLE='style="min-height:44px;padding:10px 13px;border-radius:12px;border:1px solid var(--line);background:var(--surface2);width:100%;box-sizing:border-box"';
+const nbKind=w=>w.sport===NOLIO_SKI||NOLIO_XC.includes(w.sport)?"ski":w.sport==="spt_H5vx5Of2XbeazSo"?"hike":runName(w.sport)?"run":"other";
+const validDay=v=>typeof v==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&v>="2000-01-01"&&v<=today();
+function nbRanges(){
+  const o=[["Last 60 days",daysAgo(60),""]], y=new Date().getFullYear(), now=today();
+  for(let yr=y;yr>=y-2;yr--){ o.push(["Summer "+yr,yr+"-06-01",yr+"-09-30"]); o.push(["Winter "+(yr-1)+"/"+String(yr).slice(2),(yr-1)+"-12-01",yr+"-04-30"]); }
+  for(let i=0;i<24;i++){ const d=new Date(y,new Date().getMonth()-i,1); o.push([d.toLocaleDateString(undefined,{month:"long",year:"numeric"}),isoDay(d),isoDay(new Date(d.getFullYear(),d.getMonth()+1,0))]); }
+  return o.filter(r=>r[1]<=now);
+}
+async function nbLoad(reset){
+  if(!NB||(!reset&&NB.busy)) return;
+  if(reset) NB=Object.assign({},NB,{list:[],after:"",more:false,busy:false}); // a new object drops any answer still on its way
+  const N=NB; N.busy=true; N.err=""; nbDraw();
+  try{
+    const q={limit:100,date_from:N.from,fields:"id,name,sport,date_start,hour_start,duration,distance,elevation_gain,start_city"};
+    if(N.to) q.date_to=N.to; if(N.after) q.starting_after=N.after;
+    const j=await nolioGet("real/trainings/",q), d=arr(j&&j.data).slice(0,100), last=d.length&&d[d.length-1]&&d[d.length-1].id;
+    if(N!==NB) return;
+    N.list=N.list.concat(d.map(cleanW).filter(Boolean)); N.more=!!(j&&j.has_more)&&S.isId(last); N.after=N.more?last:"";
+  }catch(e){ if(N!==NB) return; N.err=e.status===401||e.status===403?"Nolio key not accepted. Check it under Data.":e.status===429?"Nolio asked to slow down. Try again in a while.":"Could not reach Nolio."; }
+  N.busy=false; nbDraw();
+}
+function nbDraw(){
+  const box=$("#nbList"); if(!box||!NB) return;
+  const used=new Set(tours.map(t=>t.nolio).filter(Boolean)), q=NB.q.trim().toLowerCase();
+  const rows=NB.list.filter(w=>(w.distance||w.elevation_gain)&&(NB.type==="all"||nbKind(w)===NB.type)&&(!NB.hide||!used.has(w.id))&&(!q||(w.name+" "+w.start_city).toLowerCase().includes(q)));
+  box.innerHTML=rows.map(w=>`<button type="button" class="tour" data-act="fillNolio" data-arg="${esc(w.id)}"><div class="grow" style="min-width:0"><b class="ellipsis">${esc(w.name||"Workout")}</b><div class="small muted ellipsis">${esc(wLine(w))}${used.has(w.id)?" · already documented":""}</div></div></button>`).join("")+
+    (NB.busy?`<div class="small muted">Loading…</div>`:NB.err?`<div class="small muted">${esc(NB.err)}</div>`:!rows.length?`<div class="small muted">${NB.list.length?"Nothing matches these filters.":"No workouts in this period."}</div>`:"")+
+    (!NB.busy&&NB.more?`<button type="button" class="btn block" data-act="nbMore">Load more (${NB.list.length} loaded)</button>`:"");
+}
+function nbRange(v){
+  const r=NB.ranges[+v], cu=$("#nbCustom");
+  if(v==="c"){ cu.classList.remove("hidden"); nbCustom(); return; }
+  if(!r) return; cu.classList.add("hidden"); NB.from=r[1]; NB.to=r[2]; nbLoad(true);
+}
+function nbCustom(){
+  const a=$("#nbFrom").value, b=$("#nbTo").value;
+  if(!validDay(a)||(b&&!validDay(b))||(b&&b<a)) return; // wait for a valid pair
+  NB.from=a; NB.to=b; nbLoad(true);
+}
 async function pickNolio(){
   const box=$("#nolioPick"); if(!box) return;
   if(!box.classList.contains("hidden")){box.classList.add("hidden");return}
-  box.classList.remove("hidden"); box.innerHTML=`<div class="small muted">Loading your ski tours…</div>`;
-  let list; try{list=(await nolioRecent(60)).filter(w=>w.distance||w.elevation_gain)}catch(e){box.innerHTML=`<div class="small muted">${e.status===401?"Nolio key not accepted. Check it under Data.":"Could not reach Nolio."}</div>`;return}
-  if(!list.length){box.innerHTML=`<div class="small muted">No workouts in Nolio in the last 60 days.</div>`;return}
-  const near=list.filter(w=>w.date_start===F.date);
-  box.innerHTML=(near.length?near:list).concat(near.length?list.filter(w=>w.date_start!==F.date):[]).slice(0,12).map(w=>
-    `<button type="button" class="tour" data-act="fillNolio" data-arg="${esc(w.id)}"><div class="grow" style="min-width:0"><b class="ellipsis">${esc(w.name||"Ski tour")}</b><div class="small muted ellipsis">${esc(wLine(w))}</div></div></button>`).join("");
+  box.classList.remove("hidden");
+  const ranges=nbRanges(); NB={ranges,from:ranges[0][1],to:"",type:"all",q:"",hide:true,list:[],after:"",more:false,busy:false,err:""};
+  box.innerHTML=`<select id="nbRange" class="sel" ${NB_STYLE}>${ranges.map((r,i)=>`<option value="${i}">${esc(r[0])}</option>`).join("")}<option value="c">Custom range…</option></select>
+    <div id="nbCustom" class="row hidden"><input type="date" id="nbFrom" aria-label="From" min="2000-01-01" max="${esc(today())}" ${NB_STYLE}><input type="date" id="nbTo" aria-label="To" min="2000-01-01" max="${esc(today())}" ${NB_STYLE}></div>
+    <div class="row"><select id="nbType" class="sel" aria-label="Type" ${NB_STYLE}>${[["all","All types"],["ski","Ski"],["run","Run"],["hike","Hike"],["other","Other"]].map(t=>`<option value="${t[0]}">${t[1]}</option>`).join("")}</select>
+      <input type="search" id="nbQ" placeholder="Search name" aria-label="Search name" autocomplete="off" maxlength="60" ${NB_STYLE}></div>
+    <label class="small row"><input type="checkbox" id="nbHide" checked> Hide already documented</label>
+    <div id="nbList" class="stack"></div>`;
+  nbLoad(true);
 }
 async function fillNolio(id){
   toast("Loading from Nolio…");
@@ -962,7 +1010,7 @@ const ACTS={
   export:exportJSON, copy:copyJSON, pickFile:()=>$("#importFile").click(), importPaste:()=>importText(($("#pasteBox")||{}).value), wipe,
   restore:a=>{const i=parseInt(a,10);if(i>=0)restoreCopy(i)},
   skipNolio:a=>(a==="all"||S.isId(a))&&skipNolio(a), debriefNolio:a=>S.isId(a)&&debriefNolio(a), fillNolio:a=>S.isId(a)&&fillNolio(a),
-  pickNolio, testNolio:()=>testNolio(), removeNolio:()=>setNolio(""), setNolio:()=>setNolio(($("#nolioKeyIn")||{}).value),
+  nbMore:()=>nbLoad(false), pickNolio, testNolio:()=>testNolio(), removeNolio:()=>setNolio(""), setNolio:()=>setNolio(($("#nolioKeyIn")||{}).value),
   dropTrack, dropPeak:a=>{const i=parseInt(a,10);if(i>=0)dropPeak(i)}, addPeak,
   dismissNote:a=>{if(own(notes,a)){delete notes[a];render()}},
 };
@@ -970,6 +1018,10 @@ document.addEventListener("click",e=>{
   const el=e.target.closest&&e.target.closest("[data-act]"); if(!el) return;
   const name=el.dataset.act; if(own(ACTS,name)) ACTS[name](el.dataset.arg);
 });
+document.addEventListener("change",e=>{ const t=e.target; if(!NB||!t||!t.closest||!t.closest("#nolioPick")) return;
+  if(t.id==="nbRange") nbRange(t.value); else if(t.id==="nbFrom"||t.id==="nbTo") nbCustom(); else if(t.id==="nbType"){NB.type=t.value;nbDraw()} else if(t.id==="nbHide"){NB.hide=t.checked;nbDraw()} });
+document.addEventListener("keydown",e=>{ if(e.key==="Enter"&&e.target&&e.target.id==="nbQ") e.preventDefault(); });
+document.addEventListener("input",e=>{ const t=e.target; if(t&&t.id==="nbQ"&&NB){NB.q=String(t.value).slice(0,60);nbDraw()} });
 document.addEventListener("input",e=>{ const t=e.target; if(t&&t.dataset&&t.dataset.input==="filter") filterTours(t.value); });
 
 render();

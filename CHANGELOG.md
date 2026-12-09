@@ -4,6 +4,7 @@ Newest first. Update in the same PR as every change (project rule). Plugin histo
 
 ## 2026-12-09
 
+- Debrief `debrief-v21` (Open PR): historical Nolio browser in *Fill from Nolio* (seasons, months, custom range, cursor paging, type filter, name search, hide documented, pick any activity). FIT and summit lookup only for the picked activity. Automatic 30-day suggestions unchanged. Three targeted tests added to `tests/browser-extra.test.js`.
 - Docs: recorded the owner-reported Lighthouse baselines (homepage 97/88/100/100, tour book 98/94/100/100, a tour page 97/90/100/100 for performance/accessibility/best practices/SEO; device mode unknown). Accessibility on the homepage (88) added to the roadmap as a future improvement.
 - Credentials rotated (Nolio key, GitHub sync token) after the hardened app went live; next rotation due about 9 June 2027.
 - Docs reconciled with the released state: PR 32 (security hardening, merge `3d05387`) and PR 33 (safety disclaimer, plugin 1.3.45, merge `f5aa20d`). Removed the "Open PR" notes; documented `photo-ack`, record-level merge, device-only `nolio.key`, strict sync, photo-removal retry, "Check now" and the hourly photo / daily tour import timing, the test results and the untested areas (Imagick, WebKit/iOS, HEIC, real GitHub/Nolio, Elementor). Tour import and photo import to WordPress confirmed working by the owner. Credential rotation order clarified: revoke old, deploy hardened app, only then enter new credentials.
