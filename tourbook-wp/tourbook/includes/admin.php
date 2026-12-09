@@ -29,7 +29,7 @@ function tourbook_details_box( $post ) {
 			continue;
 		}
 		$id   = 'tb_' . $k;
-		$wide = in_array( $k, array( 'subtitle', 'conditions' ), true ) ? ' tb-wide' : '';
+		$wide = in_array( $k, array( 'subtitle', 'conditions', 'gear', 'fueling' ), true ) ? ' tb-wide' : '';
 		echo '<p class="tb-f' . esc_attr( $wide ) . '"><label for="' . esc_attr( $id ) . '"><strong>' . esc_html( $f['label'] ) . '</strong></label><br>';
 		$val = $v( $k );
 		switch ( $k ) {
@@ -53,7 +53,9 @@ function tourbook_details_box( $post ) {
 				echo '</select>';
 				break;
 			case 'conditions':
-				echo '<textarea id="' . esc_attr( $id ) . '" name="tb[conditions]" rows="3" class="widefat">' . esc_textarea( $val ) . '</textarea>';
+			case 'gear':
+			case 'fueling':
+				echo '<textarea id="' . esc_attr( $id ) . '" name="tb[' . esc_attr( $k ) . ']" rows="3" class="widefat">' . esc_textarea( $val ) . '</textarea>';
 				break;
 			default:
 				$type = 'date' === $f['type'] ? 'date' : ( in_array( $f['type'], array( 'int', 'number' ), true ) ? 'number' : 'text' );

@@ -210,6 +210,11 @@ function tourbook_part_facts( $t ) {
 		}
 		$h .= '</div>';
 	}
+	foreach ( array( 'gear' => __( 'Gear', 'tourbook' ), 'fueling' => __( 'Fueling', 'tourbook' ) ) as $k => $label ) {
+		if ( ! empty( $t[ $k ] ) ) {
+			$h .= '<div class="tb-note tb-' . esc_attr( $k ) . '"><h2 class="tb-h">' . esc_html( $label ) . '</h2><p>' . nl2br( esc_html( $t[ $k ] ) ) . '</p></div>';
+		}
+	}
 	return $h . '</div>';
 }
 

@@ -201,7 +201,7 @@ class Tourbook_Widget_Facts extends Tourbook_Widget {
 	}
 	protected function register_controls() {
 		$this->start_controls_section( 'content', array( 'label' => __( 'Facts', 'tourbook' ) ) );
-		$this->add_control( 'note', array( 'type' => Controls_Manager::RAW_HTML, 'raw' => esc_html__( 'Start, summits, region, avalanche danger, activity and conditions from the tour details.', 'tourbook' ) ) );
+		$this->add_control( 'note', array( 'type' => Controls_Manager::RAW_HTML, 'raw' => esc_html__( 'Start, summits, region, avalanche danger, activity, conditions, gear and fueling from the tour details.', 'tourbook' ) ) );
 		$this->end_controls_section();
 	}
 	protected function render() {

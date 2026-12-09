@@ -1,7 +1,7 @@
 /* Tour book: in the Elementor editor, save a Tour details change at once and reload the preview. */
 ( function () {
 	'use strict';
-	var keys = [ 'tb_image', 'tb_date', 'tb_activity', 'tb_subtitle', 'tb_region', 'tb_start', 'tb_distance', 'tb_vert', 'tb_high', 'tb_time', 'tb_danger', 'tb_turned', 'tb_badge', 'tb_badge_text', 'tb_goal', 'tb_peaks', 'tb_featured', 'tb_conditions', 'tb_photos' ];
+	var keys = [ 'tb_image', 'tb_date', 'tb_activity', 'tb_subtitle', 'tb_region', 'tb_start', 'tb_distance', 'tb_vert', 'tb_high', 'tb_time', 'tb_danger', 'tb_turned', 'tb_badge', 'tb_badge_text', 'tb_goal', 'tb_peaks', 'tb_featured', 'tb_conditions', 'tb_gear', 'tb_fueling', 'tb_photos' ];
 	var timer = null;
 
 	function save() {

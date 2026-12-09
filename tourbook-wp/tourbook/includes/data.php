@@ -82,6 +82,8 @@ function tourbook_fields() {
 		'featured'   => array( 'label' => __( 'Show in highlights', 'tourbook' ), 'type' => 'bool' ),
 		'photos'     => array( 'label' => __( 'Photos', 'tourbook' ), 'type' => 'ids' ),
 		'conditions' => array( 'label' => __( 'Conditions', 'tourbook' ), 'type' => 'textarea', 'help' => __( 'Snow, weather, trail. Public.', 'tourbook' ) ),
+		'gear'       => array( 'label' => __( 'Gear', 'tourbook' ), 'type' => 'textarea', 'help' => __( 'Gear used or needed, e.g. "ski crampons, 1 axe, 30 m rope for the abseil". Public.', 'tourbook' ) ),
+		'fueling'    => array( 'label' => __( 'Fueling', 'tourbook' ), 'type' => 'textarea', 'help' => __( 'What you ate and drank, e.g. "2 gels, 1 bar, 1.5 l". Public.', 'tourbook' ) ),
 		'gpx'        => array( 'label' => __( 'GPX track', 'tourbook' ), 'type' => 'int' ),
 	);
 }

@@ -296,6 +296,8 @@ function tourbook_el_defaults() {
 		'peaks'      => '',
 		'featured'   => '',
 		'conditions' => '',
+		'gear'       => '',
+		'fueling'    => '',
 		'photos'     => array(),
 	);
 }
@@ -409,6 +411,8 @@ add_action(
 		$text( 'peaks', __( 'Summits reached (comma separated)', 'tourbook' ) );
 		$document->add_control( 'tb_featured', array( 'label' => __( 'Show in highlights', 'tourbook' ), 'type' => $cm::SWITCHER, 'return_value' => 'yes', 'default' => $def['featured'] ) );
 		$text( 'conditions', __( 'Conditions', 'tourbook' ), 'TEXTAREA' );
+		$text( 'gear', __( 'Gear used / needed', 'tourbook' ), 'TEXTAREA' );
+		$text( 'fueling', __( 'Fueling', 'tourbook' ), 'TEXTAREA' );
 		$document->add_control(
 			'tb_photos',
 			array(
@@ -442,7 +446,7 @@ add_action(
 			return array_key_exists( 'tb_' . $k, $s ) ? $s[ 'tb_' . $k ] : ( isset( $def[ $k ] ) ? $def[ $k ] : '' );
 		};
 		$in = array();
-		foreach ( array( 'date', 'activity', 'subtitle', 'region', 'start', 'distance', 'vert', 'high', 'time', 'danger', 'badge', 'badge_text', 'goal', 'conditions' ) as $k ) {
+		foreach ( array( 'date', 'activity', 'subtitle', 'region', 'start', 'distance', 'vert', 'high', 'time', 'danger', 'badge', 'badge_text', 'goal', 'conditions', 'gear', 'fueling' ) as $k ) {
 			if ( $has( $k ) ) {
 				$in[ $k ] = (string) $get( $k );
 			}
