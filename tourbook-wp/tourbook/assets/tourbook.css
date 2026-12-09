@@ -264,3 +264,36 @@ select.tb-pill { padding-right: 34px; appearance: none; -webkit-appearance: none
 
 
 
+
+/* Summits on the elevation profile: dot, thin leader, name and height in the strip's mono caps. */
+.tb-profile { --tb-rule: #b4532a; }
+.tb-profile.tb-winter { --tb-rule: #2f5d9e; }
+.tb-sd { position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: var(--tb-rule); box-shadow: 0 0 0 2px #fff; pointer-events: none; z-index: 1; }
+.tb-sl { --dx: 0px; --lift: 0px; --drop: 0px; position: absolute; transform: translate(calc(-50% + var(--dx)), calc(-100% - 10px - var(--lift))); display: flex; flex-direction: column; align-items: center; gap: 2px; font-family: ui-monospace, "SF Mono", Menlo, "Roboto Mono", Consolas, monospace; text-transform: uppercase; letter-spacing: .05em; line-height: 1.1; white-space: nowrap; pointer-events: none; z-index: 2; background: #fff; padding: 1px 3px; }
+.tb-sl b { font-size: 10px; font-weight: 600; color: #3a3a3a; }
+.tb-sl i { font-style: normal; font-size: 9px; color: var(--tb-rule); }
+.tb-sl::after { content: ""; position: absolute; top: 100%; left: calc(50% - var(--dx)); width: 1px; height: calc(6px + var(--lift) + var(--drop)); background: var(--tb-rule); }
+.tb-sl[hidden] { display: none; }
+.tb-profile.tb-sum-num .tb-sl b, .tb-profile.tb-sum-num .tb-sl i { display: none; }
+.tb-profile.tb-sum-num .tb-sl::before { content: attr(data-n); font-size: 10px; font-weight: 700; color: var(--tb-rule); }
+.tb-slist { display: none; list-style: none; margin: 8px 0 0; padding: 0; font-family: ui-monospace, "SF Mono", Menlo, "Roboto Mono", Consolas, monospace; text-transform: uppercase; font-size: 10px; letter-spacing: .05em; line-height: 1.7; color: #3a3a3a; columns: 2; column-gap: 16px; }
+.tb-slist li { break-inside: avoid; }
+.tb-slist b { color: var(--tb-rule); margin-right: 4px; }
+.tb-slist i { font-style: normal; color: #8a8a8a; }
+.tb-profile.tb-sum-num .tb-slist { display: block; }
+@media (max-width: 420px) { .tb-slist { columns: 1; } }
+
+/* Tour index map */
+.tb-index { margin: 0 0 16px; }
+.tb-imap { background: var(--tb-soft); z-index: 0; }
+.tb-imap .leaflet-control-attribution { font-size: 10px; }
+.tb-ileg { display: flex; gap: 16px; align-items: center; margin-top: 8px; font-family: ui-monospace, "SF Mono", Menlo, "Roboto Mono", Consolas, monospace; text-transform: uppercase; font-size: 10px; letter-spacing: .06em; color: #3a3a3a; }
+.tb-ileg i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; background: #b4532a; }
+.tb-ileg .tb-winter i { background: #2f5d9e; }
+.tb-ileg .tb-icount { margin-left: auto; color: #8a8a8a; }
+.tb-popup .leaflet-popup-content-wrapper { border-radius: 2px; padding: 0; overflow: hidden; box-shadow: 0 2px 12px rgba(0,0,0,.25); }
+.tb-popup .leaflet-popup-content { margin: 0; width: 220px !important; }
+.tb-pop { display: block; color: #3a3a3a !important; text-decoration: none; }
+.tb-pop img { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; }
+.tb-pop .tb-pop-k { display: block; padding: 9px 11px 0; font-family: ui-monospace, "SF Mono", Menlo, "Roboto Mono", Consolas, monospace; text-transform: uppercase; font-size: 9.5px; letter-spacing: .06em; }
+.tb-pop b { display: block; padding: 3px 11px 11px; font: 700 15px/1.25 "Tourbook Grotesk", Roboto, system-ui, sans-serif; }

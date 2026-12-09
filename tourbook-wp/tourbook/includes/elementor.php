@@ -228,7 +228,7 @@ add_action(
 	'elementor/widgets/register',
 	function ( $widgets ) {
 		require_once TOURBOOK_DIR . 'includes/elementor-widgets.php';
-		foreach ( array( 'Logo', 'Header', 'Stats', 'Route', 'Facts', 'Photos', 'Gpx', 'Pager', 'Lists' ) as $c ) {
+		foreach ( array( 'Logo', 'Header', 'Stats', 'Route', 'Facts', 'Photos', 'Gpx', 'Pager', 'Lists', 'Map' ) as $c ) {
 			$class = 'Tourbook_Widget_' . $c;
 			$widgets->register( new $class() );
 		}

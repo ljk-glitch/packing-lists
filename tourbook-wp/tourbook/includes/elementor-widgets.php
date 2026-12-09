@@ -446,3 +446,57 @@ class Tourbook_Widget_Lists extends Tourbook_Widget {
 		}
 	}
 }
+
+class Tourbook_Widget_Map extends Tourbook_Widget {
+	public function get_name() {
+		return 'tourbook-map';
+	}
+	public function get_title() {
+		return __( 'Tour index map', 'tourbook' );
+	}
+	public function get_icon() {
+		return 'eicon-map-pin';
+	}
+	public function get_script_depends() {
+		return array( 'tourbook-leaflet', 'tourbook' );
+	}
+	public function get_style_depends() {
+		return array( 'tourbook-leaflet', 'tourbook' );
+	}
+	protected function register_controls() {
+		$this->start_controls_section( 'content', array( 'label' => __( 'Tour index map', 'tourbook' ) ) );
+		$this->add_control(
+			'activity',
+			array(
+				'label'   => __( 'Activity', 'tourbook' ),
+				'type'    => Controls_Manager::SELECT,
+				'default' => '',
+				'options' => array( '' => __( 'All', 'tourbook' ) ) + tourbook_activities(),
+			)
+		);
+		$this->add_control(
+			'year',
+			array(
+				'label'       => __( 'Year', 'tourbook' ),
+				'type'        => Controls_Manager::TEXT,
+				'default'     => '',
+				'placeholder' => __( 'all, current or 2026', 'tourbook' ),
+			)
+		);
+		$this->add_control(
+			'height',
+			array(
+				'label'   => __( 'Height (px)', 'tourbook' ),
+				'type'    => Controls_Manager::NUMBER,
+				'default' => 460,
+				'min'     => 200,
+				'max'     => 1200,
+			)
+		);
+		$this->end_controls_section();
+	}
+	protected function render() {
+		$s = $this->get_settings_for_display();
+		echo tourbook_sc_map( array( 'activity' => $s['activity'], 'year' => $s['year'], 'height' => $s['height'] ) ); // phpcs:ignore WordPress.Security.EscapeOutput
+	}
+}

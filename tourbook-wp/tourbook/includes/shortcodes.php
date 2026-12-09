@@ -1,6 +1,6 @@
 <?php
 /**
- * Shortcodes: [tourbook_tours], [tourbook_stats], [tourbook_peaks], [tourbook_highlights].
+ * Shortcodes: [tourbook_tours], [tourbook_stats], [tourbook_peaks], [tourbook_highlights], [tourbook_map].
  * Use them in a Shortcode block on any page.
  */
 
@@ -10,6 +10,69 @@ add_shortcode( 'tourbook_tours', 'tourbook_sc_tours' );
 add_shortcode( 'tourbook_stats', 'tourbook_sc_stats' );
 add_shortcode( 'tourbook_peaks', 'tourbook_sc_peaks' );
 add_shortcode( 'tourbook_highlights', 'tourbook_sc_highlights' );
+add_shortcode( 'tourbook_map', 'tourbook_sc_map' );
+
+/**
+ * Tour index map: one swisstopo map with a dot for every published tour at its high point
+ * (never the start), blue for winter tours, rust for summer. Tap a dot for the tour.
+ * [tourbook_map activity="ski" year="2026" height="460"]
+ */
+function tourbook_sc_map( $atts ) {
+	$a = shortcode_atts(
+		array(
+			'activity' => '',
+			'year'     => '',
+			'height'   => 460,
+		),
+		$atts,
+		'tourbook_map'
+	);
+	tourbook_enqueue( true );
+	$pins = array();
+	foreach ( tourbook_tours( array( 'activity' => sanitize_text_field( $a['activity'] ), 'year' => tourbook_year_arg( $a['year'] ) ) ) as $t ) {
+		$pos   = null;
+		$track = tourbook_track( $t['id'] );
+		if ( $track && ! empty( $track['top'] ) ) {
+			$pos = $track['top'];
+		} else {
+			foreach ( $t['peaks'] as $term ) {
+				$la = (float) get_term_meta( $term->term_id, '_tb_lat', true );
+				$lo = (float) get_term_meta( $term->term_id, '_tb_lon', true );
+				if ( $la || $lo ) {
+					$pos = array( round( $la, 4 ), round( $lo, 4 ) );
+					break;
+				}
+			}
+		}
+		if ( ! $pos ) {
+			continue;
+		}
+		$img    = get_the_post_thumbnail_url( $t['id'], 'medium_large' );
+		$pins[] = array(
+			'p' => $pos,
+			'w' => tourbook_is_winter( $t['activity'] ) ? 1 : 0,
+			't' => $t['title'],
+			'u' => $t['url'],
+			'd' => gmdate( 'd.m.y', strtotime( $t['date'] ) ),
+			'k' => tourbook_label( $t ),
+			'i' => $img ? $img : '',
+		);
+	}
+	$hgt = max( 200, min( 1200, (int) $a['height'] ) );
+	if ( ! $pins ) {
+		return '<p class="tb-empty">' . esc_html__( 'No tours with a GPS track published yet.', 'tourbook' ) . '</p>';
+	}
+	$kinds = array_unique( array_column( $pins, 'w' ) );
+	$leg   = '';
+	if ( in_array( 1, $kinds, true ) ) {
+		$leg .= '<span class="tb-winter"><i></i>' . esc_html__( 'Winter', 'tourbook' ) . '</span>';
+	}
+	if ( in_array( 0, $kinds, true ) ) {
+		$leg .= '<span class="tb-summer"><i></i>' . esc_html__( 'Summer', 'tourbook' ) . '</span>';
+	}
+	return '<figure class="tb-index"><div class="tb-imap" style="height:' . $hgt . 'px" data-pins="' . esc_attr( wp_json_encode( $pins ) ) . '" role="img" aria-label="' . esc_attr__( 'Map of all tours', 'tourbook' ) . '"></div>'
+		. '<figcaption class="tb-ileg">' . $leg . '<span class="tb-icount">' . esc_html( sprintf( _n( '%s tour', '%s tours', count( $pins ), 'tourbook' ), count( $pins ) ) ) . '</span></figcaption></figure>';
+}
 
 function tourbook_sc_tours( $atts ) {
 	$a     = shortcode_atts(

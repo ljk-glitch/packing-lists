@@ -85,6 +85,8 @@ function tourbook_parse_gpx( $path, $trim_m = 0 ) {
 
 	// Profile: about 240 evenly spaced samples.
 	$profile = array();
+	$pll     = array();
+	$top     = null;
 	if ( null !== $max ) {
 		$steps = 240;
 		$j     = 0;
@@ -99,7 +101,14 @@ function tourbook_parse_gpx( $path, $trim_m = 0 ) {
 			}
 			if ( $k < count( $pts ) ) {
 				$profile[] = array( round( $d, 3 ), round( $pts[ $k ][2] ) );
+				$pll[]     = array( round( $pts[ $k ][0], 5 ), round( $pts[ $k ][1], 5 ) );
 			}
+		}
+	}
+
+	foreach ( $pts as $p ) {
+		if ( null !== $p[2] && ( null === $top || $p[2] > $top[2] ) ) {
+			$top = $p;
 		}
 	}
 
@@ -111,6 +120,8 @@ function tourbook_parse_gpx( $path, $trim_m = 0 ) {
 		'min'     => null === $min ? 0 : (int) round( $min ),
 		'seconds' => (int) $seconds,
 		'profile' => $profile,
+		'pll'     => $pll, // [lat, lon] of each profile sample, to put summits on the profile.
+		'top'     => $top ? array( round( $top[0], 4 ), round( $top[1], 4 ) ) : null, // High point, for the tour index map.
 		'line'    => tourbook_simplify( tourbook_trim_line( $pts, $cum, $dist, $trim_m ), 600 ),
 	);
 }
@@ -203,7 +214,7 @@ function tourbook_sync_track( $post_id ) {
 }
 
 function tourbook_track_sig( $post_id, $att, $path ) {
-	return $att . ':' . ( $path && file_exists( $path ) ? filemtime( $path ) : 0 ) . ':' . tourbook_trim_m( $post_id );
+	return $att . ':' . ( $path && file_exists( $path ) ? filemtime( $path ) : 0 ) . ':' . tourbook_trim_m( $post_id ) . ':2';
 }
 
 /** Decoded cached track of a tour, or null. Re-parses once if the file or the trim setting changed. */

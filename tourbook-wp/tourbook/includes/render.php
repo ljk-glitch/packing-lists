@@ -253,7 +253,7 @@ function tourbook_part_route( $t, $map = true, $profile = true, $heading = true 
 			$h .= '<div class="tb-map" data-line="' . esc_attr( wp_json_encode( $track['line'] ) ) . '" data-winter="' . ( tourbook_is_winter( $t['activity'] ) ? '1' : '0' ) . '" role="img" aria-label="' . esc_attr__( 'Map of the route', 'tourbook' ) . '"></div>';
 		}
 		if ( $profile && ! empty( $track['profile'] ) ) {
-			$h .= tourbook_profile_svg( $track['profile'] );
+			$h .= tourbook_profile_svg( $track['profile'], tourbook_profile_summits( $t, $track ), tourbook_is_winter( $t['activity'] ) );
 		}
 	}
 	return $h;
@@ -345,13 +345,86 @@ function tourbook_pager( $t ) {
 	return $h . '</nav>';
 }
 
-/** Elevation profile as an inline SVG (no JavaScript needed). */
-function tourbook_profile_svg( $profile ) {
+/**
+ * Where the tour's summits are on the elevation profile: by the summit's position when the debrief
+ * app gave one, otherwise the local high point closest to the summit's height. Sorted along the track.
+ *
+ * @return array [name, elevation, sample index]
+ */
+function tourbook_profile_summits( $t, $track ) {
+	$prof = $track['profile'];
+	$n    = count( $prof );
+	if ( ! $n || empty( $t['peaks'] ) ) {
+		return array();
+	}
+	$pll = isset( $track['pll'] ) && count( $track['pll'] ) === $n ? $track['pll'] : array();
+	// Local high points: higher than everything within 4 samples either side.
+	$tops = array();
+	for ( $i = 0; $i < $n; $i++ ) {
+		$ok = true;
+		for ( $j = max( 0, $i - 4 ); $j <= min( $n - 1, $i + 4 ) && $ok; $j++ ) {
+			$ok = $prof[ $j ][1] < $prof[ $i ][1] || ( $prof[ $j ][1] === $prof[ $i ][1] && $j >= $i );
+		}
+		if ( $ok ) {
+			$tops[] = $i;
+		}
+	}
+	$hi   = array_keys( array_column( $prof, 1 ), max( array_column( $prof, 1 ) ) )[0];
+	$out  = array();
+	$used = array();
+	foreach ( $t['peaks'] as $term ) {
+		$ele = (int) get_term_meta( $term->term_id, '_tb_height', true );
+		$la  = (float) get_term_meta( $term->term_id, '_tb_lat', true );
+		$lo  = (float) get_term_meta( $term->term_id, '_tb_lon', true );
+		$idx = null;
+		if ( $pll && ( $la || $lo ) ) {
+			$best = 1e9;
+			foreach ( $pll as $i => $p ) {
+				$d = tourbook_haversine( $la, $lo, $p[0], $p[1] );
+				if ( $d < $best ) {
+					$best = $d;
+					$idx  = $i;
+				}
+			}
+			if ( $best > 0.4 ) {
+				$idx = null;
+			}
+		}
+		if ( null === $idx && $ele ) {
+			$best = 90; // GPS heights are often off by a few tens of metres.
+			foreach ( $tops as $i ) {
+				$d = abs( $prof[ $i ][1] - $ele );
+				if ( $d < $best && ! isset( $used[ $i ] ) ) {
+					$best = $d;
+					$idx  = $i;
+				}
+			}
+		}
+		if ( null === $idx && 1 === count( $t['peaks'] ) && ! $t['turned'] ) {
+			$idx = $hi;
+		}
+		if ( null === $idx ) {
+			continue;
+		}
+		$used[ $idx ] = true;
+		$out[]        = array( $term->name, $ele ? $ele : (int) $prof[ $idx ][1], $idx );
+	}
+	usort(
+		$out,
+		function ( $a, $b ) {
+			return $a[2] - $b[2];
+		}
+	);
+	return $out;
+}
+
+/** Elevation profile as an inline SVG (no JavaScript needed), with the summits labelled. */
+function tourbook_profile_svg( $profile, $summits = array(), $winter = true ) {
 	$w    = 800;
 	$hgt  = 220;
 	$pl   = 4;
 	$pr   = 12;
-	$pt   = 22;
+	$pt   = $summits ? 58 : 22; // Room above the line for the summit names.
 	$pb   = 26;
 	$km   = end( $profile )[0];
 	$eles = array_column( $profile, 1 );
@@ -393,8 +466,25 @@ function tourbook_profile_svg( $profile ) {
 	for ( $d = 0; $d <= $km + 0.001; $d += $kstep ) {
 		$lbl .= $lb( $x( $d ), $hgt - 4, 0 === $d ? 'tb-lb-x tb-lb-x0' : 'tb-lb-x', $d . ( 0 === $d ? ' km' : '' ) );
 	}
+	// Summit markers: name and height above a dot. The script moves labels that would overlap,
+	// and switches to numbers with a list below when there are too many to fit.
+	$sum  = '';
+	$list = '';
+	$ontop = false;
+	// Labels share one line just above the highest marked summit, with a leader down to each dot.
+	$ycom = $summits ? min( array_map( function ( $s ) use ( $profile, $y ) { return $y( $profile[ $s[2] ][1] ); }, $summits ) ) : 0;
+	foreach ( $summits as $i => $s ) {
+		$p      = $profile[ $s[2] ];
+		$drop   = round( ( $y( $p[1] ) - $ycom ) / $hgt * 200, 1 ); // The profile box is 200 px high.
+		$ontop  = $ontop || abs( $p[0] - $top[0] ) < $km / 60;
+		$sum   .= '<span class="tb-sd" style="left:' . round( $x( $p[0] ) / $w * 100, 2 ) . '%;top:' . round( $y( $p[1] ) / $hgt * 100, 2 ) . '%"></span>'
+			. '<span class="tb-sl" data-n="' . ( $i + 1 ) . '" style="left:' . round( $x( $p[0] ) / $w * 100, 2 ) . '%;top:' . round( $ycom / $hgt * 100, 2 ) . '%;--drop:' . $drop . 'px"><b>' . esc_html( $s[0] ) . '</b><i>' . esc_html( tourbook_num( $s[1] ) ) . '</i></span>';
+		$list  .= '<li><b>' . ( $i + 1 ) . '</b> ' . esc_html( $s[0] ) . ' <i>' . esc_html( tourbook_num( $s[1] ) ) . '</i></li>';
+	}
+	$toplb = $ontop ? '' : $lb( $x( $top[0] ), $y( $top[1] ) - 6, 'tb-lb-top', tourbook_num( $top[1] ) . ' m' );
+	$topc  = $ontop ? '' : '<circle class="tb-top" cx="' . $x( $top[0] ) . '" cy="' . $y( $top[1] ) . '" r="4"/>';
 	$data = wp_json_encode( $profile );
-	return '<figure class="tb-profile"><div class="tb-pbox"><svg viewBox="0 0 ' . $w . ' ' . $hgt . '" preserveAspectRatio="none" role="img" aria-label="' . esc_attr(
+	return '<figure class="tb-profile' . ( $summits ? ' tb-has-sum ' . ( $winter ? 'tb-winter' : 'tb-summer' ) : '' ) . '"><div class="tb-pbox"><svg viewBox="0 0 ' . $w . ' ' . $hgt . '" preserveAspectRatio="none" role="img" aria-label="' . esc_attr(
 		sprintf(
 			/* translators: 1: lowest, 2: highest elevation, 3: km */
 			__( 'Elevation profile from %1$s m to %2$s m over %3$s km', 'tourbook' ),
@@ -406,9 +496,9 @@ function tourbook_profile_svg( $profile ) {
 		. $grid
 		. '<polygon class="tb-area" points="' . $x( 0 ) . ',' . $base . ' ' . $line . ' ' . $x( $km ) . ',' . $base . '"/>'
 		. '<polyline class="tb-line" points="' . $line . '"/>'
-		. '<circle class="tb-top" cx="' . $x( $top[0] ) . '" cy="' . $y( $top[1] ) . '" r="4"/>'
+		. $topc
 		. '<g class="tb-hover" hidden><line y1="' . $pt . '" y2="' . $base . '"/><circle r="4"/></g>'
-		. '</svg>' . $lbl . $lb( $x( $top[0] ), $y( $top[1] ) - 6, 'tb-lb-top', tourbook_num( $top[1] ) . ' m' ) . '</div><figcaption class="tb-readout" aria-live="polite"></figcaption></figure>';
+		. '</svg>' . $lbl . $toplb . $sum . '</div>' . ( $list ? '<ol class="tb-slist">' . $list . '</ol>' : '' ) . '<figcaption class="tb-readout" aria-live="polite"></figcaption></figure>';
 }
 
 /** One tour card: featured image, badges, title, meta line. */

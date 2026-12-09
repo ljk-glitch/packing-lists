@@ -108,7 +108,10 @@ function tourbook_debrief_public( $d ) {
 		foreach ( $d['peaks'] as $pk ) {
 			if ( is_array( $pk ) && isset( $pk['n'] ) && is_scalar( $pk['n'] ) && '' !== trim( (string) $pk['n'] ) ) {
 				$e       = isset( $pk['e'] ) && is_numeric( $pk['e'] ) ? (int) $pk['e'] : 0;
-				$peaks[] = array( sanitize_text_field( substr( (string) $pk['n'], 0, 80 ) ), $e > 0 && $e < 9000 ? $e : 0 );
+				$la      = isset( $pk['lat'] ) && is_numeric( $pk['lat'] ) ? (float) $pk['lat'] : 0;
+				$lo      = isset( $pk['lon'] ) && is_numeric( $pk['lon'] ) ? (float) $pk['lon'] : 0;
+				$ok      = abs( $la ) <= 90 && abs( $lo ) <= 180 && ( $la || $lo );
+				$peaks[] = array( sanitize_text_field( substr( (string) $pk['n'], 0, 80 ) ), $e > 0 && $e < 9000 ? $e : 0, $ok ? round( $la, 5 ) : 0, $ok ? round( $lo, 5 ) : 0 );
 			}
 		}
 	}
@@ -144,6 +147,14 @@ function tourbook_peak_from_title( $title ) {
 	return sanitize_text_field( trim( $n, " \t-–" ) );
 }
 
+/** Remember where a summit is (from the debrief app), so it can be marked on elevation profiles. */
+function tourbook_peak_coords( $tid, $pk ) {
+	if ( ! empty( $pk[2] ) && ! get_term_meta( $tid, '_tb_lat', true ) ) {
+		update_term_meta( $tid, '_tb_lat', $pk[2] );
+		update_term_meta( $tid, '_tb_lon', $pk[3] );
+	}
+}
+
 /** Put the summits of a debrief on a tour: detected summits, else (not turned back) the tour name. */
 function tourbook_assign_peaks( $post_id, $t ) {
 	$list = $t['peaks'];
@@ -166,6 +177,7 @@ function tourbook_assign_peaks( $post_id, $t ) {
 		if ( $pk[1] && ! get_term_meta( $tid, '_tb_height', true ) ) {
 			update_term_meta( $tid, '_tb_height', $pk[1] );
 		}
+		tourbook_peak_coords( $tid, $pk );
 		$ids[] = $tid;
 	}
 	if ( $ids ) {

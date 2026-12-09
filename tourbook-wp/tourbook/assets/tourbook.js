@@ -76,6 +76,37 @@
 		svg.addEventListener('pointerleave', function () { g.setAttribute('hidden', ''); out.textContent = ''; });
 	});
 
+	/* Summit labels on the profile: keep them inside the box, lift the ones that would overlap,
+	   and switch to numbers with a list below when even that does not fit. */
+	$$('.tb-profile.tb-has-sum', root).filter(function (f) { return !f.dataset.tbSum && (f.dataset.tbSum = '1'); }).forEach(function (fig) {
+		var pbox = fig.querySelector('.tb-pbox'), labels = $$('.tb-sl', fig);
+		function fit(num) {
+			fig.classList.toggle('tb-sum-num', num);
+			pbox.style.marginTop = '';
+			var B = pbox.getBoundingClientRect(), placed = [], ok = true, minTop = B.top;
+			labels.forEach(function (l) {
+				l.style.setProperty('--dx', '0px'); l.style.setProperty('--lift', '0px');
+				var r = l.getBoundingClientRect(), dx = 0;
+				if (r.left < B.left) { dx = B.left - r.left; } else if (r.right > B.right) { dx = B.right - r.right; }
+				l.style.setProperty('--dx', dx + 'px');
+				var R = { l: r.left + dx - 3, r: r.right + dx + 3, t: r.top, b: r.bottom }, step = r.height + 3, lift = 0, tries = num ? 6 : 2;
+				function hit(k) { return placed.some(function (p) { return R.l < p.r && R.r > p.l && R.t - k < p.b && R.b - k > p.t; }); }
+				while (hit(lift) && tries-- > 0) { lift += step; }
+				if (hit(lift)) { ok = false; }
+				l.style.setProperty('--lift', lift + 'px');
+				placed.push({ l: R.l, r: R.r, t: R.t - lift, b: R.b - lift });
+				minTop = Math.min(minTop, R.t - lift);
+			});
+			if (minTop < B.top) { pbox.style.marginTop = Math.ceil(B.top - minTop) + 'px'; }
+			return ok;
+		}
+		function layout() { if (!fit(false)) { fit(true); } }
+		layout();
+		var t;
+		window.addEventListener('resize', function () { clearTimeout(t); t = setTimeout(layout, 120); });
+		if (document.fonts && document.fonts.ready) { document.fonts.ready.then(layout); }
+	});
+
 	maps(root);
 	mosaics(root);
 	}
@@ -158,6 +189,7 @@
 
 	function maps(root) {
 		if (!window.L) { window.addEventListener('load', function () { if (window.L) { maps(root); } }); return; }
+		indexMaps(root);
 		$$('.tb-map', root).filter(once).forEach(function (el) {
 			var line = JSON.parse(el.dataset.line || '[]');
 			if (line.length < 2) { return; }
@@ -177,6 +209,37 @@
 			map.fitBounds(route.getBounds(), { padding: [24, 24] });
 		});
 	}
+	/* Tour index map: a dot per tour at its high point. */
+	function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
+	function indexMaps(root) {
+		if (!window.L) { return; }
+		$$('.tb-imap', root).filter(once).forEach(function (el) {
+			var pins = JSON.parse(el.dataset.pins || '[]');
+			if (!pins.length) { return; }
+			var swiss = L.tileLayer('https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.pixelkarte-grau/default/current/3857/{z}/{x}/{y}.jpeg', {
+				maxZoom: 18, attribution: '© <a href="https://www.swisstopo.admin.ch/">swisstopo</a>'
+			});
+			var colour = L.tileLayer('https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.pixelkarte-farbe/default/current/3857/{z}/{x}/{y}.jpeg', {
+				maxZoom: 18, attribution: '© <a href="https://www.swisstopo.admin.ch/">swisstopo</a>'
+			});
+			var topo = L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+				maxZoom: 17, subdomains: 'abc', attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, <a href="https://opentopomap.org">OpenTopoMap</a>'
+			});
+			var map = L.map(el, { scrollWheelZoom: false, layers: [swiss] });
+			L.control.layers({ 'swisstopo grey': swiss, 'swisstopo': colour, 'OpenTopoMap': topo }, null, { position: 'topright' }).addTo(map);
+			var group = L.featureGroup().addTo(map);
+			pins.forEach(function (p) {
+				var c = p.w ? '#2f5d9e' : '#b4532a';
+				var html = '<a class="tb-pop" href="' + esc(p.u) + '">' + (p.i ? '<img src="' + esc(p.i) + '" alt="" loading="lazy">' : '') +
+					'<span class="tb-pop-k" style="color:' + c + '">' + esc(p.k) + ' · ' + esc(p.d) + '</span><b>' + esc(p.t) + '</b></a>';
+				L.circleMarker(p.p, { radius: 7, color: '#fff', weight: 2, fillColor: c, fillOpacity: 1 }).addTo(group)
+					.bindPopup(html, { className: 'tb-popup', maxWidth: 240, minWidth: 200, closeButton: false });
+			});
+			var b = group.getBounds();
+			if (pins.length === 1) { map.setView(b.getCenter(), 11); } else { map.fitBounds(b, { padding: [28, 28], maxZoom: 12 }); }
+		});
+	}
+
 	if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', function () { init(document); }); } else { init(document); }
 
 	/* Elementor: widgets are re-rendered in the editor preview, so set them up again each time. */
@@ -184,7 +247,7 @@
 		if (!window.elementorFrontend || !elementorFrontend.hooks) { return; }
 		elementorFrontend.hooks.addAction('frontend/element_ready/global', function ($scope) {
 			var el = $scope && $scope[0];
-			if (el && (el.classList.contains('elementor-widget-image-gallery') || el.querySelector('.tb-map, .tb-profile, .tb-tours, .tb-peaks, .tb-mosaic'))) { init(el); }
+			if (el && (el.classList.contains('elementor-widget-image-gallery') || el.querySelector('.tb-map, .tb-imap, .tb-profile, .tb-tours, .tb-peaks, .tb-mosaic'))) { init(el); }
 		});
 	});
 })();

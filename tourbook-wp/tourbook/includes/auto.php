@@ -126,6 +126,12 @@ function tourbook_run_auto_import() {
 		if ( ! $t['debrief_id'] ) {
 			continue;
 		}
+		foreach ( $t['peaks'] as $pk ) {
+			$term = ! empty( $pk[2] ) ? get_term_by( 'name', $pk[0], 'tour_peak' ) : null;
+			if ( $term ) {
+				tourbook_peak_coords( $term->term_id, $pk );
+			}
+		}
 		if ( isset( $existing[ $t['debrief_id'] ] ) ) {
 			$pid = $existing[ $t['debrief_id'] ];
 			if ( 'draft' === get_post_status( $pid ) && tourbook_fill_draft( $pid, $t ) ) {
