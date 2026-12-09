@@ -851,15 +851,22 @@ function tourbook_teaser_html( $a ) {
 			'url'        => '',
 			'link_text'  => 'open the tour book',
 			'photo'      => true,
+			'top'        => 36,
+			'gap'        => 18,
+			'ratio'      => '4/3',
+			'inline'     => true, // Elementor sets the spacing itself (responsive), the shortcode inline.
 		)
 	);
+	$ratios = array( '4/3', '3/2', '1/1', '4/5', '16/9' );
+	$ratio  = in_array( $a['ratio'], $ratios, true ) ? $a['ratio'] : '4/3';
+	$style  = sprintf( '--tb-top:%dpx;--tb-hgap:%dpx;--tb-ratio:%s', max( 0, min( 200, (int) $a['top'] ) ), max( 0, min( 100, (int) $a['gap'] ) ), str_replace( '/', ' / ', $ratio ) );
 	$card = tourbook_feature_html( (int) $a['tour'], (string) $a['activity'], (string) $a['label'], false, (string) $a['url'], (string) $a['link_text'], false, 'small' );
 	$card = str_replace( 'class="tb-feature ', 'class="tb-feature tb-teaser-card' . ( $a['photo'] ? '' : ' tb-nophoto' ) . ' ', $card );
 	if ( '' !== trim( (string) $a['text'] ) ) {
 		// Own text under the tour title, above the link.
 		$card = preg_replace( '/<span class="tb-cstrip">/', '<span class="tb-cintro">' . str_replace( '$', '&#36;', esc_html( trim( (string) $a['text'] ) ) ) . '</span><span class="tb-cstrip">', $card, 1 );
 	}
-	$h    = '<div class="tb-teaser">';
+	$h    = '<div class="tb-teaser"' . ( $a['inline'] ? ' style="' . esc_attr( $style ) . '"' : '' ) . '>';
 	if ( '' !== trim( (string) $a['heading'] ) ) {
 		$h .= '<h2 class="tb-teaser-h">' . esc_html( $a['heading'] ) . '</h2>';
 	}

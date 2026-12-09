@@ -726,6 +726,48 @@ class Tourbook_Widget_Teaser extends Tourbook_Widget {
 		$this->add_control( 'url', array( 'label' => __( 'Link', 'tourbook' ), 'type' => Controls_Manager::URL, 'default' => array( 'url' => '' ), 'placeholder' => home_url( '/tour-book/' ), 'options' => false ) );
 		$this->add_control( 'link_text', array( 'label' => __( 'Link text', 'tourbook' ), 'type' => Controls_Manager::TEXT, 'default' => 'open the tour book' ) );
 		$this->end_controls_section();
+
+		// Layout: photo shape and every space, per device (desktop / tablet / phone).
+		$this->start_controls_section( 'layout', array( 'label' => __( 'Photo and spacing', 'tourbook' ), 'tab' => Controls_Manager::TAB_STYLE ) );
+		$this->add_responsive_control(
+			'ratio',
+			array(
+				'label'     => __( 'Photo shape', 'tourbook' ),
+				'type'      => Controls_Manager::SELECT,
+				'default'   => '4 / 3',
+				'options'   => array(
+					'4 / 3'  => '4:3',
+					'3 / 2'  => '3:2',
+					'1 / 1'  => '1:1',
+					'4 / 5'  => __( '4:5 (upright)', 'tourbook' ),
+					'16 / 9' => '16:9',
+				),
+				'selectors' => array( '{{WRAPPER}} .tb-teaser' => '--tb-ratio: {{VALUE}};' ),
+			)
+		);
+		$spaces = array(
+			'sp_top'   => array( __( 'Space above the heading', 'tourbook' ), 36, '--tb-top' ),
+			'sp_head'  => array( __( 'Space below the heading', 'tourbook' ), 18, '--tb-hgap' ),
+			'sp_photo' => array( __( 'Space below the photo', 'tourbook' ), 12, '--tb-phgap' ),
+			'sp_kick'  => array( __( 'Space below "latest tour"', 'tourbook' ), 6, '--tb-kgap' ),
+			'sp_title' => array( __( 'Space below the title', 'tourbook' ), 8, '--tb-tgap' ),
+			'sp_link'  => array( __( 'Space above the link', 'tourbook' ), 18, '--tb-lgap' ),
+			'sp_end'   => array( __( 'Space below the link', 'tourbook' ), 0, '--tb-end' ),
+		);
+		foreach ( $spaces as $id => $c ) {
+			$this->add_responsive_control(
+				$id,
+				array(
+					'label'      => $c[0],
+					'type'       => Controls_Manager::SLIDER,
+					'size_units' => array( 'px' ),
+					'range'      => array( 'px' => array( 'min' => 0, 'max' => 160 ) ),
+					'default'    => array( 'unit' => 'px', 'size' => $c[1] ),
+					'selectors'  => array( '{{WRAPPER}} .tb-teaser' => $c[2] . ': {{SIZE}}{{UNIT}};' ),
+				)
+			);
+		}
+		$this->end_controls_section();
 	}
 	protected function render() {
 		$s = $this->get_settings_for_display();
@@ -741,6 +783,7 @@ class Tourbook_Widget_Teaser extends Tourbook_Widget {
 				'url'       => $url,
 				'link_text' => (string) $s['link_text'],
 				'photo'     => 'yes' === $s['photo'],
+				'inline'    => false,
 			)
 		);
 	}
