@@ -135,6 +135,7 @@ textarea.notes{min-height:200px}
 .summer .sect .num{display:none}
 </style>
 <script src="../sync.js" data-app="debrief"></script>
+<script src="photos.js"></script>
 </head>
 <body>
 <main class="wrap" id="app"></main>
@@ -221,7 +222,7 @@ function render(){
   const app=$("#app");
   if(view.name==="tours") app.innerHTML=viewTours();
   else if(view.name==="form") { app.innerHTML=viewForm(view.arg,view.keep); bindForm(); }
-  else if(view.name==="detail") app.innerHTML=viewDetail(view.arg);
+  else if(view.name==="detail"){ app.innerHTML=viewDetail(view.arg); if(window.Photos) Photos.mount(view.arg); }
   else if(view.name==="patterns") app.innerHTML=viewPatterns();
   else if(view.name==="data") app.innerHTML=viewData();
 }
@@ -436,12 +437,13 @@ function viewDetail(id){
   if(t.lesson) h+=`<div class="ins good" style="margin-bottom:12px"><div><div class="small muted">Lesson</div><b>${esc(t.lesson)}</b></div></div>`;
   h+=`<div class="card"><dl class="kv">${rows.map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join("")||"<dd class='muted'>No details logged.</dd>"}</dl></div>`;
   if(t.trk) h+=`<h2>Track</h2><div class="card">${trackSvg(t.trk,t.peaks)}${!t.peaksChecked?`<button class="btn block" style="margin-top:10px" onclick="detectSummits('${t.id}')">Find summits on this track</button>`:""}<button class="btn block" style="margin-top:10px" onclick="downloadGpx('${t.id}')">Download GPX</button></div>`;
+  h+=`<h2>Photos</h2><div class="card" id="photoBox" data-tour="${t.id}"></div>`;
   if(t.keyDecision) h+=`<h2>Key decision</h2><div class="card">${esc(t.keyDecision).replace(/\n/g,"<br>")}</div>`;
   if(t.story) h+=`<h2>Notes</h2><div class="card">${esc(t.story).replace(/\n/g,"<br>")}</div>`;
   h+=`<div class="row" style="margin-top:18px"><button class="btn danger" onclick="delTour('${t.id}')">Delete</button><span class="grow"></span><button class="btn" onclick="go('tours')">Back</button><button class="btn primary" onclick="go('form','${t.id}')">Edit</button></div>`;
   return h;
 }
-function delTour(id){ if(!confirm("Delete this debrief? This can't be undone.")) return; tours=tours.filter(t=>t.id!==id); save(); toast("Deleted"); go("tours"); }
+function delTour(id){ if(!confirm("Delete this debrief? This can't be undone.")) return; tours=tours.filter(t=>t.id!==id); save(); if(window.Photos) Photos.dropTour(id); toast("Deleted"); go("tours"); }
 
 /* ---------- patterns ---------- */
 let pFilter="all";
