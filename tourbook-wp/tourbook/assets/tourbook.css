@@ -237,7 +237,8 @@ select.tb-pill { padding-right: 34px; appearance: none; -webkit-appearance: none
 .tb-strip { --tb-rule: #b4532a; margin: 12px auto 14px; max-width: 420px; text-align: center; }
 .tb-strip.tb-winter { --tb-rule: #2f5d9e; }
 .tb-strip dl { display: flex; margin: 0; border-top: 1px solid var(--tb-rule); border-bottom: 1px solid var(--tb-rule); }
-.tb-strip dl > div { flex: 1 1 0; min-width: 0; padding: 7px 4px; display: flex; flex-direction: column; justify-content: center; }
+.tb-strip dl > div { flex: 1 1 0; min-width: 0; padding: 7px 4px; display: flex; flex-direction: column; }
+.tb-strip dl > div > dd { flex: 1; display: flex; align-items: center; justify-content: center; }
 .tb-strip dl > div + div { border-left: 1px solid var(--tb-rule); }
 .tb-strip dt, .tb-strip dd { font-family: ui-monospace, "SF Mono", Menlo, "Roboto Mono", Consolas, monospace; text-transform: uppercase; margin: 0; overflow-wrap: anywhere; }
 .tb-strip dt { font-size: 9px; line-height: 1; letter-spacing: .08em; color: var(--tb-rule); margin-bottom: 4px; }

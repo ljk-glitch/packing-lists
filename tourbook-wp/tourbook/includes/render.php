@@ -162,7 +162,7 @@ function tourbook_strip( $t ) {
 	$cells[] = array( __( 'plan', 'tourbook' ), esc_html( $plan ? $plan : __( 'as planned', 'tourbook' ) ) );
 	$h       = '<div class="tb-strip tb-' . ( tourbook_is_winter( $t['activity'] ) ? 'winter' : 'summer' ) . '"><dl>';
 	foreach ( $cells as $c ) {
-		$h .= '<div><dt>' . esc_html( $c[0] ) . '</dt><dd>' . $c[1] . '</dd></div>';
+		$h .= '<div><dt>' . esc_html( $c[0] ) . '</dt><dd><span>' . $c[1] . '</span></dd></div>';
 	}
 	return $h . '</dl>' . $more . '</div>';
 }
