@@ -26,16 +26,15 @@ Profile photo, Instagram, pics site and club (`LC Uster`) are present in the Per
 
 ## Lighthouse baselines, 9 December 2026
 
-**PLACEHOLDER: values were not available when this was written; owner to fill in.** Do not estimate.
+**Reported by the owner**, not measured by Claude. Device mode (mobile or desktop), Lighthouse version, throttling preset and cache state were **not recorded**. LCP and CLS were not reported. Plugin version at the time: 1.3.45 (assumed; the measurements were made on the same day as the release).
 
-| Page | Device | Performance | Accessibility | Best practices | SEO | LCP | CLS | Notes |
-|---|---|---|---|---|---|---|---|---|
-| Home | mobile | _tbd_ | _tbd_ | _tbd_ | _tbd_ | _tbd_ | _tbd_ | |
-| Overview `/tour-book/` | mobile | _tbd_ | _tbd_ | _tbd_ | _tbd_ | _tbd_ | _tbd_ | |
-| A published tour | mobile | _tbd_ | _tbd_ | _tbd_ | _tbd_ | _tbd_ | _tbd_ | |
-| A published tour | desktop | _tbd_ | _tbd_ | _tbd_ | _tbd_ | _tbd_ | _tbd_ | |
+| Page | Performance | Accessibility | Best practices | SEO |
+|---|---|---|---|---|
+| Homepage | 97 | 88 | 100 | 100 |
+| Tour Book (overview) | 98 | 94 | 100 | 100 |
+| Pizzo Lucendro (a published tour) | 97 | 90 | 100 | 100 |
 
-Record the Lighthouse version, test URL, throttling preset and whether the page cache was warm. Re-measure after each plugin release (the baseline should state which plugin version it was taken on).
+Lowest score: **Accessibility on the homepage (88)**. It is a possible future improvement (see [roadmap.md](roadmap.md)), not a change that has been made. For the next measurement, record device mode, Lighthouse version, throttling preset, cache state and plugin version, and add LCP and CLS. Re-measure after each plugin release.
 
 ## Maintenance
 
