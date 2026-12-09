@@ -34,6 +34,15 @@
 		$$('select[data-f]', box).forEach(function (s) {
 			s.addEventListener('change', function () { state[s.dataset.f] = s.value; apply(); });
 		});
+		var reset = box.querySelector('.tb-reset');
+		if (reset) {
+			reset.addEventListener('click', function () {
+				state = { activity: '', year: '' };
+				$$('button[data-f]', box).forEach(function (o) { var on = o.dataset.v === ''; o.classList.toggle('is-on', on); o.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+				$$('select[data-f]', box).forEach(function (o) { o.value = ''; });
+				apply();
+			});
+		}
 	});
 
 	/* Peak register sorting */
@@ -197,8 +206,32 @@
 		lightbox(list, Math.max(0, list.indexOf(img)));
 	});
 
+	/* When the map can't load (blocked script, no network, tile server down) say so instead of a grey box. */
+	function mapFail(el) {
+		if (el.querySelector('.tb-map-err')) { return; }
+		var m = document.createElement('p');
+		m.className = 'tb-map-err';
+		m.textContent = 'The map could not load right now. The route is still in the elevation profile and the GPX download.';
+		if (el.classList.contains('tb-imap')) { m.textContent = 'The map could not load right now. All tours are listed below.'; }
+		el.appendChild(m);
+		el.classList.add('tb-map-off');
+	}
+	function watchTiles(map, el) {
+		var ok = false, bad = 0;
+		map.eachLayer(function (l) {
+			if (!l.on || !l.getTileUrl) { return; }
+			l.on('tileload', function () { ok = true; var e = el.querySelector('.tb-map-err'); if (e) { e.remove(); el.classList.remove('tb-map-off'); } });
+			l.on('tileerror', function () { bad++; if (!ok && bad >= 4) { mapFail(el); } });
+		});
+		setTimeout(function () { if (!ok && navigator.onLine === false) { mapFail(el); } }, 6000);
+	}
 	function maps(root) {
-		if (!window.L) { window.addEventListener('load', function () { if (window.L) { maps(root); } }); return; }
+		if (!window.L) {
+			window.addEventListener('load', function () {
+				if (window.L) { maps(root); } else { $$('.tb-map, .tb-imap', root).forEach(mapFail); }
+			});
+			return;
+		}
 		indexMaps(root);
 		$$('.tb-map', root).filter(once).forEach(function (el) {
 			var line = JSON.parse(el.dataset.line || '[]');
@@ -217,6 +250,7 @@
 			var route = L.polyline(line, { color: color, weight: 4 }).addTo(map);
 			L.circleMarker(line[0], { radius: 6, color: '#fff', weight: 2, fillColor: '#111', fillOpacity: 1 }).addTo(map).bindTooltip(el.dataset.start || 'Start');
 			map.fitBounds(route.getBounds(), { padding: [24, 24] });
+			watchTiles(map, el);
 		});
 	}
 	/* Tour index map: a dot per tour at its high point. */
@@ -247,6 +281,7 @@
 			});
 			var b = group.getBounds();
 			if (pins.length === 1) { map.setView(b.getCenter(), 11); } else { map.fitBounds(b, { padding: [28, 28], maxZoom: 12 }); }
+			watchTiles(map, el);
 		});
 	}
 

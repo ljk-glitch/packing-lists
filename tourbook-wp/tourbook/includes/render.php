@@ -368,10 +368,22 @@ function tourbook_pager( $t ) {
 	}
 	$older = isset( $all[ $i + 1 ] ) ? $all[ $i + 1 ] : null;
 	$newer = $i > 0 ? $all[ $i - 1 ] : null;
-	$h     = '<nav class="tb-pager" aria-label="' . esc_attr__( 'More tours', 'tourbook' ) . '">';
-	$h    .= $older ? '<a href="' . esc_url( $older['url'] ) . '">← ' . esc_html( $older['title'] ) . '</a>' : '<span></span>';
-	$h    .= $newer ? '<a href="' . esc_url( $newer['url'] ) . '">' . esc_html( $newer['title'] ) . ' →</a>' : '';
-	return $h . '</nav>';
+	if ( ! $older && ! $newer ) {
+		return '';
+	}
+	// Two cells like the legend line: a small mono label, then the title in the title font.
+	$cell = function ( $x, $dir ) {
+		if ( ! $x ) {
+			return '<span class="tb-pg tb-pg-none"></span>';
+		}
+		$lab = 'older' === $dir ? '← ' . __( 'older tour', 'tourbook' ) : __( 'newer tour', 'tourbook' ) . ' →';
+		$ts  = $x['date'] ? strtotime( $x['date'] . ' 12:00:00' ) : 0;
+		return '<a class="tb-pg tb-pg-' . $dir . ' tb-' . ( tourbook_is_winter( $x['activity'] ) ? 'winter' : 'summer' ) . '" href="' . esc_url( $x['url'] ) . '">'
+			. '<span class="tb-pg-k">' . esc_html( $lab ) . '</span>'
+			. '<span class="tb-pg-t">' . esc_html( $x['title'] ) . '</span>'
+			. '<span class="tb-pg-m">' . esc_html( tourbook_label( $x ) . ( $ts ? ' · ' . gmdate( 'd.m.y', $ts ) : '' ) ) . '</span></a>';
+	};
+	return '<nav class="tb-pager" aria-label="' . esc_attr__( 'More tours', 'tourbook' ) . '">' . $cell( $older, 'older' ) . $cell( $newer, 'newer' ) . '</nav>';
 }
 
 /**

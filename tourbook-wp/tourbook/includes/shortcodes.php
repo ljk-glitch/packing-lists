@@ -122,7 +122,7 @@ function tourbook_sc_tours( $atts ) {
 	foreach ( $tours as $t ) {
 		$h .= tourbook_card( $t );
 	}
-	$h .= '</div><p class="tb-empty" hidden>' . esc_html__( 'No tours match this filter.', 'tourbook' ) . '</p></div>';
+	$h .= '</div><p class="tb-empty tb-nomatch" hidden>' . esc_html__( 'No tours match this filter yet.', 'tourbook' ) . ' <button type="button" class="tb-reset">' . esc_html__( 'Show all tours', 'tourbook' ) . '</button></p></div>';
 	return $h;
 }
 
