@@ -718,7 +718,7 @@ class Tourbook_Widget_Teaser extends Tourbook_Widget {
 		}
 		$this->start_controls_section( 'content', array( 'label' => __( 'Tour book teaser', 'tourbook' ) ) );
 		$this->add_control( 'heading', array( 'label' => __( 'Heading', 'tourbook' ), 'type' => Controls_Manager::TEXT, 'default' => 'tour book' ) );
-		$this->add_control( 'text', array( 'label' => __( 'Line under the heading (empty = none)', 'tourbook' ), 'type' => Controls_Manager::TEXTAREA, 'rows' => 2, 'default' => '' ) );
+		$this->add_control( 'text', array( 'label' => __( 'Text under the tour title (empty = none)', 'tourbook' ), 'type' => Controls_Manager::TEXTAREA, 'rows' => 2, 'default' => '' ) );
 		$this->add_control( 'tour', array( 'label' => __( 'Tour', 'tourbook' ), 'type' => Controls_Manager::SELECT, 'default' => '', 'options' => $tours ) );
 		$this->add_control( 'activity', array( 'label' => __( 'Latest of', 'tourbook' ), 'type' => Controls_Manager::SELECT, 'default' => '', 'options' => array( '' => __( 'All', 'tourbook' ) ) + tourbook_activities(), 'condition' => array( 'tour' => '' ) ) );
 		$this->add_control( 'label', array( 'label' => __( 'Small line above the title (empty = latest tour)', 'tourbook' ), 'type' => Controls_Manager::TEXT, 'default' => '' ) );

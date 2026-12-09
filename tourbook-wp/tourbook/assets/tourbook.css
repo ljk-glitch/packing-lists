@@ -455,3 +455,4 @@ select.tb-pill { padding-right: 34px; appearance: none; -webkit-appearance: none
 .tb-teaser .tb-card .tb-bd { padding-top: 12px !important; }
 .tb-teaser .tb-card .tb-ctitle { margin-bottom: 0 !important; }
 .tb-teaser .tb-morelink { margin-top: 14px !important; }
+.tb-teaser .tb-card .tb-cintro { margin: 8px 0 0 !important; }

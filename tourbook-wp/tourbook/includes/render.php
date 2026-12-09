@@ -855,12 +855,13 @@ function tourbook_teaser_html( $a ) {
 	);
 	$card = tourbook_feature_html( (int) $a['tour'], (string) $a['activity'], (string) $a['label'], false, (string) $a['url'], (string) $a['link_text'], false, 'small' );
 	$card = str_replace( 'class="tb-feature ', 'class="tb-feature tb-teaser-card' . ( $a['photo'] ? '' : ' tb-nophoto' ) . ' ', $card );
+	if ( '' !== trim( (string) $a['text'] ) ) {
+		// Own text under the tour title, above the link.
+		$card = preg_replace( '/<span class="tb-cstrip">/', '<span class="tb-cintro">' . str_replace( '$', '&#36;', esc_html( trim( (string) $a['text'] ) ) ) . '</span><span class="tb-cstrip">', $card, 1 );
+	}
 	$h    = '<div class="tb-teaser">';
 	if ( '' !== trim( (string) $a['heading'] ) ) {
 		$h .= '<h2 class="tb-teaser-h">' . esc_html( $a['heading'] ) . '</h2>';
-	}
-	if ( '' !== trim( (string) $a['text'] ) ) {
-		$h .= '<p class="tb-teaser-t">' . esc_html( $a['text'] ) . '</p>';
 	}
 	return $h . $card . '</div>';
 }
