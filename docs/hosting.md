@@ -51,7 +51,7 @@ Unverified. Typical for Plesk: Let's Encrypt via the Plesk extension with auto-r
 
 ## WordPress installation
 
-Unverified: WordPress core version (plugin needs ≥ 6.2, tested up to 6.6), installation path, database name/host, table prefix, multisite or not, language (admin German), permalinks (the plugin registers `tours` and `peak` rewrites; "Post name" permalinks are expected), active theme, active plugins (Elementor Pro, Wordfence, Classic Editor and others to list), auto-update policy, admin accounts and 2FA.
+Unverified: WordPress core version (plugin needs ≥ 6.2, tested up to 6.6), installation path, database name/host, table prefix, multisite or not, language (admin German), permalinks (the plugin registers `tours` and `peak` rewrites; "Post name" permalinks are expected), active theme, active plugins (Elementor Pro, Classic Editor and others to list), auto-update policy, admin accounts and 2FA.
 
 ## PHP requirements and extensions
 
