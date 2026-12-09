@@ -500,3 +500,52 @@ class Tourbook_Widget_Map extends Tourbook_Widget {
 		echo tourbook_sc_map( array( 'activity' => $s['activity'], 'year' => $s['year'], 'height' => $s['height'] ) ); // phpcs:ignore WordPress.Security.EscapeOutput
 	}
 }
+
+class Tourbook_Widget_Booktitle extends Tourbook_Widget {
+	public function get_name() {
+		return 'tourbook-book-title';
+	}
+	public function get_title() {
+		return __( 'Tour book title', 'tourbook' );
+	}
+	public function get_icon() {
+		return 'eicon-t-letter';
+	}
+	public function get_script_depends() {
+		return array( 'tourbook' );
+	}
+	protected function register_controls() {
+		$this->start_controls_section( 'content', array( 'label' => __( 'Tour book title', 'tourbook' ) ) );
+		$this->add_control( 'title', array( 'label' => __( 'Title (bold)', 'tourbook' ), 'type' => Controls_Manager::TEXT, 'default' => 'tour book' ) );
+		$this->add_control( 'rest', array( 'label' => __( 'Second line (light)', 'tourbook' ), 'type' => Controls_Manager::TEXT, 'default' => 'ski tours & trail runs' ) );
+		$this->add_control(
+			'season',
+			array(
+				'label'   => __( 'Colour', 'tourbook' ),
+				'type'    => Controls_Manager::SELECT,
+				'default' => 'winter',
+				'options' => array(
+					'winter' => __( 'Blue (winter)', 'tourbook' ),
+					'summer' => __( 'Rust (summer)', 'tourbook' ),
+				),
+			)
+		);
+		$this->switch_control( 'totals', __( 'Totals line (tours, vertical, summits, highest)', 'tourbook' ) );
+		$this->add_control(
+			'year',
+			array(
+				'label'       => __( 'Totals for year', 'tourbook' ),
+				'type'        => Controls_Manager::TEXT,
+				'default'     => '',
+				'placeholder' => __( 'all, current or 2026', 'tourbook' ),
+				'condition'   => array( 'totals' => 'yes' ),
+			)
+		);
+		$this->end_controls_section();
+	}
+	protected function render() {
+		$s = $this->get_settings_for_display();
+		tourbook_enqueue();
+		echo tourbook_book_title_html( (string) $s['title'], (string) $s['rest'], 'summer' !== $s['season'], 'yes' === $s['totals'], (string) $s['year'] ); // phpcs:ignore WordPress.Security.EscapeOutput
+	}
+}

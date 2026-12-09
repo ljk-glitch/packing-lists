@@ -295,7 +295,7 @@ function tourbook_settings_page() {
 		foreach ( $tpls as $tp ) {
 			echo '<option value="' . esc_attr( $tp->ID ) . '"' . selected( $cur, $tp->ID, false ) . '>' . esc_html( $tp->post_title ) . '</option>';
 		}
-		echo '</select><p class="description">' . esc_html__( 'To change the design: import tourbook-tour-template.json under Templates → Saved Templates → Import, edit it in Elementor, then pick it here. Every new tour starts as a copy of it.', 'tourbook' ) . ' <a href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=tourbook_el_export' ), 'tourbook_el_export' ) ) . '">' . esc_html__( 'Download the built-in design (.json)', 'tourbook' ) . '</a></p></td></tr></tbody></table>';
+		echo '</select><p class="description">' . esc_html__( 'To change the design: import tourbook-tour-template.json under Templates → Saved Templates → Import, edit it in Elementor, then pick it here. Every new tour starts as a copy of it.', 'tourbook' ) . ' <a href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=tourbook_el_export' ), 'tourbook_el_export' ) ) . '">' . esc_html__( 'Download the built-in design (.json)', 'tourbook' ) . '</a> · <a href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=tourbook_el_export&design=overview' ), 'tourbook_el_export' ) ) . '">' . esc_html__( 'Download the overview page design (.json)', 'tourbook' ) . '</a></p></td></tr></tbody></table>';
 	}
 	echo '<h2>' . esc_html__( 'Route privacy', 'tourbook' ) . '</h2><table class="form-table"><tbody>';
 	echo '<tr><th scope="row"><label for="tb_trim">' . esc_html__( 'Hide start and end of summer routes', 'tourbook' ) . '</label></th><td><input id="tb_trim" name="tb_trim" type="number" min="0" max="2000" step="50" value="' . esc_attr( (int) get_option( 'tourbook_trim_m', 200 ) ) . '"> m<p class="description">' . esc_html__( 'For trail runs, fastpacking and hikes, the first and last metres are left off the map, so a run that starts at home does not show where you live. Ski tours always show the whole route. 0 shows everything.', 'tourbook' ) . '</p></td></tr>';
@@ -331,8 +331,9 @@ add_action(
 		}
 		nocache_headers();
 		header( 'Content-Type: application/json; charset=utf-8' );
-		header( 'Content-Disposition: attachment; filename=tourbook-tour-template.json' );
-		echo wp_json_encode( tourbook_elementor_export(), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ); // phpcs:ignore WordPress.Security.EscapeOutput
+		$overview = isset( $_GET['design'] ) && 'overview' === $_GET['design']; // phpcs:ignore WordPress.Security.NonceVerification
+		header( 'Content-Disposition: attachment; filename=' . ( $overview ? 'tourbook-overview-template.json' : 'tourbook-tour-template.json' ) );
+		echo wp_json_encode( $overview ? tourbook_overview_export() : tourbook_elementor_export(), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ); // phpcs:ignore WordPress.Security.EscapeOutput
 		exit;
 	}
 );

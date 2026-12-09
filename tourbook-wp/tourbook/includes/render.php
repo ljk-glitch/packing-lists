@@ -144,6 +144,35 @@ function tourbook_title_html( $t ) {
 	return $h;
 }
 
+/**
+ * Title of the tour book overview page, same look as a tour title (Space Grotesk over contour lines),
+ * optionally with a legend line of totals underneath (tours, vertical, summits, highest).
+ */
+function tourbook_book_title_html( $main, $rest = '', $winter = true, $totals = true, $year = '' ) {
+	$season = $winter ? 'winter' : 'summer';
+	$h      = '<div class="tb-title tb-book-title tb-' . $season . '">' . tourbook_contours( 7 );
+	$h     .= '<h1 class="tb-el-title"><b>' . esc_html( $main ) . '</b>' . ( '' !== $rest ? '<span>' . esc_html( $rest ) . '</span>' : '' ) . '</h1></div>';
+	if ( $totals ) {
+		$s = tourbook_totals( tourbook_tours( array( 'year' => tourbook_year_arg( $year ) ) ) );
+		if ( $s['tours'] ) {
+			$cells = array(
+				array( _n( 'tour', 'tours', $s['tours'], 'tourbook' ), tourbook_num( $s['tours'] ) ),
+				array( __( 'vertical', 'tourbook' ), tourbook_num( $s['vert'] ) . ' m' ),
+				array( _n( 'summit', 'summits', $s['summits'], 'tourbook' ), tourbook_num( $s['summits'] ) ),
+			);
+			if ( $s['high'] ) {
+				$cells[] = array( __( 'highest', 'tourbook' ), tourbook_num( $s['high'] ) . ' m' );
+			}
+			$h .= '<div class="tb-strip tb-' . $season . '"><dl>';
+			foreach ( $cells as $c ) {
+				$h .= '<div><dt>' . esc_html( $c[0] ) . '</dt><dd><span>' . esc_html( $c[1] ) . '</span></dd></div>';
+			}
+			$h .= '</dl></div>';
+		}
+	}
+	return $h;
+}
+
 /** The plan wording of a tour: '' when it went as planned, else Turned back / Cut short / Changed plan / own text. */
 function tourbook_plan_label( $t ) {
 	if ( empty( $t['turned'] ) ) {

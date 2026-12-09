@@ -175,6 +175,57 @@ function tourbook_elementor_export() {
 	);
 }
 
+/**
+ * The tour book overview page (landing page for all tours): small logo, title with totals, intro,
+ * map of all tours, then the tour cards with filters. Same section sizes and type as the tour design.
+ */
+function tourbook_overview_design() {
+	$ink = '#3a3a3a';
+	$px  = function ( $n ) {
+		return array( 'unit' => 'px', 'size' => $n, 'sizes' => array() );
+	};
+	$pad = function ( $top, $bottom, $side = 12 ) {
+		return array( 'unit' => 'px', 'top' => (string) $top, 'right' => (string) $side, 'bottom' => (string) $bottom, 'left' => (string) $side, 'isLinked' => false );
+	};
+	$sec = function ( $widgets, $padding, $width = 640 ) use ( $px ) {
+		return tourbook_el_section( $widgets, array( 'content_width' => $px( $width ), 'padding' => $padding ) );
+	};
+	$type = function ( $size, $weight, $mobile ) use ( $px ) {
+		return array(
+			'typography_typography'       => 'custom',
+			'typography_font_family'      => 'Roboto',
+			'typography_font_size'        => $px( $size ),
+			'typography_font_size_mobile' => $px( $mobile ),
+			'typography_font_weight'      => (string) $weight,
+		);
+	};
+	$head = function ( $title ) use ( $type, $ink ) {
+		return tourbook_el_widget( 'heading', array_merge( array( 'title' => $title, 'align' => 'center', 'title_color' => $ink ), $type( 24, 700, 22 ) ) );
+	};
+	return array(
+		$sec( array( tourbook_el_widget( 'tourbook-logo' ) ), $pad( 17, 0, 16 ) ),
+		$sec( array( tourbook_el_widget( 'tourbook-book-title', array( 'title' => 'tour book', 'rest' => 'ski tours & trail runs', 'season' => 'winter', 'totals' => 'yes', 'year' => '' ) ) ), $pad( 16, 8 ) ),
+		$sec( array( tourbook_el_widget( 'text-editor', array_merge( array( 'editor' => '<p>' . esc_html__( 'where i have been in the mountains, with photos, route and conditions of each day. (replace this text)', 'tourbook' ) . '</p>', 'align' => 'center', 'text_color' => $ink, '_css_classes' => 'tb-intro' ), $type( 20, 700, 16 ) ) ) ), $pad( 8, 16 ) ),
+		$sec( array( $head( __( 'map', 'tourbook' ) ), tourbook_el_widget( 'tourbook-map', array( 'activity' => '', 'year' => '', 'height' => 460 ) ) ), $pad( 16, 16 ), 900 ),
+		$sec( array( $head( __( 'tours', 'tourbook' ) ), tourbook_el_widget( 'tourbook-lists', array( 'kind' => 'tours', 'activity' => '', 'year' => '', 'limit' => 0, 'filters' => 'yes' ) ) ), $pad( 16, 40 ), 900 ),
+	);
+}
+
+/** The overview page as an Elementor export file (Templates → Saved Templates → Import). */
+function tourbook_overview_export() {
+	return array(
+		'content'       => tourbook_overview_design(),
+		'page_settings' => array(
+			'template'              => 'elementor_canvas',
+			'background_background' => 'classic',
+			'__globals__'           => array( 'background_color' => 'globals/colors?id=8eb6b9d' ),
+		),
+		'version'       => '0.4',
+		'title'         => 'tour book – overview',
+		'type'          => 'page',
+	);
+}
+
 /** Give a tour the Elementor design (only if it has none yet). */
 function tourbook_apply_elementor_design( $post_id ) {
 	if ( ! tourbook_use_elementor() || get_post_meta( $post_id, '_elementor_data', true ) ) {
@@ -228,7 +279,7 @@ add_action(
 	'elementor/widgets/register',
 	function ( $widgets ) {
 		require_once TOURBOOK_DIR . 'includes/elementor-widgets.php';
-		foreach ( array( 'Logo', 'Header', 'Stats', 'Route', 'Facts', 'Photos', 'Gpx', 'Pager', 'Lists', 'Map' ) as $c ) {
+		foreach ( array( 'Logo', 'Header', 'Stats', 'Route', 'Facts', 'Photos', 'Gpx', 'Pager', 'Lists', 'Map', 'Booktitle' ) as $c ) {
 			$class = 'Tourbook_Widget_' . $c;
 			$widgets->register( new $class() );
 		}

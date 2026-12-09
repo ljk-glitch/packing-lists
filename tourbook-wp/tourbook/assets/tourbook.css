@@ -331,3 +331,8 @@ select.tb-pill { padding-right: 34px; appearance: none; -webkit-appearance: none
 .tb-card .tb-bd { display: flex !important; flex-direction: column !important; flex: 1 1 auto !important; }
 .tb-card .tb-cstrip { margin-top: auto !important; }
 .tb-card .tb-ctitle { margin-bottom: 12px !important; }
+
+/* Tour book overview title: same as a tour title, a bit bigger, totals line under it. */
+.tb-book-title { padding: 34px 0 26px; }
+.tb-book-title + .tb-strip { max-width: 440px !important; margin-top: 4px; }
+@media (min-width: 700px) { .elementor-widget[class*="elementor-widget-tourbook-"] .tb-book-title h1.tb-el-title, .tb-book-title h1.tb-el-title { font-size: 52px; } }
