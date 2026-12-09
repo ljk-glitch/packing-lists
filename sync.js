@@ -176,7 +176,7 @@ async function run(){
   for(let attempt=0; attempt<3; attempt++){
     const st = getSt(APP), t0 = Date.now(), first = !st.sha;
     const {sha, doc:remote} = await readRemote(c, conf.file);
-    if(!first && sha && sha===st.sha && !pending(st)){ st.at=Date.now(); delete st.err; putSt(APP,st); status("ok"); return; }
+    if(!first && sha && sha===st.sha && !pending(st)){ st.at=Date.now(); delete st.err; putSt(APP,st); status("ok"); fire(); return; }
     const local = await snapshot();
     const m = merge(local, remote, st, first);
     const changed = await applyLocal(m, local);
@@ -187,12 +187,13 @@ async function run(){
       catch(e){ if(e.conflict) continue; throw e; }
     }
     const s2 = getSt(APP); clearDirty(s2, t0); s2.sha=newSha; s2.at=Date.now(); delete s2.err; putSt(APP,s2);
-    status("ok");
+    status("ok"); fire();
     if(changed) reloadSoon();
     return;
   }
   throw new Error("Kept clashing with another device, will retry");
 }
+function fire(){ try{ window.dispatchEvent(new Event("sync:ok")); }catch(e){} }   // lets an app react after a good sync (Debrief photo upload)
 function reloadSoon(){
   const n = +(sessionStorage.getItem("sync.reloads")||0), t = +(sessionStorage.getItem("sync.reloadT")||0);
   const recent = Date.now()-t < 30000;
