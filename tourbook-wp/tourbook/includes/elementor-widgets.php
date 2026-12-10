@@ -147,7 +147,29 @@ class Tourbook_Widget_Stats extends Tourbook_Widget {
 	}
 	protected function register_controls() {
 		$this->start_controls_section( 'content', array( 'label' => __( 'Tour stats', 'tourbook' ) ) );
-		$this->add_control( 'note', array( 'type' => Controls_Manager::RAW_HTML, 'raw' => esc_html__( 'Vertical, distance, time and summit from the tour details.', 'tourbook' ) ) );
+		$this->add_control( 'note', array( 'type' => Controls_Manager::RAW_HTML, 'raw' => esc_html__( 'Vertical, distance, time and summit from the tour details. The numbers shrink to fit; sizes can be set in the Style tab.', 'tourbook' ) ) );
+		$this->end_controls_section();
+		$this->start_controls_section( 'style', array( 'label' => __( 'Size', 'tourbook' ), 'tab' => Controls_Manager::TAB_STYLE ) );
+		$this->add_responsive_control(
+			'num_size',
+			array(
+				'label'      => __( 'Number size (empty = automatic)', 'tourbook' ),
+				'type'       => Controls_Manager::SLIDER,
+				'size_units' => array( 'px' ),
+				'range'      => array( 'px' => array( 'min' => 12, 'max' => 60 ) ),
+				'selectors'  => array( '{{WRAPPER}} .tb-stats b' => 'font-size: {{SIZE}}{{UNIT}};' ),
+			)
+		);
+		$this->add_responsive_control(
+			'label_size',
+			array(
+				'label'      => __( 'Label size (empty = automatic)', 'tourbook' ),
+				'type'       => Controls_Manager::SLIDER,
+				'size_units' => array( 'px' ),
+				'range'      => array( 'px' => array( 'min' => 9, 'max' => 28 ) ),
+				'selectors'  => array( '{{WRAPPER}} .tb-stats span' => 'font-size: {{SIZE}}{{UNIT}};' ),
+			)
+		);
 		$this->end_controls_section();
 	}
 	protected function render() {
