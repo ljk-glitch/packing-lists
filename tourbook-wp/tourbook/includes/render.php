@@ -358,7 +358,7 @@ function tourbook_pace( $time, $km ) {
 }
 
 function tourbook_stat_strip( $stats ) {
-	$h = '<div class="tb-stats">';
+	$h = '<div class="tb-stats" style="--tb-n:' . max( 1, count( $stats ) ) . '">';
 	foreach ( $stats as $s ) {
 		$h .= '<div><b>' . esc_html( $s[0] ) . '</b><span>' . esc_html( $s[1] ) . '</span></div>';
 	}

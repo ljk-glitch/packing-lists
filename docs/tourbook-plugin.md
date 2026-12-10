@@ -1,4 +1,4 @@
-# Tour Book WordPress plugin (v1.3.47, Open PR; 1.3.46 merged; last confirmed live: 1.3.45)
+# Tour Book WordPress plugin (v1.3.48, Open PR; 1.3.47 merged; last confirmed live: 1.3.45)
 
 Source: `tourbook-wp/tourbook/`. Requires WordPress 6.2+, PHP 7.4+. Elementor (Pro on the live site) is optional; without it a block layout is used. Install by uploading `tourbook.zip` (see [runbook.md](runbook.md#release-and-install-the-plugin)). Status tags: see [README](README.md#status-legend).
 
@@ -57,7 +57,7 @@ Admin pages (Tour book menu): Start here (`tourbook-start`), Settings (`tourbook
 |---|---|
 | Site logo (`tourbook-logo`) | link |
 | Tour header (`tourbook-header`) | image |
-| Tour stats (`tourbook-stats`) | – |
+| Tour stats (`tourbook-stats`) | Style tab "Size": number and label size, responsive (Open PR, 1.3.48). Empty = automatic, numbers scale to the strip width |
 | Route map and profile (`tourbook-route`) | – |
 | Tour facts and conditions (`tourbook-facts`) | – |
 | GPX download (`tourbook-gpx`) | label |
