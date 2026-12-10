@@ -1,4 +1,4 @@
-# Tour Book WordPress plugin (v1.3.45)
+# Tour Book WordPress plugin (v1.3.46, Open PR; released: 1.3.45)
 
 Source: `tourbook-wp/tourbook/`. Requires WordPress 6.2+, PHP 7.4+. Elementor (Pro on the live site) is optional; without it a block layout is used. Install by uploading `tourbook.zip` (see [runbook.md](runbook.md#release-and-install-the-plugin)). Status tags: see [README](README.md#status-legend).
 
@@ -43,9 +43,9 @@ All features are PHP modules loaded by `tourbook.php` in a fixed order. Data is 
 - Taxonomy `tour_peak` ("Peaks", non-hierarchical). Public peak pages `/peak/<slug>` only when switch `peaks` is on (default **off**). Term meta: `_tb_height`, `_tb_region`, `_tb_extra`, `_tb_last`, `_tb_lat`, `_tb_lon`.
 - Post meta is registered per field as `_tb_<key>` with one sanitizer shared by the meta box, REST, Elementor and import (`tourbook_sanitize_field`). Edit auth is per post (`edit_post`). `gpx` is never writable through REST.
 
-Public fields (`tourbook_fields()`): `date`, `activity` (`ski`, `run`, `fastpack`, `hike`, `race`), `subtitle`, `region`, `start`, `distance`, `vert`, `high`, `time`, `grade`, `danger`, `danger_sub`, `turned`, `badge`, `badge_text`, `goal`, `featured`, `photos` (ids), `conditions`, `gear`, `fueling`, `race_cat`, `result`, `outcome`, `race_url`, `seo_desc`, `gpx` (attachment id).
+Public fields (`tourbook_fields()`): `date`, `activity` (`ski`, `run`, `fastpack`, `hike`, `backpack`, `race`), `date_end` (last day of a multi-day trip), `subtitle`, `region`, `start`, `distance`, `vert`, `high`, `time`, `grade`, `danger`, `danger_sub`, `turned`, `badge`, `badge_text`, `goal`, `featured`, `photos` (ids), `conditions`, `gear`, `fueling`, `race_cat`, `result`, `outcome`, `race_url`, `seo_desc`, `gpx` (attachment id).
 
-Internal meta: `_tb_raw` (private full track), `_tb_track` (cached stats/profile), `_tb_track_src`, `_tb_track_error`, `_tb_gpx`, `_tb_gpx_src`, `_tb_gpx_pub`, `_tb_public_gpx`, `_tb_owner`, `_tb_debrief_id`, `_tb_edited` (a person saved: import never touches it again), `_tb_peaks_src`, `_tb_photos`, `_tb_clean`, `_tb_unsafe`, `_tb_photo_warn`, `_tb_names_held`, `_tb_names_ok`, `_tb_prev_elementor`.
+Internal meta: `_tb_raw` (private full track), `_tb_segs` (points per stage), `_tb_stages` (public stage numbers), `_tb_track` (cached stats/profile), `_tb_track_src`, `_tb_track_error`, `_tb_gpx`, `_tb_gpx_src`, `_tb_gpx_pub`, `_tb_public_gpx`, `_tb_owner`, `_tb_debrief_id`, `_tb_edited` (a person saved: import never touches it again), `_tb_peaks_src`, `_tb_photos`, `_tb_clean`, `_tb_unsafe`, `_tb_photo_warn`, `_tb_names_held`, `_tb_names_ok`, `_tb_prev_elementor`.
 
 Options: `tourbook_auto` (GitHub settings incl. token), `tourbook_auto_etag`, `tourbook_auto_last`, `tourbook_seen`, `tourbook_import_lock`, `tourbook_inbox_done`, `tourbook_inbox_last`, `tourbook_nolio`, `tourbook_nolio_cache`, `tourbook_nolio_last`, `tourbook_design`, `tourbook_priv`, `tourbook_seo`, `tourbook_el_template`, `tourbook_editor`, `tourbook_trim_m`, `tourbook_flush_rewrite`. Transients `tourbook_*` (locks).
 
@@ -112,7 +112,8 @@ Season block (`tourbook_season_html`): timeframe winter (1 Nov–31 May), summer
 - Private raw track: up to 20 000 points in `_tb_raw` (DB only).
 - Privacy cut `tourbook_public_points`: summer activities lose the first and last `tourbook_trim_m` (default 200 m) along the track and everything within that distance of start or end; ski tours are not trimmed (Loris's rule: ski tours show the whole route). Private places (Privacy settings, radius default 500 m) are cut for all activities. If too little remains the route is not shown.
 - Public GPX file exists only while the tour is published and not password-protected, with own generated file per tour (`_tb_owner`), atomic writes.
-- Elevation profile and stats are cached in `_tb_track` (version `3`); summits are labelled on the profile using peak lat/lon or the nearest local high point.
+- **Multi-day trips** (Implemented in 1.3.46, Open PR): every stage track is a separate segment (`_tb_raw` holds all points, `_tb_segs` the points per stage; every point carries its stage number as 5th value). Distance, climb (hysteresis restarts per stage) and moving time are summed per stage; the way between stages is never counted or drawn. The privacy cut keeps its existing rule for the start and end of the whole trip (summer activities only) plus the private places everywhere; stage starts/ends in between are cut only when near a private place (Loris's rule). The public GPX has one `<trkseg>` per stage, no timestamps. Map: one line per stage (alternating tone, small stage numbers); profile: dashed separators; header: date range and day count; optional small stage table (filter `tourbook_show_stages`). One entry in the archive and in the totals (the tour's totals are the stage sums). Activity label *Backpacking* (`backpack`) added; the importer defaults multi-day run/hike tours to it. Tested without WordPress in `tests/multiday-checks.php`; **not tested on a live site**.
+- Elevation profile and stats are cached in `_tb_track` (version `4`); summits are labelled on the profile using peak lat/lon or the nearest local high point.
 
 ## Interactive maps
 
@@ -152,7 +153,7 @@ Implemented: hero image sized to the text column with `fetchpriority=high`; Leaf
 
 ## Tests
 
-Plugin tests in `tourbook-wp/tests/` (need a local WordPress; no CI, run by hand): `security-checks.php`, `privacy-checks.php`, `webp-checks.php`, `photo-ack-checks.php`, `wp-handoff-checks.php` (real WordPress 6.7, mocked GitHub: draft import, no duplicates, capabilities, escaping on 17 surfaces, private GPS absent from REST/sitemap/GPX of drafts, import lock, GitHub outage), `seo-checks.py` + `seo-fixtures.php`.
+Plugin tests in `tourbook-wp/tests/` (most need a local WordPress; `multiday-checks.php` runs with plain `php`; no CI, run by hand): `security-checks.php`, `privacy-checks.php`, `webp-checks.php`, `photo-ack-checks.php`, `wp-handoff-checks.php` (real WordPress 6.7, mocked GitHub: draft import, no duplicates, capabilities, escaping on 17 surfaces, private GPS absent from REST/sitemap/GPX of drafts, import lock, GitHub outage), `seo-checks.py` + `seo-fixtures.php`.
 
 Recorded results of the hardening round (2026-12-09, synthetic data): security 51 pass, privacy 27 pass, webp 15 pass, wp-handoff 33 pass, photo-ack all pass, 0 failures. Earlier fixture failures were fixed in the tests, not by loosening the product. Full table with EXEC/MOCK/NOT labels: [../security-audit/TEST-RESULTS.md](../security-audit/TEST-RESULTS.md).
 

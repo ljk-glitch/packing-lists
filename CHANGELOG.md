@@ -4,6 +4,8 @@ Newest first. Update in the same PR as every change (project rule). Plugin histo
 
 ## 2026-12-10
 
+- **Multi-day adventures (Open PR)**: debrief `debrief-v23`, plugin 1.3.46. One report for several Nolio activities: optional `stages[]` (and `dateEnd`) on the debrief record, multi-select in the historical Nolio browser, stages sortable and removable, totals/dates/days derived, already-used activities blocked. Plugin: stages imported with a public-field allowlist, every stage a separate GPS segment (no joining, per-stage distance/climb/time, one `<trkseg>` per stage in the public GPX), date range and days in the header, per-stage lines on the map, separators in the profile, small stage table, activity *Backpacking*. Existing tours need no migration. Tests: `tests/schema.test.js`, `tests/browser-extra.test.js` (block G), new `tourbook-wp/tests/multiday-checks.php`. Cycling follows in a second PR.
+
 - Debrief `debrief-v22` (Open PR): fixed the Nolio *Running* sport id (it was missing its last character), so runs and races logged as Running were classed "other": hidden by the browser's Run filter and unlabelled, and not counted as run tours in the 30-day suggestions. Regression check added to `tests/browser-extra.test.js`.
 
 ## 2026-12-09

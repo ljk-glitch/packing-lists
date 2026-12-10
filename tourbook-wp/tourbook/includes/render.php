@@ -235,7 +235,10 @@ function tourbook_strip( $t ) {
 		}
 		return $h . '</dl></div>';
 	}
-	if ( $ts ) {
+	if ( $ts && tourbook_is_multiday( $t ) ) {
+		// Multi-day: a date range instead of one date.
+		$cells[] = array( __( 'dates', 'tourbook' ), '<time datetime="' . esc_attr( $t['date'] ) . '">' . esc_html( tourbook_date_ts( $ts ) ) . '</time> – <time datetime="' . esc_attr( $t['date_end'] ) . '">' . esc_html( tourbook_date( $t['date_end'] ) ) . '</time>' );
+	} elseif ( $ts ) {
 		$cells[] = array( __( 'date', 'tourbook' ), '<time datetime="' . esc_attr( $t['date'] ) . '">' . esc_html( tourbook_date_ts( $ts ) ) . '</time>' );
 	}
 	$link = function ( $p ) {
@@ -279,6 +282,9 @@ function tourbook_tour_head( $t ) {
 function tourbook_part_stats( $t ) {
 	$h     = '';
 	$stats = array();
+	if ( tourbook_is_multiday( $t ) ) {
+		$stats[] = array( (string) tourbook_days( $t ), __( 'days', 'tourbook' ) );
+	}
 	if ( $t['vert'] ) {
 		$stats[] = array( tourbook_num( $t['vert'] ) . ' m', __( 'vertical', 'tourbook' ) );
 	}
@@ -404,16 +410,43 @@ function tourbook_part_route( $t, $map = true, $profile = true, $heading = true 
 	if ( $track && ( $map || $profile ) ) {
 		$h .= $heading ? '<h2 class="tb-h">' . esc_html__( 'Route', 'tourbook' ) . '</h2>' : '';
 		if ( $map && count( $track['line'] ) > 1 && apply_filters( 'tourbook_show_map', true, $t ) ) {
-			$h .= '<div class="tb-map" data-line="' . esc_attr( wp_json_encode( $track['line'] ) ) . '" data-winter="' . ( tourbook_is_winter( $t['activity'] ) ? '1' : '0' ) . '" role="img" aria-label="' . esc_attr__( 'Map of the route', 'tourbook' ) . '"></div>';
+			$h .= '<div class="tb-map" data-line="' . esc_attr( wp_json_encode( $track['line'] ) ) . '"' . ( ! empty( $track['lines'] ) ? ' data-lines="' . esc_attr( wp_json_encode( $track['lines'] ) ) . '"' : '' ) . ' data-winter=""' . ( tourbook_is_winter( $t['activity'] ) ? '1' : '0' ) . '" role="img" aria-label="' . esc_attr__( 'Map of the route', 'tourbook' ) . '"></div>';
 		}
 		if ( $profile && ! empty( $track['profile'] ) ) {
-			$h .= tourbook_profile_svg( $track['profile'], tourbook_profile_summits( $t, $track ), tourbook_is_winter( $t['activity'] ) );
+			$h .= tourbook_profile_svg( $track['profile'], tourbook_profile_summits( $t, $track ), tourbook_is_winter( $t['activity'] ), isset( $track['seps'] ) ? $track['seps'] : array() );
 		}
+		$h .= tourbook_part_stages( $t );
 	}
 	if ( '' === tourbook_gpx_url( $t ) ) {
 		$h .= tourbook_disclaimer( $t );
 	}
 	return $h;
+}
+
+/** True for a multi-day trip: it has a last day after the first day. */
+function tourbook_is_multiday( $t ) {
+	return ! empty( $t['date_end'] ) && ! empty( $t['date'] ) && $t['date_end'] > $t['date'];
+}
+
+/** Calendar days of a multi-day trip (rest days count); 1 for a one-day tour. */
+function tourbook_days( $t ) {
+	if ( ! tourbook_is_multiday( $t ) ) {
+		return 1;
+	}
+	return (int) round( ( strtotime( $t['date_end'] . ' 12:00:00 UTC' ) - strtotime( $t['date'] . ' 12:00:00 UTC' ) ) / DAY_IN_SECONDS ) + 1;
+}
+
+/** Small table of the recorded stages (multi-day trips only); filter "tourbook_show_stages" turns it off. */
+function tourbook_part_stages( $t ) {
+	$st = tourbook_stages( $t['id'] );
+	if ( count( $st ) < 2 || ! apply_filters( 'tourbook_show_stages', true, $t ) ) {
+		return '';
+	}
+	$h = '<table class="tb-stages"><thead><tr><th>' . esc_html__( 'stage', 'tourbook' ) . '</th><th>' . esc_html__( 'date', 'tourbook' ) . '</th><th>km</th><th>' . esc_html__( 'vertical', 'tourbook' ) . '</th><th>' . esc_html__( 'time', 'tourbook' ) . '</th></tr></thead><tbody>';
+	foreach ( $st as $i => $s ) {
+		$h .= '<tr><td>' . ( $i + 1 ) . '</td><td>' . esc_html( $s['date'] ? tourbook_date( $s['date'] ) : '' ) . '</td><td>' . ( $s['dist'] ? esc_html( tourbook_km( $s['dist'] ) ) : '' ) . '</td><td>' . ( $s['gain'] ? esc_html( tourbook_num( $s['gain'] ) ) . ' m' : '' ) . '</td><td>' . esc_html( $s['time'] ) . '</td></tr>';
+	}
+	return $h . '</tbody></table>';
 }
 
 /** Facts list and conditions. */
@@ -609,7 +642,7 @@ function tourbook_profile_summits( $t, $track ) {
 }
 
 /** Elevation profile as an inline SVG (no JavaScript needed), with the summits labelled. */
-function tourbook_profile_svg( $profile, $summits = array(), $winter = true ) {
+function tourbook_profile_svg( $profile, $summits = array(), $winter = true, $seps = array() ) {
 	$w    = 800;
 	$hgt  = 220;
 	$pl   = 4;
@@ -654,6 +687,11 @@ function tourbook_profile_svg( $profile, $summits = array(), $winter = true ) {
 	for ( $e = ceil( $lo / $step ) * $step; $e <= $hi; $e += $step ) {
 		$grid .= '<line x1="' . $pl . '" x2="' . ( $w - $pr ) . '" y1="' . $y( $e ) . '" y2="' . $y( $e ) . '" class="tb-gl"/>';
 		$lbl  .= $lb( $pl, $y( $e ), 'tb-lb-y', tourbook_num( $e ) );
+	}
+	foreach ( $seps as $sd ) {
+		if ( $sd > 0 && $sd < $km ) {
+			$grid .= '<line x1="' . $x( $sd ) . '" x2="' . $x( $sd ) . '" y1="' . $pt . '" y2="' . ( $hgt - $pb ) . '" class="tb-sep"/>'; // Where the next stage starts.
+		}
 	}
 	$kstep = $km > 40 ? 10 : ( $km > 16 ? 5 : ( $km > 6 ? 2 : 1 ) );
 	while ( $km / $kstep > 15 ) {

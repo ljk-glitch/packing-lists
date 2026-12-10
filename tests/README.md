@@ -7,6 +7,7 @@ Synthetic records and dummy credentials only. Nothing here touches real tours, t
 node tests/schema.test.js                 # validation, merge rules, FIT parser (no browser)
 node tests/browser.test.js                # Chromium via Playwright: XSS, CSP, credentials, two-device sync,
                                           # interrupted sync, repo visibility, photos, offline, image metadata
+php tourbook-wp/tests/multiday-checks.php    # multi-day stages: no joining, sums, importer allowlist (plain php, no WordPress)
 php tourbook-wp/tests/photo-ack-checks.php   # website side of the photo acknowledgement
 ```
 

@@ -104,4 +104,29 @@ ok("300 random inputs fail cleanly (only FIT errors, no crashes)", rnd);
 
 ok("ids that are prototype keys are rejected (__proto__, constructor, prototype)", !S.isId("__proto__")&&!S.isId("constructor")&&!S.isId("prototype")&&S.isId("a_b-1"));
 
+/* ---- multi-day adventures: optional stages ---- */
+{
+  const enc=v=>{v=v<0?~(v<<1):v<<1;let o="";while(v>=0x20){o+=String.fromCharCode((0x20|(v&0x1f))+63);v>>=5}return o+String.fromCharCode(v+63)};
+  let prev=[0,0,0,0],tp=""; for(let i=0;i<30;i++){const c=[Math.round((46.5+i*0.001)*1e5),Math.round((9.8+i*0.0005)*1e5),2000+i*5,i*30];for(let k=0;k<4;k++)tp+=enc(c[k]-prev[k]);prev=c}
+  const trk={v:1,t0:0,p:tp};
+  const st=(id,date,o)=>Object.assign({nolio:id,sport:"spt_x",date,dist:"20",gain:"1500",dur:"5:10",maxElev:"2800",trk},o||{});
+  const plain=S.cleanTour(T({})).tour;
+  ok("single-day tour has no stages or end date (unchanged)", !("stages" in plain)&&!("dateEnd" in plain));
+  const m=S.cleanTour(T({dateEnd:"2026-01-14",stages:[st("n1","2026-01-10"),st("n2","2026-01-13",{dist:"18.5",gain:"1200",dur:"4:40",maxElev:"3100"}),st("n1","2026-01-10"),{nolio:"<x>"},"junk"]})).tour;
+  ok("stages cleaned: duplicates and bad entries dropped", m.stages.length===2&&m.dateEnd==="2026-01-14");
+  const tot=S.stageTotals(m.stages);
+  ok("totals add up once per stage (distance, gain, time), highest point is the max", tot.dist==="38.5"&&tot.gain==="2700"&&tot.dur==="9:50"&&tot.maxElev==="3100");
+  ok("days run from first to last stage date, rest days included", tot.days===4&&tot.date==="2026-01-10"&&tot.dateEnd==="2026-01-13");
+  ok("each stage keeps its own track", m.stages.every(x=>x.trk&&x.trk.p===tp)&&m.trk===null);
+  ok("end date before start is dropped", S.cleanTour(T({dateEnd:"2025-01-01",stages:[st("n1","2026-01-10")]})).tour.dateEnd==="");
+  ok("end date without stages is dropped", !("dateEnd" in S.cleanTour(T({dateEnd:"2026-01-14"})).tour));
+  ok("stage list capped", S.cleanTour(T({stages:Array.from({length:60},(_,i)=>st("n"+i,"2026-01-10"))})).tour.stages.length===S.LIM.stages);
+  ok("stage track with markup refused", S.cleanTour(T({stages:[st("n1","2026-01-10",{trk:{v:1,t0:0,p:"<script>"}})]})).tour.stages[0].trk===null);
+  ok("an activity id used by a tour counts for the stage list too", JSON.stringify(S.nolioIds({nolio:"a",stages:[{nolio:"b"},{nolio:"c"}]}))==='["a","b","c"]');
+  const j=JSON.parse(JSON.stringify(m)); ok("stages survive export and re-import", S.canon(S.cleanTour(j).tour)===S.canon(m));
+  const back=S.parseBackup(JSON.stringify({app:"tour-debrief",version:1,tours:[m]})).list[0];
+  ok("stages survive backup import", back.stages.length===2&&back.dateEnd==="2026-01-14");
+  const merged=S.mergeTours([],[m],{},{}); ok("stages survive the cloud merge", (merged.tours||merged.list||merged)[0]&&JSON.stringify((merged.tours||merged.list||merged)[0].stages)===JSON.stringify(m.stages));
+}
+
 console.log(fails?"\n"+fails+" FAILED":"\nall passed"); process.exit(fails?1:0);

@@ -250,7 +250,7 @@ function tourbook_fill_draft( $pid, $t ) {
 		return false;
 	}
 	$changed = false;
-	foreach ( array( 'region', 'start', 'distance', 'vert', 'high', 'time', 'danger', 'danger_sub', 'conditions', 'goal' ) as $k ) {
+	foreach ( array( 'date_end', 'region', 'start', 'distance', 'vert', 'high', 'time', 'danger', 'danger_sub', 'conditions', 'goal' ) as $k ) {
 		if ( '' !== (string) $t[ $k ] && '' === (string) get_post_meta( $pid, '_tb_' . $k, true ) ) {
 			tourbook_save_fields( $pid, array( $k => $t[ $k ] ), true );
 			$changed = true;
@@ -270,6 +270,9 @@ function tourbook_fill_draft( $pid, $t ) {
 	$goal = (string) get_post_meta( $pid, '_tb_goal', true );
 	if ( '' !== $goal && in_array( strtolower( $goal ), array_map( 'strtolower', array_column( $t['peaks'], 0 ) ), true ) ) {
 		delete_post_meta( $pid, '_tb_goal' );
+		$changed = true;
+	}
+	if ( ! empty( $t['stages'] ) && ! get_post_meta( $pid, '_tb_raw', true ) && ! get_post_meta( $pid, '_tb_gpx', true ) && tourbook_attach_stages( $pid, $t['stages'] ) ) {
 		$changed = true;
 	}
 	if ( ! empty( $t['trk'] ) && ! get_post_meta( $pid, '_tb_raw', true ) && ! get_post_meta( $pid, '_tb_gpx', true ) && tourbook_attach_track( $pid, $t['trk'], $t['title'] ) ) {

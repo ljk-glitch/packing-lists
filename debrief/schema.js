@@ -32,7 +32,8 @@ const V={
 /* ---------- limits ---------- */
 const LIM={
   json:25*1024*1024,      // one backup file / pasted text / sync copy
-  tours:5000, tourBytes:600*1024,
+  tours:5000, tourBytes:600*1024, stageTourBytes:3*1024*1024, // a record with stages may be bigger
+  stages:30, stageTrkChars:150000,
   trkChars:400000, trkPoints:20000,
   peaks:40, tombs:20000, hist:60,
   tombDays:365,
@@ -72,8 +73,8 @@ function date(v){ if(typeof v!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(v)) return
 const coord=(v,lim)=>typeof v==="number"&&isFinite(v)&&Math.abs(v)<=lim?Math.round(v*1e5)/1e5:null;
 
 /* encoded GPS track: only the polyline alphabet, bounded length, and it must decode to a sane point count */
-function cleanTrk(t){
-  if(!isObj(t)||typeof t.p!=="string"||t.p.length>LIM.trkChars||!/^[\x3f-\x7e]*$/.test(t.p)) return null;
+function cleanTrk(t,maxChars){
+  if(!isObj(t)||typeof t.p!=="string"||t.p.length>(maxChars||LIM.trkChars)||!/^[\x3f-\x7e]*$/.test(t.p)) return null;
   const t0=t.t0==null?0:int(t.t0,0,4e9); if(t0===null) return null;
   const n=trackPointCount(t.p); if(n<2||n>LIM.trkPoints) return null;
   return {v:1,t0,p:t.p};
@@ -91,7 +92,36 @@ function cleanPeaks(v){
 }
 function cleanNear(p){ if(!isObj(p)) return null; const n=oneLine(p.n,100).trim(); if(!n) return null; return {n,e:p.e==null?null:int(Math.round(+p.e||0),0,9000)||null,d:int(Math.round(+p.d||0),0,100000)||0}; }
 
-const FIELDS=["id","created","updated","kind","date","name","region","group","partners","danger","dangerSub","problems","coreAspects","coreElev","wind","vis","temp","newsnow","signs","aspects","maxElev","dist","gain","steep","traps","plan","keyDecision","gut","voiced","human","reasons","turnReasons","outcome","story","hindsight","lesson","dur","nolio","nolioName","startCity","trk","trkErr","peaks","peakNear","peaksChecked"];
+/* Multi-day adventure: optional list of stages (one per Nolio activity). Each keeps its own sport, date, numbers and track.
+   The tour's own dist/gain/dur/maxElev are the sums of the stages (see stageTotals), dateEnd the last stage date. */
+function cleanStage(s){
+  if(!isObj(s)||!isId(s.nolio)) return null;
+  return {nolio:s.nolio, sport:typeof s.sport==="string"&&/^[\w-]{1,40}$/.test(s.sport)?s.sport:"", date:date(s.date),
+    name:oneLine(s.name,100), dist:numStr(s.dist,5000,1), gain:numStr(s.gain,50000), dur:/^\d{1,3}:\d{2}$/.test(s.dur||"")?s.dur:"",
+    maxElev:numStr(s.maxElev,9000), trk:cleanTrk(s.trk,LIM.stageTrkChars), peaks:cleanPeaks(s.peaks)};
+}
+function cleanStages(v){
+  const out=[], seen=new Set(); if(!Array.isArray(v)) return out;
+  for(const x of v.slice(0,LIM.stages)){ const c=cleanStage(x); if(c&&!seen.has(c.nolio)){ seen.add(c.nolio); out.push(c); } }
+  return out;
+}
+const durMin=d=>{ const m=/^(\d+):(\d{2})$/.exec(d||""); return m?+m[1]*60+ +m[2]:0; };
+/* Totals of a stage list: plain sums (gaps and transport between stages are never part of a stage), highest point = max,
+   calendar days from first to last stage date (rest days count as days). Average speed is distance / moving time, not a mean of speeds. */
+function stageTotals(stages){
+  let dist=0,gain=0,min=0,hi=0,d0="",d1="";
+  for(const s of stages||[]){
+    dist+=parseFloat(s.dist)||0; gain+=parseFloat(s.gain)||0; min+=durMin(s.dur); hi=Math.max(hi,parseFloat(s.maxElev)||0);
+    if(s.date){ if(!d0||s.date<d0) d0=s.date; if(!d1||s.date>d1) d1=s.date; }
+  }
+  const days=d0?Math.round((Date.parse(d1+"T12:00:00Z")-Date.parse(d0+"T12:00:00Z"))/864e5)+1:0;
+  return {dist:dist?String(Math.round(dist*10)/10):"", gain:gain?String(Math.round(gain)):"", dur:min?Math.floor(min/60)+":"+String(min%60).padStart(2,"0"):"",
+    maxElev:hi?String(Math.round(hi)):"", date:d0, dateEnd:d1, days};
+}
+/* every Nolio activity id a tour has used (the single one and all stages) */
+const nolioIds=t=>[t&&t.nolio].concat(((t&&t.stages)||[]).map(s=>s.nolio)).filter(Boolean);
+
+const FIELDS=["stages","dateEnd","id","created","updated","kind","date","name","region","group","partners","danger","dangerSub","problems","coreAspects","coreElev","wind","vis","temp","newsnow","signs","aspects","maxElev","dist","gain","steep","traps","plan","keyDecision","gut","voiced","human","reasons","turnReasons","outcome","story","hindsight","lesson","dur","nolio","nolioName","startCity","trk","trkErr","peaks","peakNear","peaksChecked"];
 
 /* Returns {tour, ignored:[field names dropped]} or null when the record cannot be used. */
 function cleanTour(t){
@@ -114,10 +144,12 @@ function cleanTour(t){
     nolio:isId(t.nolio)?t.nolio:"", nolioName:oneLine(t.nolioName,200), startCity:oneLine(t.startCity,100),
     trk:cleanTrk(t.trk), peaks:cleanPeaks(t.peaks), peakNear:cleanNear(t.peakNear),
   };
+  const st=cleanStages(t.stages);
+  if(st.length){ o.stages=st; o.dateEnd=date(t.dateEnd); if(o.dateEnd&&o.date&&o.dateEnd<o.date) o.dateEnd=""; }
   if(t.peaksChecked) o.peaksChecked=1;
   if(t.trkErr) o.trkErr=1;
   if(!o.trk) o.trk=null;
-  if(JSON.stringify(o).length>LIM.tourBytes) return null;
+  if(JSON.stringify(o).length>(o.stages?LIM.stageTourBytes:LIM.tourBytes)) return null;
   return {tour:o,ignored:ign};
 }
 
@@ -311,7 +343,7 @@ function addHistory(entries){
   return false;
 }
 
-const api={addHistory,oneLine,V,LIM,ID_RE,isId,hasDangerousKey,cleanTour,cleanTours,parseBackup,cleanTombs,cleanHistory,cleanTrk,mergeTours,validateKey,syncMerge,siteUrl,canon,parseFit,KEYS,SECRET_KEYS,FIT_MAX,trackPointCount};
+const api={addHistory,oneLine,V,LIM,ID_RE,isId,hasDangerousKey,cleanTour,cleanTours,parseBackup,cleanTombs,cleanHistory,cleanTrk,cleanStages,stageTotals,nolioIds,mergeTours,validateKey,syncMerge,siteUrl,canon,parseFit,KEYS,SECRET_KEYS,FIT_MAX,trackPointCount};
 if(typeof module==="object"&&module.exports) module.exports=api; else root.DebriefSchema=api;
 if(root.Sync&&root.Sync.register) root.Sync.register({validate:validateKey,merge:syncMerge,secrets:SECRET_KEYS,onReplaced:addHistory});
 })(typeof window!=="undefined"?window:globalThis);

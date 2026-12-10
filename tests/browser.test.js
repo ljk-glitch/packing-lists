@@ -301,7 +301,7 @@ im.save("${fx}/in.jpg",exif=ex,quality=90)
     const reg=await d.page.evaluate(async()=>{ const r=await navigator.serviceWorker.register("sw.js"); await navigator.serviceWorker.ready; await new Promise(r=>setTimeout(r,800)); return !!r.active; });
     ok("Offline: service worker installs (all listed files cached)", reg);
     const cached=await d.page.evaluate(async()=>{ const k=(await caches.keys()).find(x=>x.startsWith("debrief-")); const c=await caches.open(k); return {k,urls:(await c.keys()).map(r=>new URL(r.url).pathname)}; });
-    ok("Offline: cache name bumped and includes schema.js + app.js", cached.k==="debrief-v22"&&cached.urls.includes("/debrief/schema.js")&&cached.urls.includes("/debrief/app.js"), JSON.stringify(cached));
+    ok("Offline: cache name bumped and includes schema.js + app.js", cached.k==="debrief-v23"&&cached.urls.includes("/debrief/schema.js")&&cached.urls.includes("/debrief/app.js"), JSON.stringify(cached));
     await d.ctx.setOffline(true); await d.page.reload(); await sleep(500);
     ok("Offline: app opens and shows tours without network", (await d.page.textContent("#app")).includes("Offline tour"));
     await d.page.click(".tour"); await sleep(150);

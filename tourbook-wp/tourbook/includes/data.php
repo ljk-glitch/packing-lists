@@ -14,6 +14,7 @@ function tourbook_activities() {
 			'run'      => __( 'Trail run', 'tourbook' ),
 			'fastpack' => __( 'Fastpacking', 'tourbook' ),
 			'hike'     => __( 'Hike / alpine', 'tourbook' ),
+			'backpack' => __( 'Backpacking', 'tourbook' ),
 			'race'     => __( 'Race report', 'tourbook' ),
 		)
 	);
@@ -31,6 +32,7 @@ function tourbook_activity_plural( $key ) {
 		'run'      => __( 'Trail runs', 'tourbook' ),
 		'fastpack' => __( 'Fastpacking', 'tourbook' ),
 		'hike'     => __( 'Hikes', 'tourbook' ),
+		'backpack' => __( 'Backpacking', 'tourbook' ),
 		'race'     => __( 'Races', 'tourbook' ),
 	);
 	if ( isset( $p[ $key ] ) ) {
@@ -72,6 +74,7 @@ function tourbook_danger_text( $level, $sub = '' ) {
 function tourbook_fields() {
 	return array(
 		'date'       => array( 'label' => __( 'Date', 'tourbook' ), 'type' => 'date' ),
+		'date_end'   => array( 'label' => __( 'Last day (multi-day)', 'tourbook' ), 'type' => 'date', 'help' => __( 'Only for multi-day trips: the last day. Empty = a one-day tour.', 'tourbook' ) ),
 		'activity'   => array( 'label' => __( 'Activity', 'tourbook' ), 'type' => 'select' ),
 		'subtitle'   => array( 'label' => __( 'Subtitle', 'tourbook' ), 'type' => 'text', 'help' => __( 'One line under the title, e.g. "First turns of the season above Maloja".', 'tourbook' ) ),
 		'region'     => array( 'label' => __( 'Region', 'tourbook' ), 'type' => 'text', 'help' => __( 'SLF warning region, e.g. "Oberengadin".', 'tourbook' ) ),
