@@ -11,7 +11,7 @@ Live: `https://ljk-glitch.github.io/packing-lists/debrief/` (GitHub Pages). Priv
 | `debrief/schema.js` | Single validator for everything entering the app (storage, backup, cloud copy, Nolio, FIT): safe ids, enum fields, numeric ranges, limits, merge rules, FIT parser. |
 | `debrief/photos.js` | Photo capture, re-encoding, IndexedDB store, upload to the inbox. |
 | `debrief/regions.json` | Polygons of SLF/EAWS warning micro-regions used to name the region from a GPS point. |
-| `debrief/sw.js` | Service worker, cache `debrief-v21`. Network first with `cache:"no-cache"`, cached copy offline. Caches the page, `app.js`, `schema.js`, `regions.json`, `photos.js` and `../sync.js`. Deletes only `debrief-*` caches (other apps keep theirs). |
+| `debrief/sw.js` | Service worker, cache `debrief-v22`. Network first with `cache:"no-cache"`, cached copy offline. Caches the page, `app.js`, `schema.js`, `regions.json`, `photos.js` and `../sync.js`. Deletes only `debrief-*` caches (other apps keep theirs). |
 | `/sync.js`, `/sync/index.html` | Shared cloud sync and its settings page. |
 
 Views: Tours (list, search, backup nudge, Nolio banner), Form (new/edit debrief), Detail, Patterns (statistics and avalanche analysis), Data (export/import/wipe, Nolio, sync).
