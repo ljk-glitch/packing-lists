@@ -442,11 +442,44 @@ function tourbook_part_stages( $t ) {
 	if ( count( $st ) < 2 || ! apply_filters( 'tourbook_show_stages', true, $t ) ) {
 		return '';
 	}
+	$prim = array_values( array_filter( $st, function ( $s ) { return empty( $s['sup'] ); } ) );
 	$h = '<table class="tb-stages"><thead><tr><th>' . esc_html__( 'stage', 'tourbook' ) . '</th><th>' . esc_html__( 'date', 'tourbook' ) . '</th><th>km</th><th>' . esc_html__( 'vertical', 'tourbook' ) . '</th><th>' . esc_html__( 'time', 'tourbook' ) . '</th></tr></thead><tbody>';
+	$n   = 0;
+	$sup = array();
 	foreach ( $st as $i => $s ) {
-		$h .= '<tr><td>' . ( $i + 1 ) . '</td><td>' . esc_html( $s['date'] ? tourbook_date( $s['date'] ) : '' ) . '</td><td>' . ( $s['dist'] ? esc_html( tourbook_km( $s['dist'] ) ) : '' ) . '</td><td>' . ( $s['gain'] ? esc_html( tourbook_num( $s['gain'] ) ) . ' m' : '' ) . '</td><td>' . esc_html( $s['time'] ) . '</td></tr>';
+		$is_sup = ! empty( $s['sup'] ) && $prim;
+		if ( $is_sup ) {
+			$k = $s['sport'] ? $s['sport'] : 'other';
+			$sup[ $k ] = isset( $sup[ $k ] ) ? $sup[ $k ] : array( 'n' => 0, 'dist' => 0, 'gain' => 0 );
+			$sup[ $k ]['n']++;
+			$sup[ $k ]['dist'] += (float) $s['dist'];
+			$sup[ $k ]['gain'] += (int) $s['gain'];
+		}
+		$h .= '<tr' . ( $is_sup ? ' class="tb-sup"' : '' ) . '><td>' . ( $is_sup ? esc_html( tourbook_sport_label( $s['sport'] ) ) : ++$n ) . '</td><td>' . esc_html( $s['date'] ? tourbook_date( $s['date'] ) : '' ) . '</td><td>' . ( $s['dist'] ? esc_html( tourbook_km( $s['dist'] ) ) : '' ) . '</td><td>' . ( $s['gain'] ? esc_html( tourbook_num( $s['gain'] ) ) . ' m' : '' ) . '</td><td>' . esc_html( $s['time'] ) . '</td></tr>';
 	}
-	return $h . '</tbody></table>';
+	$h .= '</tbody></table>';
+	if ( $sup ) {
+		$parts = array();
+		foreach ( $sup as $k => $v ) {
+			$parts[] = esc_html( tourbook_sport_label( $k ) . ' ' . $v['n'] . '× · ' . tourbook_km( $v['dist'] ) . ' km' . ( $v['gain'] ? ' · ' . tourbook_num( $v['gain'] ) . ' m' : '' ) );
+		}
+		$h .= '<p class="tb-stages-sup">' . esc_html__( 'also (training, not part of the route):', 'tourbook' ) . ' ' . implode( '; ', $parts ) . '</p>';
+	}
+	return $h;
+}
+
+/** Readable name of a Nolio sport id (the few the debrief app knows); anything else is "other". */
+function tourbook_sport_label( $id ) {
+	$m = array(
+		'spt_FtGBUhCPwm4igvW' => __( 'ski touring', 'tourbook' ),
+		'spt_60FFcXVtSoasCgj' => __( 'XC ski', 'tourbook' ),
+		'spt_8Wkfia7SvLrqmHc' => __( 'XC ski', 'tourbook' ),
+		'spt_R2d5EkFA0al5mZB' => __( 'XC ski', 'tourbook' ),
+		'spt_kNYHjuEzDJRiYCX' => __( 'running', 'tourbook' ),
+		'spt_YprHS7jgV5vdsz0' => __( 'trail running', 'tourbook' ),
+		'spt_H5vx5Of2XbeazSo' => __( 'hiking', 'tourbook' ),
+	);
+	return isset( $m[ $id ] ) ? $m[ $id ] : __( 'other', 'tourbook' );
 }
 
 /** Facts list and conditions. */

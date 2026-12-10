@@ -96,9 +96,11 @@ function cleanNear(p){ if(!isObj(p)) return null; const n=oneLine(p.n,100).trim(
    The tour's own dist/gain/dur/maxElev are the sums of the stages (see stageTotals), dateEnd the last stage date. */
 function cleanStage(s){
   if(!isObj(s)||!isId(s.nolio)) return null;
-  return {nolio:s.nolio, sport:typeof s.sport==="string"&&/^[\w-]{1,40}$/.test(s.sport)?s.sport:"", date:date(s.date),
+  const o={nolio:s.nolio, sport:typeof s.sport==="string"&&/^[\w-]{1,40}$/.test(s.sport)?s.sport:"", date:date(s.date),
     name:oneLine(s.name,100), dist:numStr(s.dist,5000,1), gain:numStr(s.gain,50000), dur:/^\d{1,3}:\d{2}$/.test(s.dur||"")?s.dur:"",
     maxElev:numStr(s.maxElev,9000), trk:cleanTrk(s.trk,LIM.stageTrkChars), peaks:cleanPeaks(s.peaks)};
+  if(s.sup) o.sup=1; // supplementary training (e.g. an evening run in a cycling week); absent = primary stage
+  return o;
 }
 function cleanStages(v){
   const out=[], seen=new Set(); if(!Array.isArray(v)) return out;
@@ -109,14 +111,19 @@ const durMin=d=>{ const m=/^(\d+):(\d{2})$/.exec(d||""); return m?+m[1]*60+ +m[2
 /* Totals of a stage list: plain sums (gaps and transport between stages are never part of a stage), highest point = max,
    calendar days from first to last stage date (rest days count as days). Average speed is distance / moving time, not a mean of speeds. */
 function stageTotals(stages){
-  let dist=0,gain=0,min=0,hi=0,d0="",d1="";
-  for(const s of stages||[]){
+  let dist=0,gain=0,min=0,hi=0,d0="",d1=""; const sup={};
+  const all=stages||[], prim=all.filter(s=>!s.sup), main=prim.length?prim:all; // the headline journey = primary stages only
+  for(const s of all) if(s.sup&&prim.length){ // supplementary: separate totals per sport, never in the headline
+    const k=sup[s.sport||"other"]||(sup[s.sport||"other"]={sport:s.sport||"other",n:0,dist:0,gain:0,min:0}); k.n++; k.dist+=parseFloat(s.dist)||0; k.gain+=parseFloat(s.gain)||0; k.min+=durMin(s.dur);
+  }
+  for(const s of main){
     dist+=parseFloat(s.dist)||0; gain+=parseFloat(s.gain)||0; min+=durMin(s.dur); hi=Math.max(hi,parseFloat(s.maxElev)||0);
     if(s.date){ if(!d0||s.date<d0) d0=s.date; if(!d1||s.date>d1) d1=s.date; }
   }
   const days=d0?Math.round((Date.parse(d1+"T12:00:00Z")-Date.parse(d0+"T12:00:00Z"))/864e5)+1:0;
   return {dist:dist?String(Math.round(dist*10)/10):"", gain:gain?String(Math.round(gain)):"", dur:min?Math.floor(min/60)+":"+String(min%60).padStart(2,"0"):"",
-    maxElev:hi?String(Math.round(hi)):"", date:d0, dateEnd:d1, days};
+    maxElev:hi?String(Math.round(hi)):"", date:d0, dateEnd:d1, days,
+    sup:Object.values(sup).map(k=>({sport:k.sport,n:k.n,dist:String(Math.round(k.dist*10)/10),gain:String(Math.round(k.gain)),dur:k.min?Math.floor(k.min/60)+":"+String(k.min%60).padStart(2,"0"):""}))};
 }
 /* every Nolio activity id a tour has used (the single one and all stages) */
 const nolioIds=t=>[t&&t.nolio].concat(((t&&t.stages)||[]).map(s=>s.nolio)).filter(Boolean);

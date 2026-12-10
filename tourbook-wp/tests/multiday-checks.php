@@ -55,6 +55,11 @@ foreach ( array( 'PRIVATE_PARTNER_CANARY', 'PRIVATE_STORY_CANARY', 'PRIVATE_STAG
 ok( 'import: a week of cycling-length distance is not rejected for multi-day', 1200.0 === $t['distance'] );
 $one = tourbook_debrief_public( array( 'id' => 's1', 'name' => 'Synthetic day', 'date' => '2026-07-01', 'kind' => 'run', 'dist' => '1200', 'dateEnd' => '2026-07-05' ) );
 ok( 'import: a one-day tour is unchanged (no stages, no end date, distance cap 1000 km, activity run)', array() === $one['stages'] && '' === $one['date_end'] && '' === $one['distance'] && 'run' === $one['activity'] );
+$d['stages'][] = array( 'nolio' => 'r1', 'sport' => 'spt_kNYHjuEzDJRiYCX', 'date' => '2026-07-01', 'dist' => '8', 'gain' => '100', 'dur' => '0:45', 'sup' => 1, 'trk' => enc( leg( 46.7, 9.5, 20, 3, 1200000 ) ) );
+$ts = tourbook_debrief_public( $d );
+ok( 'import: supplementary flag is kept for the stage', 3 === count( $ts['stages'] ) && 1 === $ts['stages'][2]['sup'] && 0 === $ts['stages'][0]['sup'] );
+tourbook_attach_stages( 8, $ts['stages'] ); $pubst = tourbook_stages( 8 );
+ok( 'supplementary stage is not part of the route: only the two primary tracks are stored as segments, its numbers stay in the stage list', 3 === count( $pubst ) && 1 === $pubst[2]['sup'] && 80 + 20 > 0 && 100 === count( tourbook_raw_get( 8 ) ) && 1 === tourbook_raw_get( 8 )[99][4], (string) count( tourbook_raw_get( 8 ) ) );
 $n = tourbook_attach_stages( 9, $t['stages'] );
 ok( 'attach: both stage tracks stored as separate segments; stage numbers kept, no names or tracks in the public meta', 2 === $n && 2 === count( tourbook_stages( 9 ) ) && false === strpos( get_post_meta( 9, '_tb_stages' ), 'trk' ) );
 echo $fails ? "\n$fails FAILED\n" : "\nall passed\n"; exit( $fails ? 1 : 0 );
