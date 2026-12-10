@@ -702,7 +702,7 @@ function nolioPending(){
   return arr(nCache.list).filter(w=>isTourish(w)&&!used.has(w.id)&&!skip.has(w.id));
 }
 function skipNolio(id){const s=nSkip();ls.set(NSKIP,{skip:id==="all"?[...new Set([...s,...nolioPending().map(w=>w.id)])]:[...s,id].slice(-300)});render()}
-const wLine=w=>[fmtDate(w.date_start),NOLIO_XC.includes(w.sport)?"logged as XC ski":runName(w.sport),w.start_city?String(w.start_city).replace(/, CH$/,""):"",w.distance?fmtKm(w.distance.value)+" km":"",w.elevation_gain?"↑"+fmtM(w.elevation_gain.value)+" m":""].filter(Boolean).join(" · ");
+const wLine=w=>[fmtDate(w.date_start),w.race?"Race":"",NOLIO_XC.includes(w.sport)?"logged as XC ski":runName(w.sport),w.start_city?String(w.start_city).replace(/, CH$/,""):"",w.distance?fmtKm(w.distance.value)+" km":"",w.elevation_gain?"↑"+fmtM(w.elevation_gain.value)+" m":""].filter(Boolean).join(" · ");
 function nolioBanner(){
   const p=nolioPending(); if(!p.length) return "";
   return `<div class="card stack" style="margin-bottom:12px;border-left:4px solid var(--accent)"><div class="row"><b class="grow">New tour${p.length>1?"s":""} in Nolio</b>${p.length>1?`<button class="btn ghost small" data-act="skipNolio" data-arg="all">Skip all</button>`:""}</div>`+
@@ -711,7 +711,7 @@ function nolioBanner(){
 }
 // Everything the debrief can take from one Nolio workout, track included
 async function nolioPatch(id){
-  const w=cleanW(await nolioGet("real/trainings/"+encodeURIComponent(id)+"/"));
+  const w=cleanW(await nolioGet((/^cmp_/.test(id)?"real/competitions/":"real/trainings/")+encodeURIComponent(id)+"/")); // races (Nolio competitions) are a separate collection
   if(!w) throw new Error("Nolio sent a workout this app cannot read");
   const P={nolio:w.id,sport:w.sport,kind:runName(w.sport)?"run":"",date:w.date_start||"",nolioName:w.name||"",startCity:w.start_city||""};
   if(w.total_distance||w.distance) P.dist=String(Math.round((w.total_distance||w.distance).value*10)/10);
@@ -754,7 +754,7 @@ async function debriefNolio(id){
 // for the one activity you tap (nolioPatch), never for the list.
 let NB=null;
 const NB_STYLE='style="min-height:44px;padding:10px 13px;border-radius:12px;border:1px solid var(--line);background:var(--surface2);width:100%;box-sizing:border-box"';
-const nbKind=w=>w.sport===NOLIO_SKI||NOLIO_XC.includes(w.sport)?"ski":w.sport==="spt_H5vx5Of2XbeazSo"?"hike":runName(w.sport)?"run":"other";
+const nbKind=w=>w.race?"race":w.sport===NOLIO_SKI||NOLIO_XC.includes(w.sport)?"ski":w.sport==="spt_H5vx5Of2XbeazSo"?"hike":runName(w.sport)?"run":"other";
 const validDay=v=>typeof v==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&v>="2000-01-01"&&v<=today();
 function nbRanges(){
   const o=[["Last 60 days",daysAgo(60),""]], y=new Date().getFullYear(), now=today();
@@ -764,7 +764,7 @@ function nbRanges(){
 }
 async function nbLoad(reset){
   if(!NB||(!reset&&NB.busy)) return;
-  if(reset) NB=Object.assign({},NB,{list:[],after:"",more:false,busy:false}); // a new object drops any answer still on its way
+  if(reset) NB=Object.assign({},NB,{list:[],races:[],after:"",more:false,busy:false}); // a new object drops any answer still on its way
   const N=NB; N.busy=true; N.err=""; nbDraw();
   try{
     const q={limit:100,date_from:N.from,fields:"id,name,sport,date_start,hour_start,duration,distance,elevation_gain,start_city"};
@@ -772,13 +772,18 @@ async function nbLoad(reset){
     const j=await nolioGet("real/trainings/",q), d=arr(j&&j.data).slice(0,100), last=d.length&&d[d.length-1]&&d[d.length-1].id;
     if(N!==NB) return;
     N.list=N.list.concat(d.map(cleanW).filter(Boolean)); N.more=!!(j&&j.has_more)&&S.isId(last); N.after=N.more?last:"";
+    if(!q.starting_after){ // races are Nolio "competitions", not workouts: one extra request per period, a failure only hides them
+      try{ const c=await nolioGet("real/competitions/",{limit:100,date_from:N.from,fields:q.fields}); if(N!==NB) return;
+        N.races=arr(c&&c.data).slice(0,100).map(cleanW).filter(Boolean).map(w=>Object.assign(w,{race:true}));
+        if(N.to) N.races=N.races.filter(w=>w.date_start&&w.date_start<=N.to); }catch(e){ N.races=[]; }
+    }
   }catch(e){ if(N!==NB) return; N.err=e.status===401||e.status===403?"Nolio key not accepted. Check it under Data.":e.status===429?"Nolio asked to slow down. Try again in a while.":"Could not reach Nolio."; }
   N.busy=false; nbDraw();
 }
 function nbDraw(){
   const box=$("#nbList"); if(!box||!NB) return;
   const used=new Set(tours.flatMap(S.nolioIds)), inForm=new Set(arr(F.stages).map(s=>s.nolio)), q=NB.q.trim().toLowerCase();
-  const rows=NB.list.filter(w=>(w.distance||w.elevation_gain)&&(NB.type==="all"||nbKind(w)===NB.type)&&(!NB.hide||!used.has(w.id))&&(!q||(w.name+" "+w.start_city).toLowerCase().includes(q)));
+  const rows=NB.list.concat(arr(NB.races)).sort((a,b)=>String(b.date_start).localeCompare(String(a.date_start))).filter(w=>(w.distance||w.elevation_gain)&&(NB.type==="all"||nbKind(w)===NB.type)&&(!NB.hide||!used.has(w.id))&&(!q||(w.name+" "+w.start_city).toLowerCase().includes(q)));
   const multi=NB.multi, sel=NB.sel||[];
   box.innerHTML=(multi&&sel.length?`<button type="button" class="btn primary block" data-act="nbBuild">Add ${sel.length} selected as stages</button>`:"")+rows.map(w=>{
     const on=sel.includes(w.id), blocked=multi&&(used.has(w.id)||inForm.has(w.id));
@@ -803,7 +808,7 @@ async function pickNolio(){
   const ranges=nbRanges(); NB={ranges,from:ranges[0][1],to:"",type:"all",q:"",hide:true,multi:false,sel:[],list:[],after:"",more:false,busy:false,err:""};
   box.innerHTML=`<select id="nbRange" class="sel" ${NB_STYLE}>${ranges.map((r,i)=>`<option value="${i}">${esc(r[0])}</option>`).join("")}<option value="c">Custom range…</option></select>
     <div id="nbCustom" class="row hidden"><input type="date" id="nbFrom" aria-label="From" min="2000-01-01" max="${esc(today())}" ${NB_STYLE}><input type="date" id="nbTo" aria-label="To" min="2000-01-01" max="${esc(today())}" ${NB_STYLE}></div>
-    <div class="row"><select id="nbType" class="sel" aria-label="Type" ${NB_STYLE}>${[["all","All types"],["ski","Ski"],["run","Run"],["hike","Hike"],["other","Other"]].map(t=>`<option value="${t[0]}">${t[1]}</option>`).join("")}</select>
+    <div class="row"><select id="nbType" class="sel" aria-label="Type" ${NB_STYLE}>${[["all","All types"],["ski","Ski"],["run","Run"],["hike","Hike"],["race","Race"],["other","Other"]].map(t=>`<option value="${t[0]}">${t[1]}</option>`).join("")}</select>
       <input type="search" id="nbQ" placeholder="Search name" aria-label="Search name" autocomplete="off" maxlength="60" ${NB_STYLE}></div>
     <label class="small row"><input type="checkbox" id="nbHide" checked> Hide already documented</label>
     <label class="small row"><input type="checkbox" id="nbMulti"> Select several activities (multi-day adventure)</label>
