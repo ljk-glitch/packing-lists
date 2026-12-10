@@ -98,7 +98,7 @@ const tour=o=>Object.assign({id:"t1",name:"Synthetic tour",date:"2026-01-10",cre
     ok("Credentials: Nolio key not in any console message", !d.logs.join("\n").includes(DUMMY_NOLIO)); await done(d,"D-nolio",f0); }
 
   /* F. Historical Nolio browser (Nolio mocked, synthetic data): three targeted checks */
-  { const f0=fails; const reqs=[]; const SKI="spt_FtGBUhCPwm4igvW", RUN="spt_kNYHjuEzDJRiYC";
+  { const f0=fails; const reqs=[]; const SKI="spt_FtGBUhCPwm4igvW", RUN="spt_kNYHjuEzDJRiYCX";
     const mk=(i,date,sport,km,gain)=>({id:"w"+i,name:"Tour "+i,sport,date_start:date,distance:{value:km},elevation_gain:{value:gain}});
     const page1=Array.from({length:99},(_,i)=>mk(i,"2026-08-20",SKI,10,900)).concat([mk(99,"2026-08-19",RUN,6,80)]);
     const page2=[mk(100,"2026-07-05",RUN,42,2100),mk(101,"2026-06-02",SKI,9,800)];
@@ -117,6 +117,10 @@ const tour=o=>Object.assign({id:"t1",name:"Synthetic tour",date:"2026-01-10",cre
     while(await d.page.$("[data-act=nbMore]")){ await d.page.click("[data-act=nbMore]"); await sleep(500); }
     const ids=await d.page.$$eval("#nbList [data-act=fillNolio]",e=>e.map(x=>x.dataset.arg)), L=list().filter(q=>q.get("date_from")==="2026-06-01");
     ok("Nolio browser 2/3: season range + cursor paging return every activity once", L.length===2&&L[0].get("date_to")==="2026-09-30"&&L[1].get("starting_after")==="w99"&&ids.length===102&&new Set(ids).size===102, `${L.length} requests, ${ids.length} rows, ${new Set(ids).size} unique`);
+    await d.page.selectOption("#nbType","run"); await sleep(300);
+    const runIds=await d.page.$$eval("#nbList [data-act=fillNolio]",e=>e.map(x=>x.dataset.arg));
+    ok("Nolio browser: Run filter lists runs/races logged with Nolio's real Running sport id", runIds.length===2&&runIds.includes("w99")&&runIds.includes("w100"), JSON.stringify(runIds));
+    await d.page.selectOption("#nbType","all"); await sleep(300);
     reqs.length=0; await d.page.click('[data-act=fillNolio][data-arg=w99]'); await sleep(1000);
     const F1=await d.page.evaluate(()=>({date:F.date,nolio:F.nolio,n:JSON.parse(localStorage.getItem("avy.tours.v1")||"[]").length}));
     await d.page.click('button[type=submit]'); await sleep(400);

@@ -2,6 +2,10 @@
 
 Newest first. Update in the same PR as every change (project rule). Plugin history before 2026-12-09 is in `tourbook-wp/README.md`.
 
+## 2026-12-10
+
+- Debrief `debrief-v22` (Open PR): fixed the Nolio *Running* sport id (it was missing its last character), so runs and races logged as Running were classed "other": hidden by the browser's Run filter and unlabelled, and not counted as run tours in the 30-day suggestions. Regression check added to `tests/browser-extra.test.js`.
+
 ## 2026-12-09
 
 - Debrief `debrief-v21` (Open PR): historical Nolio browser in *Fill from Nolio* (seasons, months, custom range, cursor paging, type filter, name search, hide documented, pick any activity). FIT and summit lookup only for the picked activity. Automatic 30-day suggestions unchanged. Three targeted tests added to `tests/browser-extra.test.js`.

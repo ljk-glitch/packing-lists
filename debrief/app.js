@@ -652,7 +652,7 @@ async function nolioGet(path,params){
   return j;
 }
 const NOLIO_XC=["spt_60FFcXVtSoasCgj","spt_8Wkfia7SvLrqmHc","spt_R2d5EkFA0al5mZB"]; // XC classic, skate, double poling
-const NOLIO_RUN={"spt_kNYHjuEzDJRiYC":"Run","spt_YprHS7jgV5vdsz0":"Trail run","spt_H5vx5Of2XbeazSo":"Hike"}; // treadmill never
+const NOLIO_RUN={"spt_kNYHjuEzDJRiYCX":"Run","spt_YprHS7jgV5vdsz0":"Trail run","spt_H5vx5Of2XbeazSo":"Hike"}; // treadmill never
 const NHI="nolio.hi"; let nHi=(o=>{const r={};if(o&&typeof o==="object"&&!Array.isArray(o))for(const k of Object.keys(o).slice(0,300))if(S.isId(k)&&Number.isFinite(o[k])&&o[k]>=0&&o[k]<9000)r[k]=o[k];return r})(ls.get(NHI,{})); // high point per run, from its FIT file (device only)
 const gainOf=w=>w.elevation_gain?w.elevation_gain.value:0, kmOf=w=>(w.total_distance||w.distance)?(w.total_distance||w.distance).value:0;
 // Ski: every ski mountaineering workout, XC ski from 600 m up (the watch has no skimo mode).
