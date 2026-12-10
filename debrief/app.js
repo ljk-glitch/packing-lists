@@ -105,7 +105,7 @@ function viewTours(){
     const probs=arr(t.problems).map(p=>PROBLEMS[p]).join(", ");
     const hay=[t.name,t.region,t.partners,t.story,t.lesson,t.keyDecision,arr(t.peaks).map(p=>p.n).join(" ")].join(" ").toLowerCase();
     h+=`<button class="tour" data-hay="${esc(hay)}" data-season="${s}" data-act="detail" data-arg="${esc(t.id)}">${badge(t)}<div class="grow"><div class="row"><b class="grow ellipsis">${esc(t.name||"Untitled tour")}</b>${flags.join("")}</div>
-      <div class="small muted ellipsis">${fmtDate(t.date)}${t.region?" · "+esc(t.region):""}${num(t.gain)?" · ↑"+fmtM(num(t.gain))+" m":""}${probs?" · "+probs:""}</div></div></button>`;
+      <div class="small muted ellipsis">${fmtDate(t.date)}${t.dateEnd?" – "+fmtDate(t.dateEnd):""}${t.region?" · "+esc(t.region):""}${num(t.gain)?" · ↑"+fmtM(num(t.gain))+" m":""}${probs?" · "+probs:""}</div></div></button>`;
   }
   return h;
 }
@@ -125,7 +125,7 @@ function backupNudge(){
 /* ---------- form ---------- */
 let F={}; // working copy
 function blank(){return{id:null,date:today(),name:"",region:"",group:"",partners:"",danger:null,dangerSub:"",problems:[],coreAspects:[],coreElev:"",
-  wind:"",vis:"",temp:"",newsnow:"",signs:[],aspects:[],maxElev:"",dist:"",gain:"",steep:"",traps:[],plan:"",keyDecision:"",gut:"",voiced:"",human:[],reasons:[],turnReasons:[],outcome:"",story:"",hindsight:"",lesson:"",dur:"",nolio:"",startCity:"",trk:null,kind:"",peaks:[],peakNear:null}}
+  wind:"",vis:"",temp:"",newsnow:"",signs:[],aspects:[],maxElev:"",dist:"",gain:"",steep:"",traps:[],plan:"",keyDecision:"",gut:"",voiced:"",human:[],reasons:[],turnReasons:[],outcome:"",story:"",hindsight:"",lesson:"",dur:"",nolio:"",startCity:"",trk:null,kind:"",peaks:[],peakNear:null,stages:[],dateEnd:""}}
 function chips(key,opts,multi,extraCls=""){
   return `<div class="chips" data-key="${key}" data-multi="${multi?1:0}">`+Object.entries(opts).map(([v,l])=>{
     const on=multi?arr(F[key]).includes(v):String(F[key])===v;
@@ -164,7 +164,8 @@ function viewForm(id,keep){
     (nolioKey()?`<div class="field"><button type="button" class="btn block" data-act="pickNolio">${F.nolio?"↻ Refill from Nolio":"Fill from Nolio"}</button><div id="nolioPick" class="stack hidden" style="margin-top:8px"></div></div>`:"")+
     fld("Type",chips("kind",{"":"⛷️ Ski tour",run:"🏃 Run / hike"},false))+
     fld("Tour",`<input type="text" name="name" placeholder="e.g. Piz Belvair from Chamues-ch" value="${esc(F.name)}">`)+
-    fld("Date",`<input type="date" name="date" value="${esc(F.date)}">`)+
+    fld("Date",`<input type="date" name="date" value="${esc(F.date)}">`+(F.dateEnd?`<div class="small muted" style="margin-top:6px">to ${esc(fmtDate(F.dateEnd))}</div>`:""),arr(F.stages).length?"first day, from the stages":"")+
+    (arr(F.stages).length?fld("Stages",stagesCard(F,true),"multi-day adventure"):"")+
     fld("Region",regionSelect(regions),"SLF warning region")+
     fld("Group size",chips("group",GROUP,false))+
     fld("Partners",`<input type="text" name="partners" placeholder="optional" value="${esc(F.partners)}">`))}
@@ -187,7 +188,7 @@ function viewForm(id,keep){
     `<div class="row" style="gap:10px"><div class="grow">${fld("Highest point",`<input type="number" inputmode="numeric" name="maxElev" placeholder="e.g. 2822" value="${esc(F.maxElev)}">`,"m")}</div>
      <div class="grow">${fld("Duration",`<input type="text" inputmode="numeric" name="dur" placeholder="h:mm" value="${esc(F.dur)}">`,"h:mm")}</div></div>`+
     fld("Summits",peaksField(),"from the GPS track")+
-    (F.trk?`<div class="note row" style="margin-bottom:14px"><span class="grow">📍 GPS track attached${F.nolio?" from Nolio":""}</span><button type="button" class="btn ghost small" data-act="dropTrack">Remove</button></div>`:"")+
+    (F.trk&&!arr(F.stages).length?`<div class="note row" style="margin-bottom:14px"><span class="grow">📍 GPS track attached${F.nolio?" from Nolio":""}</span><button type="button" class="btn ghost small" data-act="dropTrack">Remove</button></div>`:"")+
     `<div class="ski">${fld("Steepest slope",chips("steep",STEEP,false))+fld("Terrain traps",chips("traps",TRAPS,true))}</div>`)}
   ${sec(6,"Decisions",
     fld("Compared to the plan",chips("plan",PLAN,false))+
@@ -292,11 +293,13 @@ function viewDetail(id){
     ["Outcome",L(OUTCOME,t.outcome)],["Same again?",L(HINDSIGHT,t.hindsight)]
   ].filter(r=>r[1]);
   const core=inCore(t);
-  let h=`<div class="top"><div class="row" style="align-items:center">${badge(t)}<div><h1 style="font-size:24px">${esc(t.name)}</h1><div class="sub">${fmtDate(t.date)}${t.region?" · "+esc(t.region):""}</div></div></div></div>`;
+  let h=`<div class="top"><div class="row" style="align-items:center">${badge(t)}<div><h1 style="font-size:24px">${esc(t.name)}</h1><div class="sub">${fmtDate(t.date)}${t.dateEnd?" – "+fmtDate(t.dateEnd):""}${t.region?" · "+esc(t.region):""}</div></div></div></div>`;
   if(core!==null) h+=`<div class="note" style="margin-bottom:12px">${core?"⚠️ You were in the bulletin's core zone (aspect and elevation).":"You stayed outside the bulletin's core zone."}</div>`;
   if(t.lesson) h+=`<div class="ins good" style="margin-bottom:12px"><div><div class="small muted">Lesson</div><b>${esc(t.lesson)}</b></div></div>`;
   h+=`<div class="card"><dl class="kv">${rows.map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join("")||"<dd class='muted'>No details logged.</dd>"}</dl></div>`;
-  if(t.trk) h+=`<h2>Track</h2><div class="card">${trackSvg(t.trk,t.peaks)}${!t.peaksChecked?`<button class="btn block" style="margin-top:10px" data-act="detect" data-arg="${esc(t.id)}">Find summits on this track</button>`:""}<button class="btn block" style="margin-top:10px" data-act="gpx" data-arg="${esc(t.id)}">Download GPX</button></div>`;
+  if(arr(t.stages).length) h+=`<h2>Stages</h2>`+stagesCard(t,false);
+  if(arr(t.stages).some(s=>s.trk)) h+=`<h2>Track</h2><div class="card">${trackSvg(t.stages.map(s=>s.trk).filter(Boolean),t.peaks)}<button class="btn block" style="margin-top:10px" data-act="gpx" data-arg="${esc(t.id)}">Download GPX</button></div>`;
+  else if(t.trk) h+=`<h2>Track</h2><div class="card">${trackSvg(t.trk,t.peaks)}${!t.peaksChecked?`<button class="btn block" style="margin-top:10px" data-act="detect" data-arg="${esc(t.id)}">Find summits on this track</button>`:""}<button class="btn block" style="margin-top:10px" data-act="gpx" data-arg="${esc(t.id)}">Download GPX</button></div>`;
   h+=`<h2>Photos</h2><div class="card" id="photoBox" data-tour="${t.id}"></div>`;
   if(t.keyDecision) h+=`<h2>Key decision</h2><div class="card">${esc(t.keyDecision).replace(/\n/g,"<br>")}</div>`;
   if(t.story) h+=`<h2>Notes</h2><div class="card">${esc(t.story).replace(/\n/g,"<br>")}</div>`;
@@ -695,7 +698,7 @@ async function checkNolio(force){
 const nSkip=()=>arr(ls.get(NSKIP,{skip:[]}).skip);
 function nolioPending(){
   if(!nolioKey()) return [];
-  const used=new Set(tours.map(t=>t.nolio).filter(Boolean)), skip=new Set(nSkip());
+  const used=new Set(tours.flatMap(S.nolioIds)), skip=new Set(nSkip());
   return arr(nCache.list).filter(w=>isTourish(w)&&!used.has(w.id)&&!skip.has(w.id));
 }
 function skipNolio(id){const s=nSkip();ls.set(NSKIP,{skip:id==="all"?[...new Set([...s,...nolioPending().map(w=>w.id)])]:[...s,id].slice(-300)});render()}
@@ -710,7 +713,7 @@ function nolioBanner(){
 async function nolioPatch(id){
   const w=cleanW(await nolioGet("real/trainings/"+encodeURIComponent(id)+"/"));
   if(!w) throw new Error("Nolio sent a workout this app cannot read");
-  const P={nolio:w.id,kind:runName(w.sport)?"run":"",date:w.date_start||"",nolioName:w.name||"",startCity:w.start_city||""};
+  const P={nolio:w.id,sport:w.sport,kind:runName(w.sport)?"run":"",date:w.date_start||"",nolioName:w.name||"",startCity:w.start_city||""};
   if(w.total_distance||w.distance) P.dist=String(Math.round((w.total_distance||w.distance).value*10)/10);
   if(w.elevation_gain) P.gain=String(Math.round(w.elevation_gain.value));
   if(w.total_duration||w.duration) P.dur=fmtDur((w.total_duration||w.duration).value);
@@ -774,9 +777,12 @@ async function nbLoad(reset){
 }
 function nbDraw(){
   const box=$("#nbList"); if(!box||!NB) return;
-  const used=new Set(tours.map(t=>t.nolio).filter(Boolean)), q=NB.q.trim().toLowerCase();
+  const used=new Set(tours.flatMap(S.nolioIds)), inForm=new Set(arr(F.stages).map(s=>s.nolio)), q=NB.q.trim().toLowerCase();
   const rows=NB.list.filter(w=>(w.distance||w.elevation_gain)&&(NB.type==="all"||nbKind(w)===NB.type)&&(!NB.hide||!used.has(w.id))&&(!q||(w.name+" "+w.start_city).toLowerCase().includes(q)));
-  box.innerHTML=rows.map(w=>`<button type="button" class="tour" data-act="fillNolio" data-arg="${esc(w.id)}"><div class="grow" style="min-width:0"><b class="ellipsis">${esc(w.name||"Workout")}</b><div class="small muted ellipsis">${esc(wLine(w))}${used.has(w.id)?" · already documented":""}</div></div></button>`).join("")+
+  const multi=NB.multi, sel=NB.sel||[];
+  box.innerHTML=(multi&&sel.length?`<button type="button" class="btn primary block" data-act="nbBuild">Add ${sel.length} selected as stages</button>`:"")+rows.map(w=>{
+    const on=sel.includes(w.id), blocked=multi&&(used.has(w.id)||inForm.has(w.id));
+    return `<button type="button" class="tour" ${blocked?"disabled":""} data-act="${multi?"nbToggle":"fillNolio"}" data-arg="${esc(w.id)}">${multi?`<span aria-hidden="true">${on?"☑":"☐"}</span>`:""}<div class="grow" style="min-width:0"><b class="ellipsis">${esc(w.name||"Workout")}</b><div class="small muted ellipsis">${esc(wLine(w))}${used.has(w.id)?" · already documented":inForm.has(w.id)?" · already a stage":""}</div></div></button>`}).join("")+
     (NB.busy?`<div class="small muted">Loading…</div>`:NB.err?`<div class="small muted">${esc(NB.err)}</div>`:!rows.length?`<div class="small muted">${NB.list.length?"Nothing matches these filters.":"No workouts in this period."}</div>`:"")+
     (!NB.busy&&NB.more?`<button type="button" class="btn block" data-act="nbMore">Load more (${NB.list.length} loaded)</button>`:"");
 }
@@ -794,14 +800,60 @@ async function pickNolio(){
   const box=$("#nolioPick"); if(!box) return;
   if(!box.classList.contains("hidden")){box.classList.add("hidden");return}
   box.classList.remove("hidden");
-  const ranges=nbRanges(); NB={ranges,from:ranges[0][1],to:"",type:"all",q:"",hide:true,list:[],after:"",more:false,busy:false,err:""};
+  const ranges=nbRanges(); NB={ranges,from:ranges[0][1],to:"",type:"all",q:"",hide:true,multi:false,sel:[],list:[],after:"",more:false,busy:false,err:""};
   box.innerHTML=`<select id="nbRange" class="sel" ${NB_STYLE}>${ranges.map((r,i)=>`<option value="${i}">${esc(r[0])}</option>`).join("")}<option value="c">Custom range…</option></select>
     <div id="nbCustom" class="row hidden"><input type="date" id="nbFrom" aria-label="From" min="2000-01-01" max="${esc(today())}" ${NB_STYLE}><input type="date" id="nbTo" aria-label="To" min="2000-01-01" max="${esc(today())}" ${NB_STYLE}></div>
     <div class="row"><select id="nbType" class="sel" aria-label="Type" ${NB_STYLE}>${[["all","All types"],["ski","Ski"],["run","Run"],["hike","Hike"],["other","Other"]].map(t=>`<option value="${t[0]}">${t[1]}</option>`).join("")}</select>
       <input type="search" id="nbQ" placeholder="Search name" aria-label="Search name" autocomplete="off" maxlength="60" ${NB_STYLE}></div>
     <label class="small row"><input type="checkbox" id="nbHide" checked> Hide already documented</label>
+    <label class="small row"><input type="checkbox" id="nbMulti"> Select several activities (multi-day adventure)</label>
     <div id="nbList" class="stack"></div>`;
   nbLoad(true);
+}
+// Multi-day adventure: every selected Nolio activity becomes one stage (own sport, date, numbers, track).
+// The tour's totals are the sums of its stages, so everything that reads dist/gain/dur/maxElev keeps working.
+function nbToggle(id){
+  const i=NB.sel.indexOf(id); if(i>=0) NB.sel.splice(i,1); else if(NB.sel.length<S.LIM.stages) NB.sel.push(id); else toast("Up to "+S.LIM.stages+" stages");
+  nbDraw();
+}
+function applyStages(T){
+  const st=arr(T.stages); if(!st.length){T.dateEnd="";return T}
+  const x=S.stageTotals(st);
+  T.dist=x.dist; T.gain=x.gain; T.dur=x.dur; T.maxElev=x.maxElev; if(x.date) T.date=x.date; T.dateEnd=x.dateEnd>x.date?x.dateEnd:"";
+  T.trk=null; T.nolio=""; T.trkErr=0;
+  const seen=new Set(); T.peaks=st.flatMap(s=>arr(s.peaks)).filter(p=>!seen.has(p.n)&&seen.add(p.n));
+  T.peaksChecked=1; T.peakNear=null;
+  T.kind=st.every(s=>runName(s.sport))?"run":"";
+  return T;
+}
+async function nbBuild(){
+  if(!NB||!NB.sel.length) return;
+  const ids=NB.sel.slice(), byId=new Map(NB.list.map(w=>[w.id,w])), got=[]; let region="";
+  for(let i=0;i<ids.length;i++){
+    toast(`Loading stage ${i+1} of ${ids.length} from Nolio…`);
+    let P; try{P=await nolioPatch(ids[i])}catch(e){toast(e.status===401?"Nolio key not accepted":"Could not load all stages from Nolio, nothing was added");return}
+    if(!region&&P.region) region=P.region;
+    if(P.trk&&P.trk.p.length>S.LIM.stageTrkChars){P.trk=null;toast("A stage track was too long to keep, its numbers are kept")}
+    got.push({nolio:P.nolio,sport:P.sport||"",date:P.date||(byId.get(ids[i])||{}).date_start||"",name:P.nolioName||"",dist:P.dist||"",gain:P.gain||"",dur:P.dur||"",maxElev:P.maxElev||"",trk:P.trk||null,peaks:arr(P.peaks)});
+  }
+  F.stages=S.cleanStages(arr(F.stages).concat(got)).sort((a,b)=>(a.date||"")<(b.date||"")?-1:(a.date||"")>(b.date||"")?1:0);
+  applyStages(F); if(!F.region&&region) F.region=region;
+  persistDraft(); NB=null; view.keep=true; render(); view.keep=false; toast(`${F.stages.length} stages, ${S.stageTotals(F.stages).days} days`);
+}
+function stageMove(a){
+  const [i,d]=String(a).split(":").map(Number), j=i+d; if(!(i>=0&&j>=0&&j<arr(F.stages).length)) return;
+  const st=F.stages.slice(); [st[i],st[j]]=[st[j],st[i]]; F.stages=st; persistDraft(); view.keep=true; render(); view.keep=false;
+}
+function stageDrop(i){
+  F.stages=arr(F.stages).filter((_,j)=>j!==i); applyStages(F); persistDraft(); view.keep=true; render(); view.keep=false;
+}
+const stageLine=s=>[fmtDate(s.date),runName(s.sport)||(s.sport===NOLIO_SKI?"Ski mountaineering":NOLIO_XC.includes(s.sport)?"XC ski":""),s.dist?fmtKm(+s.dist)+" km":"",s.gain?"↑"+fmtM(+s.gain)+" m":"",s.dur||""].filter(Boolean).join(" · ");
+function stagesCard(T,edit){
+  const st=arr(T.stages); if(!st.length) return "";
+  const x=S.stageTotals(st);
+  return `<div class="card stack"><div class="small muted">${x.days} day${x.days>1?"s":""}, ${st.length} recorded stage${st.length>1?"s":""}${edit?". Totals follow the stages.":""}</div>`+
+    st.map((s,i)=>`<div class="row"><div class="grow" style="min-width:0"><div class="ellipsis"><b>${esc(s.name||"Stage "+(i+1))}</b></div><div class="small muted ellipsis">${esc(stageLine(s))}</div></div>`+
+      (edit?`<button type="button" class="btn ghost small" aria-label="Move up" data-act="stageMove" data-arg="${i}:-1">↑</button><button type="button" class="btn ghost small" aria-label="Move down" data-act="stageMove" data-arg="${i}:1">↓</button><button type="button" class="btn ghost small" aria-label="Remove stage" data-act="stageDrop" data-arg="${i}">✕</button>`:"")+`</div>`).join("")+`</div>`;
 }
 async function fillNolio(id){
   toast("Loading from Nolio…");
@@ -812,21 +864,22 @@ async function fillNolio(id){
 function dropTrack(){F.trk=null;persistDraft();view.keep=true;render();view.keep=false}
 // GPS track: small outline drawing + GPX file
 function trackSvg(trk,peaks){
-  const P=decTrack(trk); if(P.length<2) return "";
+  const segs=(Array.isArray(trk)?trk:[trk]).map(decTrack).filter(q=>q.length>1), P=[].concat(...segs); if(P.length<2) return "";
   const c=Math.cos(P[0][0]*Math.PI/180), xs=P.map(p=>p[1]*c), ys=P.map(p=>-p[0]);
   const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys), s=Math.max(x1-x0,y1-y0)||1, W=300, pad=10;
   const X=v=>(pad+(v-x0)/s*(W-2*pad)+((W-2*pad)-(x1-x0)/s*(W-2*pad))/2).toFixed(1), Y=v=>(pad+(v-y0)/s*(W-2*pad)+((W-2*pad)-(y1-y0)/s*(W-2*pad))/2).toFixed(1);
   let hi=0; P.forEach((p,i)=>{if(p[2]>P[hi][2])hi=i});
-  return `<svg viewBox="0 0 ${W} ${W}" style="width:100%;max-width:320px;display:block;margin:0 auto"><polyline fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="${P.map((p,i)=>X(xs[i])+","+Y(ys[i])).join(" ")}"/>
+  return `<svg viewBox="0 0 ${W} ${W}" style="width:100%;max-width:320px;display:block;margin:0 auto">${(o=>segs.map((g,k)=>{const pts=g.map((p,i)=>X(xs[o+i])+","+Y(ys[o+i])).join(" ");o+=g.length;return `<polyline fill="none" stroke="var(--accent)" ${k%2?'stroke-opacity=".6" ':""}stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="${pts}"/>`}).join(""))(0)}
     <circle cx="${X(xs[0])}" cy="${Y(ys[0])}" r="5" fill="var(--good)"/>${arr(peaks).filter(p=>p.lat).map(p=>`<path d="M${X(p.lon*c)} ${(Y(-p.lat)-7)} l6 10 h-12 z" fill="var(--warn)"/><text x="${X(p.lon*c)}" y="${(Y(-p.lat)-11)}" font-size="11" font-weight="700" text-anchor="middle" fill="var(--text)">${esc(p.n)}</text>`).join("")||`<path d="M${X(xs[hi])} ${(Y(ys[hi])-7)} l6 10 h-12 z" fill="var(--warn)"/>`}</svg>`;
 }
 function gpxFor(t){
-  const P=decTrack(t.trk), x=s=>esc(s);
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Tour debrief" xmlns="http://www.topografix.com/GPX/1/1">\n<trk><name>${x(t.name)}</name><trkseg>\n`+
-    P.map(p=>`<trkpt lat="${p[0].toFixed(5)}" lon="${p[1].toFixed(5)}"><ele>${p[2]}</ele>${p[3]?`<time>${new Date(p[3]*1000).toISOString().replace(".000","")}</time>`:""}</trkpt>`).join("\n")+`\n</trkseg></trk>\n</gpx>\n`;
+  const x=s=>esc(s), segs=arr(t.stages).length?t.stages.filter(s=>s.trk).map(s=>decTrack(s.trk)):[decTrack(t.trk)]; // one <trkseg> per stage: stages are never joined
+  const pt=p=>`<trkpt lat="${p[0].toFixed(5)}" lon="${p[1].toFixed(5)}"><ele>${p[2]}</ele>${p[3]?`<time>${new Date(p[3]*1000).toISOString().replace(".000","")}</time>`:""}</trkpt>`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Tour debrief" xmlns="http://www.topografix.com/GPX/1/1">\n<trk><name>${x(t.name)}</name>`+
+    segs.map(P=>`<trkseg>\n`+P.map(pt).join("\n")+`\n</trkseg>`).join("\n")+`</trk>\n</gpx>\n`;
 }
 function downloadGpx(id){
-  const t=tours.find(x=>x.id===id); if(!t||!t.trk) return;
+  const t=tours.find(x=>x.id===id); if(!t||(!t.trk&&!arr(t.stages).some(s=>s.trk))) return;
   const name=`${t.date||"tour"} ${String(t.name||"tour").replace(/[\\/:*?"<>|]+/g," ").trim()}.gpx`, blob=new Blob([gpxFor(t)],{type:"application/gpx+xml"});
   try{const file=new File([blob],name,{type:"application/gpx+xml"});
     if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:name}).catch(()=>{});return}}catch(e){}
@@ -1010,7 +1063,7 @@ const ACTS={
   export:exportJSON, copy:copyJSON, pickFile:()=>$("#importFile").click(), importPaste:()=>importText(($("#pasteBox")||{}).value), wipe,
   restore:a=>{const i=parseInt(a,10);if(i>=0)restoreCopy(i)},
   skipNolio:a=>(a==="all"||S.isId(a))&&skipNolio(a), debriefNolio:a=>S.isId(a)&&debriefNolio(a), fillNolio:a=>S.isId(a)&&fillNolio(a),
-  nbMore:()=>nbLoad(false), pickNolio, testNolio:()=>testNolio(), removeNolio:()=>setNolio(""), setNolio:()=>setNolio(($("#nolioKeyIn")||{}).value),
+  nbMore:()=>nbLoad(false), nbToggle:a=>S.isId(a)&&nbToggle(a), nbBuild, stageMove:a=>stageMove(a), stageDrop:a=>{const i=parseInt(a,10);if(i>=0)stageDrop(i)}, pickNolio, testNolio:()=>testNolio(), removeNolio:()=>setNolio(""), setNolio:()=>setNolio(($("#nolioKeyIn")||{}).value),
   dropTrack, dropPeak:a=>{const i=parseInt(a,10);if(i>=0)dropPeak(i)}, addPeak,
   dismissNote:a=>{if(own(notes,a)){delete notes[a];render()}},
 };
@@ -1019,7 +1072,7 @@ document.addEventListener("click",e=>{
   const name=el.dataset.act; if(own(ACTS,name)) ACTS[name](el.dataset.arg);
 });
 document.addEventListener("change",e=>{ const t=e.target; if(!NB||!t||!t.closest||!t.closest("#nolioPick")) return;
-  if(t.id==="nbRange") nbRange(t.value); else if(t.id==="nbFrom"||t.id==="nbTo") nbCustom(); else if(t.id==="nbType"){NB.type=t.value;nbDraw()} else if(t.id==="nbHide"){NB.hide=t.checked;nbDraw()} });
+  if(t.id==="nbRange") nbRange(t.value); else if(t.id==="nbFrom"||t.id==="nbTo") nbCustom(); else if(t.id==="nbType"){NB.type=t.value;nbDraw()} else if(t.id==="nbHide"){NB.hide=t.checked;nbDraw()} else if(t.id==="nbMulti"){NB.multi=t.checked;NB.sel=[];nbDraw()} });
 document.addEventListener("keydown",e=>{ if(e.key==="Enter"&&e.target&&e.target.id==="nbQ") e.preventDefault(); });
 document.addEventListener("input",e=>{ const t=e.target; if(t&&t.id==="nbQ"&&NB){NB.q=String(t.value).slice(0,60);nbDraw()} });
 document.addEventListener("input",e=>{ const t=e.target; if(t&&t.dataset&&t.dataset.input==="filter") filterTours(t.value); });

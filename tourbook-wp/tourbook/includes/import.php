@@ -105,6 +105,39 @@ function tourbook_debrief_public( $d ) {
 			'p'  => $d['trk']['p'],
 		);
 	}
+	// Multi-day adventure: stages with only public fields (date, sport, numbers, track). Stage names and everything else are discarded.
+	$stages = array();
+	if ( isset( $d['stages'] ) && is_array( $d['stages'] ) ) {
+		foreach ( array_slice( $d['stages'], 0, 30 ) as $st ) {
+			if ( ! is_array( $st ) ) {
+				continue;
+			}
+			$sd = isset( $st['date'] ) && is_string( $st['date'] ) && preg_match( '/^(\d{4})-(\d{2})-(\d{2})$/', $st['date'], $sm ) && checkdate( (int) $sm[2], (int) $sm[3], (int) $sm[1] ) ? $st['date'] : '';
+			$sn = function ( $k ) use ( $st, $num ) {
+				return isset( $st[ $k ] ) && is_scalar( $st[ $k ] ) ? $num( $st[ $k ] ) : 0;
+			};
+			$stk = null;
+			if ( isset( $st['trk']['p'] ) && is_string( $st['trk']['p'] ) && preg_match( '/^[\x3f-\x7e]+$/', $st['trk']['p'] ) ) {
+				$stk = array(
+					't0' => isset( $st['trk']['t0'] ) ? (int) $st['trk']['t0'] : 0,
+					'p'  => $st['trk']['p'],
+				);
+			}
+			$stages[] = array(
+				'date'  => $sd,
+				'sport' => isset( $st['sport'] ) && is_string( $st['sport'] ) && preg_match( '/^[\w-]{1,40}$/', $st['sport'] ) ? $st['sport'] : '',
+				'dist'  => $sn( 'dist' ) > 0 && $sn( 'dist' ) <= 1000 ? round( $sn( 'dist' ), 1 ) : 0,
+				'gain'  => $sn( 'gain' ) > 0 && $sn( 'gain' ) <= 20000 ? (int) round( $sn( 'gain' ) ) : 0,
+				'time'  => isset( $st['dur'] ) && is_string( $st['dur'] ) && preg_match( '/^\d{1,3}:\d{2}$/', $st['dur'] ) ? $st['dur'] : '',
+				'high'  => $sn( 'maxElev' ) > 0 && $sn( 'maxElev' ) < 9000 ? (int) round( $sn( 'maxElev' ) ) : 0,
+				'trk'   => $stk,
+			);
+		}
+	}
+	$date_end = '';
+	if ( $stages && preg_match( '/^(\d{4})-(\d{2})-(\d{2})$/', $s( 'dateEnd' ), $em ) && checkdate( (int) $em[2], (int) $em[3], (int) $em[1] ) && $s( 'dateEnd' ) > $date ) {
+		$date_end = $s( 'dateEnd' );
+	}
 	// Summits found along the GPS track in the debrief app ({n: name, e: elevation}).
 	$peaks = array();
 	if ( isset( $d['peaks'] ) && is_array( $d['peaks'] ) ) {
@@ -126,7 +159,9 @@ function tourbook_debrief_public( $d ) {
 	return array(
 		'peaks'      => $peaks,
 		'goal'       => $goal,
-		'activity'   => $run ? 'run' : 'ski',
+		'stages'     => $stages,
+		'date_end'   => $date_end,
+		'activity'   => $stages && $run ? 'backpack' : ( $run ? 'run' : 'ski' ),
 		'time'       => preg_match( '/^\d{1,3}:\d{2}$/', $s( 'dur' ) ) ? $s( 'dur' ) : '',
 		'start'      => sanitize_text_field( $s( 'startCity' ) ),
 		'trk'        => $trk,
@@ -137,7 +172,7 @@ function tourbook_debrief_public( $d ) {
 		'danger'     => ( ! $run && $danger >= 1 && $danger <= 5 ) ? $danger : '',
 		'danger_sub' => ( ! $run && $danger >= 1 && in_array( $s( 'dangerSub' ), array( '-', '=', '+' ), true ) ) ? $s( 'dangerSub' ) : '',
 		'high'       => $high > 0 && $high < 9000 ? $high : '',
-		'distance'   => $num( $s( 'dist' ) ) > 0 && $num( $s( 'dist' ) ) <= 1000 ? round( $num( $s( 'dist' ) ), 1 ) : '',
+		'distance'   => $num( $s( 'dist' ) ) > 0 && $num( $s( 'dist' ) ) <= ( $stages ? 5000 : 1000 ) ? round( $num( $s( 'dist' ) ), 1 ) : '',
 		'vert'       => $num( $s( 'gain' ) ) > 0 && $num( $s( 'gain' ) ) <= 20000 ? (int) round( $num( $s( 'gain' ) ) ) : '',
 		'turned'     => $turned ? 1 : '',
 		'conditions' => implode( ' ', $cond ),
@@ -280,6 +315,34 @@ function tourbook_attach_track( $post_id, $trk, $title = '' ) {
 }
 
 /**
+ * Multi-day tour: keep the stages' public numbers (post meta "_tb_stages") and every stage track as its own
+ * private segment. The stage tracks never get joined, see gpx.php.
+ */
+function tourbook_attach_stages( $post_id, $stages ) {
+	$pub  = array();
+	$segs = array();
+	foreach ( $stages as $st ) {
+		$pts = ! empty( $st['trk'] ) ? tourbook_decode_track( $st['trk'] ) : array();
+		if ( count( $pts ) >= 2 ) {
+			$segs[] = $pts;
+		}
+		$pub[] = array( 'date' => $st['date'], 'sport' => $st['sport'], 'dist' => $st['dist'], 'gain' => $st['gain'], 'time' => $st['time'], 'high' => $st['high'] );
+	}
+	update_post_meta( $post_id, '_tb_stages', wp_slash( wp_json_encode( $pub ) ) );
+	if ( $segs ) {
+		tourbook_raw_set_segments( $post_id, $segs );
+		tourbook_sync_track( $post_id );
+	}
+	return count( $segs );
+}
+
+/** The public stage numbers of a multi-day tour (date, sport, dist km, gain m, time h:mm, high m), or []. */
+function tourbook_stages( $post_id ) {
+	$j = json_decode( (string) get_post_meta( $post_id, '_tb_stages', true ), true );
+	return is_array( $j ) ? $j : array();
+}
+
+/**
  * Create a draft tour from a public debrief entry.
  *
  * @param array       $t        Output of tourbook_debrief_public().
@@ -304,7 +367,7 @@ function tourbook_create_from_debrief( $t, $activity = null, $peaks = true, $mar
 	if ( $activity && array_key_exists( $activity, tourbook_activities() ) ) {
 		$fields['activity'] = $activity;
 	}
-	unset( $fields['title'], $fields['debrief_id'], $fields['trk'], $fields['peaks'] );
+	unset( $fields['title'], $fields['debrief_id'], $fields['trk'], $fields['peaks'], $fields['stages'] );
 	tourbook_save_fields( $id, $fields, true );
 	if ( $t['debrief_id'] ) {
 		update_post_meta( $id, '_tb_debrief_id', $t['debrief_id'] );
@@ -312,7 +375,9 @@ function tourbook_create_from_debrief( $t, $activity = null, $peaks = true, $mar
 			tourbook_mark_seen( array( $t['debrief_id'] ) );
 		}
 	}
-	if ( ! empty( $t['trk'] ) ) {
+	if ( ! empty( $t['stages'] ) ) {
+		tourbook_attach_stages( $id, $t['stages'] );
+	} elseif ( ! empty( $t['trk'] ) ) {
 		tourbook_attach_track( $id, $t['trk'], $t['title'] );
 	}
 	if ( $peaks ) {

@@ -273,18 +273,22 @@
 	/* A plain sketch of the route under the map: shows while tiles load, when they can't, and in a PDF / print where lazy maps never start. */
 	function sketch(el) {
 		if (el.dataset.tbSketch || !el.classList.contains('tb-map')) { return; }
-		var line; try { line = JSON.parse(el.dataset.line || '[]'); } catch (e) { return; }
+		var line, lines; try { line = JSON.parse(el.dataset.line || '[]'); lines = el.dataset.lines ? JSON.parse(el.dataset.lines) : [line]; } catch (e) { return; }
 		if (line.length < 2) { return; }
 		el.dataset.tbSketch = '1';
 		var la = line.map(function (p) { return p[0]; }), lo = line.map(function (p) { return p[1]; });
 		var a0 = Math.min.apply(null, la), a1 = Math.max.apply(null, la), o0 = Math.min.apply(null, lo), o1 = Math.max.apply(null, lo);
 		var k = Math.cos((a0 + a1) / 2 * Math.PI / 180), W = (o1 - o0) * k || 1e-6, H = (a1 - a0) || 1e-6, S = 1000, sc = (S - 80) / Math.max(W, H);
 		var ox = (S - W * sc) / 2, oy = (S - H * sc) / 2;
-		var pts = line.map(function (p) { return (ox + (p[1] - o0) * k * sc).toFixed(1) + ',' + (oy + (a1 - p[0]) * sc).toFixed(1); }).join(' ');
 		var ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg');
 		svg.setAttribute('viewBox', '0 0 ' + S + ' ' + S); svg.setAttribute('preserveAspectRatio', 'xMidYMid meet'); svg.setAttribute('class', 'tb-sketch'); svg.setAttribute('aria-hidden', 'true');
-		var pl = document.createElementNS(ns, 'polyline'); pl.setAttribute('points', pts); pl.setAttribute('fill', 'none'); pl.setAttribute('stroke', el.dataset.winter === '1' ? '#1b5fcf' : '#d2352b'); pl.setAttribute('stroke-width', '6'); pl.setAttribute('stroke-linejoin', 'round'); pl.setAttribute('vector-effect', 'non-scaling-stroke');
-		svg.appendChild(pl); el.insertBefore(svg, el.firstChild);
+		lines.forEach(function (ln, i) { /* one polyline per stage: stages are never joined */
+			var pts = ln.map(function (p) { return (ox + (p[1] - o0) * k * sc).toFixed(1) + ',' + (oy + (a1 - p[0]) * sc).toFixed(1); }).join(' ');
+			var pl = document.createElementNS(ns, 'polyline'); pl.setAttribute('points', pts); pl.setAttribute('fill', 'none'); pl.setAttribute('stroke', el.dataset.winter === '1' ? '#1b5fcf' : '#d2352b'); pl.setAttribute('stroke-width', '6'); pl.setAttribute('stroke-linejoin', 'round'); pl.setAttribute('vector-effect', 'non-scaling-stroke');
+			if (i % 2) { pl.setAttribute('stroke-opacity', '.6'); }
+			svg.appendChild(pl);
+		});
+		el.insertBefore(svg, el.firstChild);
 	}
 	/* Print / save as PDF: start every map now (they are lazy) and give tiles a moment. */
 	window.addEventListener('beforeprint', function () {
@@ -319,6 +323,7 @@
 		indexMaps(root);
 		$$('.tb-map', root).filter(function (e) { return !e.dataset.tbWait; }).filter(once).forEach(function (el) {
 			var line = JSON.parse(el.dataset.line || '[]');
+			var lines = el.dataset.lines ? JSON.parse(el.dataset.lines) : [line];
 			if (line.length < 2) { return; }
 			var inCH = line.every(function (p) { return p[0] > 45.7 && p[0] < 47.9 && p[1] > 5.8 && p[1] < 10.6; });
 			var swiss = L.tileLayer('https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.pixelkarte-farbe/default/current/3857/{z}/{x}/{y}.jpeg', {
@@ -330,8 +335,12 @@
 			var map = L.map(el, { scrollWheelZoom: false, layers: [inCH ? swiss : topo] });
 			L.control.layers({ 'swisstopo': swiss, 'OpenTopoMap': topo }, null, { position: 'topright' }).addTo(map);
 			var color = el.dataset.winter === '1' ? '#1b5fcf' : '#d2352b';
-			L.polyline(line, { color: '#fff', weight: 7, opacity: 0.85 }).addTo(map);
-			var route = L.polyline(line, { color: color, weight: 4 }).addTo(map);
+			var route = L.featureGroup();
+			lines.forEach(function (ln, i) { /* one line per stage (multi-day): subtle alternating tone, small stage number at each start */
+				L.polyline(ln, { color: '#fff', weight: 7, opacity: 0.85 }).addTo(map);
+				route.addLayer(L.polyline(ln, { color: color, weight: 4, opacity: i % 2 ? 0.65 : 1 }).addTo(map));
+				if (lines.length > 1) { L.marker(ln[0], { icon: L.divIcon({ className: 'tb-stage-n', html: String(i + 1), iconSize: [18, 18] }), interactive: false, keyboard: false }).addTo(map); }
+			});
 			L.circleMarker(line[0], { radius: 6, color: '#fff', weight: 2, fillColor: '#111', fillOpacity: 1 }).addTo(map).bindTooltip(tip(el.dataset.start || 'Start'));
 			map.fitBounds(route.getBounds(), { padding: [24, 24] });
 			watchTiles(map, el);
