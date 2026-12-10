@@ -128,6 +128,34 @@ const tour=o=>Object.assign({id:"t1",name:"Synthetic tour",date:"2026-01-10",cre
     ok("Nolio browser 3/3: selecting an older activity keeps its date, fills the draft only, saves via the normal form", F1.date==="2026-08-19"&&F1.nolio==="w99"&&F1.n===0&&saved.length===1&&saved[0].nolio==="w99"&&saved[0].date==="2026-08-19"&&reqs.filter(q=>/w\d+\/$/.test(q)).length===1, JSON.stringify({F1,saved:saved.map(t=>[t.date,t.nolio])}));
     await done(d,"F-browser",f0); }
 
+  /* G. Multi-day adventure: several Nolio activities become stages of one debrief (Nolio mocked, synthetic data) */
+  { const f0=fails; const SKI="spt_FtGBUhCPwm4igvW", HIKE="spt_H5vx5Of2XbeazSo";
+    const acts=[{id:"s1",name:"Day 1",sport:HIKE,date_start:"2026-07-01",distance:{value:20},elevation_gain:{value:1500},duration:{value:18600}},
+      {id:"s2",name:"Day 2",sport:HIKE,date_start:"2026-07-02",distance:{value:15.5},elevation_gain:{value:900},duration:{value:12000}},
+      {id:"s4",name:"Day 4",sport:HIKE,date_start:"2026-07-04",distance:{value:10},elevation_gain:{value:600},duration:{value:7200}}];
+    const d=await device(null,{cfg:false,seed:{"nolio.key":DUMMY_NOLIO,"avy.tours.v1":JSON.stringify([{id:"old1",name:"Earlier",date:"2026-06-01",created:1,updated:1,nolio:"s4"}])},nolio:async ctx=>{
+      await ctx.route("https://www.nolio.io/**",r=>{const u=new URL(r.request().url()); const h={"access-control-allow-origin":"*","access-control-allow-headers":"*","content-type":"application/json"};
+        if(r.request().method()==="OPTIONS") return r.fulfill({status:204,headers:h});
+        const m=u.pathname.match(/real\/trainings\/(s\d+)\/$/); if(m) return r.fulfill({status:200,headers:h,body:JSON.stringify(acts.find(x=>x.id===m[1]))});
+        r.fulfill({status:200,headers:h,body:JSON.stringify({data:acts,has_more:false})}); }); }});
+    await sleep(800); await d.page.click('[data-tab=new]'); await d.page.click('[data-act=pickNolio]'); await sleep(500);
+    await d.page.selectOption("#nbRange",{label:"Summer 2026"}); await sleep(500);
+    await d.page.check("#nbMulti"); await sleep(200);
+    const rows=await d.page.$$eval("#nbList [data-act=nbToggle]",e=>e.map(x=>[x.dataset.arg,x.disabled]));
+    ok("Multi-day: an activity already used by another debrief cannot be picked again", rows.some(r=>r[0]==="s4")===false||rows.find(r=>r[0]==="s4")[1]===true, JSON.stringify(rows));
+    await d.page.click("[data-act=nbToggle][data-arg=s2]"); await d.page.click("[data-act=nbToggle][data-arg=s1]"); await d.page.click("[data-act=nbBuild]"); await sleep(1200);
+    const F1=await d.page.evaluate(()=>({n:F.stages.length,order:F.stages.map(s=>s.nolio),dist:F.dist,gain:F.gain,dur:F.dur,date:F.date,end:F.dateEnd,nolio:F.nolio}));
+    ok("Multi-day: stages sorted by date, totals summed, derived dates", F1.n===2&&F1.order.join()==="s1,s2"&&F1.dist==="35.5"&&F1.gain==="2400"&&F1.dur==="8:30"&&F1.date==="2026-07-01"&&F1.end==="2026-07-02"&&F1.nolio==="", JSON.stringify(F1));
+    await d.page.click('[data-act=stageMove][data-arg="0:1"]'); await sleep(200);
+    ok("Multi-day: stages can be reordered and removed; totals follow", (await d.page.evaluate(()=>F.stages.map(s=>s.nolio).join()))==="s2,s1");
+    await d.page.click('[data-act=stageDrop][data-arg="1"]'); await sleep(200);
+    ok("Multi-day: removing a stage updates the totals", (await d.page.evaluate(()=>F.stages.length+":"+F.dist+":"+(F.dateEnd||"")))==="1:15.5:");
+    await d.page.fill('input[name=name]',"Synthetic traverse");
+    await d.page.click('button[type=submit]'); await sleep(400);
+    const saved=await d.page.evaluate(()=>JSON.parse(localStorage.getItem("avy.tours.v1")||"[]").find(t=>t.id!=="old1"));
+    ok("Multi-day: saved tour keeps the stage with its Nolio id and sport", saved&&saved.stages.length===1&&saved.stages[0].nolio==="s2"&&saved.stages[0].sport===HIKE&&!saved.nolio, JSON.stringify(saved&&saved.stages));
+    await done(d,"G-multiday",f0); }
+
   /* E. Photos: PNG and JPEG with GPS, corrupted file, ExifTool on the results */
   { const f0=fails; const fx="/tmp/fx-sec2"; fs.mkdirSync(fx,{recursive:true});
     execFileSync("python3",["-c",`

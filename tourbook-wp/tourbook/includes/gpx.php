@@ -16,7 +16,7 @@ defined( 'ABSPATH' ) || exit;
 const TOURBOOK_GPX_MAX_BYTES  = 10485760; // 10 MB per GPX file.
 const TOURBOOK_MAX_POINTS     = 100000;   // Track points read per track.
 const TOURBOOK_RAW_MAX_POINTS = 20000;    // Points kept in the private copy.
-const TOURBOOK_TRACK_VERSION  = '3';
+const TOURBOOK_TRACK_VERSION  = '4';
 
 /** A point is usable when it is on Earth and its height (if any) is plausible. */
 function tourbook_point_ok( $lat, $lon ) {
@@ -154,7 +154,33 @@ function tourbook_raw_set( $post_id, $pts ) {
 	$json = wp_json_encode( $out );
 	$val  = function_exists( 'gzdeflate' ) ? 'z:' . base64_encode( gzdeflate( $json, 6 ) ) : 'j:' . $json; // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions
 	update_post_meta( $post_id, '_tb_raw', $val );
+	delete_post_meta( $post_id, '_tb_segs' );
 	delete_post_meta( $post_id, '_tb_track_src' );
+}
+
+/**
+ * Multi-day tours: store the stages as separate segments (private, database only). The points of all
+ * stages go into the one private copy, "_tb_segs" holds how many points each stage has. Stages are never
+ * connected: distance, climb and time are counted per stage, and every public output keeps them apart.
+ *
+ * @param array $segs List of point lists [[lat, lon, ele|null, time|null], …], one per stage.
+ */
+function tourbook_raw_set_segments( $post_id, $segs ) {
+	$segs = array_values( array_filter( $segs, function ( $s ) { return is_array( $s ) && count( $s ) >= 2; } ) );
+	$each = max( 300, (int) floor( TOURBOOK_RAW_MAX_POINTS / max( 1, count( $segs ) ) ) );
+	$all  = array();
+	$lens = array();
+	foreach ( $segs as $seg ) {
+		$seg    = tourbook_simplify( $seg, $each );
+		$lens[] = count( $seg );
+		foreach ( $seg as $p ) {
+			$all[] = array( $p[0], $p[1], isset( $p[2] ) ? $p[2] : null, isset( $p[3] ) ? $p[3] : null );
+		}
+	}
+	tourbook_raw_set( $post_id, $all );
+	if ( count( $lens ) > 1 ) {
+		update_post_meta( $post_id, '_tb_segs', wp_json_encode( $lens ) );
+	}
 }
 
 /** The private copy, or null. */
@@ -165,7 +191,20 @@ function tourbook_raw_get( $post_id ) {
 	}
 	$json = 0 === strpos( $v, 'z:' ) && function_exists( 'gzinflate' ) ? gzinflate( base64_decode( substr( $v, 2 ) ) ) : substr( $v, 2 ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions
 	$pts  = $json ? json_decode( $json, true ) : null;
-	return is_array( $pts ) && count( $pts ) > 1 ? $pts : null;
+	if ( ! is_array( $pts ) || count( $pts ) < 2 ) {
+		return null;
+	}
+	// Multi-day: every point gets its stage number as fifth value (the stages stay apart everywhere).
+	$lens = json_decode( (string) get_post_meta( $post_id, '_tb_segs', true ), true );
+	if ( is_array( $lens ) && count( $lens ) > 1 && array_sum( $lens ) === count( $pts ) ) {
+		$i = 0;
+		foreach ( $lens as $seg => $n ) {
+			for ( $k = 0; $k < $n; $k++, $i++ ) {
+				$pts[ $i ][4] = (int) $seg;
+			}
+		}
+	}
+	return $pts;
 }
 
 /* ---------- Privacy ---------- */
@@ -206,7 +245,7 @@ function tourbook_public_points_trimmed( $pts, $trim_m ) {
 	$out = array();
 	if ( $trim_m <= 0 ) {
 		foreach ( $pts as $p ) {
-			$out[] = array( $p[0], $p[1], $p[2] );
+			$out[] = array( $p[0], $p[1], $p[2], isset( $p[4] ) ? $p[4] : 0 );
 		}
 		return $out;
 	}
@@ -214,7 +253,8 @@ function tourbook_public_points_trimmed( $pts, $trim_m ) {
 	$n    = count( $pts );
 	$cum  = array( 0.0 );
 	for ( $i = 1; $i < $n; $i++ ) {
-		$cum[] = $cum[ $i - 1 ] + tourbook_haversine( $pts[ $i - 1 ][0], $pts[ $i - 1 ][1], $pts[ $i ][0], $pts[ $i ][1] );
+		$same  = ( isset( $pts[ $i ][4] ) ? $pts[ $i ][4] : 0 ) === ( isset( $pts[ $i - 1 ][4] ) ? $pts[ $i - 1 ][4] : 0 ); // Transport between stages is not distance.
+		$cum[] = $cum[ $i - 1 ] + ( $same ? tourbook_haversine( $pts[ $i - 1 ][0], $pts[ $i - 1 ][1], $pts[ $i ][0], $pts[ $i ][1] ) : 0 );
 	}
 	$len = $cum[ $n - 1 ];
 	$a   = $pts[0];
@@ -226,7 +266,7 @@ function tourbook_public_points_trimmed( $pts, $trim_m ) {
 		if ( tourbook_haversine( $a[0], $a[1], $p[0], $p[1] ) < $km || tourbook_haversine( $b[0], $b[1], $p[0], $p[1] ) < $km ) {
 			continue;
 		}
-		$out[] = array( $p[0], $p[1], $p[2] );
+		$out[] = array( $p[0], $p[1], $p[2], isset( $p[4] ) ? $p[4] : 0 );
 	}
 	// Too short to show without giving away where it starts.
 	if ( count( $out ) < 10 || $len < 4 * $km ) {
@@ -253,7 +293,7 @@ function tourbook_track_from_points( $pts, $trim_m = 0 ) {
 		)
 	);
 	foreach ( $pts as &$p ) {
-		$p = array( (float) $p[0], (float) $p[1], isset( $p[2] ) ? tourbook_ele_ok( (float) $p[2] ) : null, isset( $p[3] ) && $p[3] ? (int) $p[3] : null );
+		$p = array( (float) $p[0], (float) $p[1], isset( $p[2] ) ? tourbook_ele_ok( (float) $p[2] ) : null, isset( $p[3] ) && $p[3] ? (int) $p[3] : null, isset( $p[4] ) ? (int) $p[4] : 0 );
 	}
 	unset( $p );
 	if ( count( $pts ) < 2 ) {
@@ -261,8 +301,13 @@ function tourbook_track_from_points( $pts, $trim_m = 0 ) {
 	}
 	$cum  = array( 0.0 );
 	$dist = 0.0;
+	$seps = array();
 	for ( $i = 1, $n = count( $pts ); $i < $n; $i++ ) {
-		$dist  += tourbook_haversine( $pts[ $i - 1 ][0], $pts[ $i - 1 ][1], $pts[ $i ][0], $pts[ $i ][1] );
+		if ( $pts[ $i ][4] === $pts[ $i - 1 ][4] ) {
+			$dist += tourbook_haversine( $pts[ $i - 1 ][0], $pts[ $i - 1 ][1], $pts[ $i ][0], $pts[ $i ][1] );
+		} else {
+			$seps[] = round( $dist, 3 ); // A new stage starts here; the way between stages is not counted.
+		}
 		$cum[] = $dist;
 	}
 	// Climb with a small hysteresis so GPS noise does not inflate it.
@@ -271,7 +316,12 @@ function tourbook_track_from_points( $pts, $trim_m = 0 ) {
 	$max  = null;
 	$min  = null;
 	$ref  = null;
+	$pseg = 0;
 	foreach ( $pts as $p ) {
+		if ( $p[4] !== $pseg ) {
+			$pseg = $p[4];
+			$ref  = null;
+		}
 		if ( null === $p[2] ) {
 			continue;
 		}
@@ -288,9 +338,20 @@ function tourbook_track_from_points( $pts, $trim_m = 0 ) {
 			$ref   = $e;
 		}
 	}
-	$t0      = $pts[0][3];
-	$t1      = $pts[ count( $pts ) - 1 ][3];
-	$seconds = ( $t0 && $t1 && $t1 > $t0 ) ? $t1 - $t0 : 0;
+	$first = array();
+	$last  = array();
+	foreach ( $pts as $p ) {
+		if ( $p[3] ) {
+			if ( ! isset( $first[ $p[4] ] ) ) {
+				$first[ $p[4] ] = $p[3];
+			}
+			$last[ $p[4] ] = $p[3];
+		}
+	}
+	$seconds = 0;
+	foreach ( $first as $sg => $f ) {
+		$seconds += $last[ $sg ] > $f ? $last[ $sg ] - $f : 0;
+	}
 
 	// Profile: about 240 evenly spaced samples.
 	$profile = array();
@@ -325,9 +386,11 @@ function tourbook_track_from_points( $pts, $trim_m = 0 ) {
 	if ( ! $top && $pub ) {
 		$top = $pub[ (int) ( count( $pub ) / 2 ) ];
 	}
-	$line = array();
-	foreach ( tourbook_simplify( $pub, 600 ) as $p ) {
-		$line[] = array( round( $p[0], 5 ), round( $p[1], 5 ) );
+	$line  = array();
+	$lines = array();
+	foreach ( tourbook_simplify( $pub, min( 1500, 600 + 150 * count( $seps ) ) ) as $p ) {
+		$line[]                = array( round( $p[0], 5 ), round( $p[1], 5 ) );
+		$lines[ (int) $p[3] ][] = array( round( $p[0], 5 ), round( $p[1], 5 ) );
 	}
 
 	return array(
@@ -341,6 +404,8 @@ function tourbook_track_from_points( $pts, $trim_m = 0 ) {
 		'pll'     => $pll, // [lat, lon] of each profile sample, only to put summits on the profile. Never printed.
 		'top'     => $top ? array( round( $top[0], 4 ), round( $top[1], 4 ) ) : null,
 		'line'    => $line,
+		'lines'   => $seps ? array_values( array_filter( $lines, function ( $l ) { return count( $l ) > 1; } ) ) : array(), // One line per stage (multi-day only).
+		'seps'    => $seps, // Distance (km) along the profile where a new stage starts.
 		'private' => $trim_m > 0 && ! $pub, // Route too short to show safely.
 	);
 }
@@ -350,8 +415,14 @@ function tourbook_track_from_points( $pts, $trim_m = 0 ) {
 /** GPX markup of the public part of a track: lat, lon, height only. */
 function tourbook_public_gpx( $pub, $title ) {
 	$x = '<?xml version="1.0" encoding="UTF-8"?>' . "\n" . '<gpx version="1.1" creator="Tour Book" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>' . esc_xml( $title ) . '</name><trkseg>' . "\n";
+	$seg = null;
 	foreach ( $pub as $p ) {
-		$x .= sprintf( '<trkpt lat="%.5F" lon="%.5F">%s</trkpt>', $p[0], $p[1], null === $p[2] ? '' : '<ele>' . (int) round( $p[2] ) . '</ele>' ) . "\n";
+		$sg = isset( $p[3] ) ? $p[3] : 0;
+		if ( null !== $seg && $sg !== $seg ) {
+			$x .= '</trkseg><trkseg>' . "\n"; // Each stage is its own segment, never joined to the next.
+		}
+		$seg = $sg;
+		$x  .= sprintf( '<trkpt lat="%.5F" lon="%.5F">%s</trkpt>', $p[0], $p[1], null === $p[2] ? '' : '<ele>' . (int) round( $p[2] ) . '</ele>' ) . "\n";
 	}
 	return $x . '</trkseg></trk></gpx>' . "\n";
 }
@@ -455,7 +526,7 @@ function tourbook_write_public_gpx( $post_id, $pts ) {
 /* ---------- Keeping it all in step ---------- */
 
 function tourbook_track_sig( $post_id ) {
-	return md5( (string) get_post_meta( $post_id, '_tb_raw', true ) ) . ':' . tourbook_trim_m( $post_id ) . ':' . tourbook_private_sig() . ':' . TOURBOOK_TRACK_VERSION;
+	return md5( (string) get_post_meta( $post_id, '_tb_raw', true ) . (string) get_post_meta( $post_id, '_tb_segs', true ) ) . ':' . tourbook_trim_m( $post_id ) . ':' . tourbook_private_sig() . ':' . TOURBOOK_TRACK_VERSION;
 }
 
 /**
@@ -578,7 +649,7 @@ function tourbook_gpx_used_elsewhere( $att, $post_id ) {
 /** Remove the track of a tour completely (private copy, public file, cache). */
 function tourbook_remove_track( $post_id ) {
 	tourbook_drop_public_gpx( $post_id );
-	foreach ( array( '_tb_raw', '_tb_gpx_src', '_tb_track', '_tb_track_src', '_tb_track_error' ) as $k ) {
+	foreach ( array( '_tb_raw', '_tb_segs', '_tb_gpx_src', '_tb_track', '_tb_track_src', '_tb_track_error' ) as $k ) {
 		delete_post_meta( $post_id, $k );
 	}
 }

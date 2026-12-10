@@ -117,3 +117,8 @@ plugin and the debrief app together: the new app does not empty the inbox agains
 - Placement: directly above the GPX button (`tourbook_part_gpx()`, used by the GPX widget and the non-Elementor layout). When the tour has no public GPX it comes straight after the route information (route widget); the facts widget is a safety net if the route widget was removed from a custom template.
 - Facts block: "Avalanche danger on <date>" and "Conditions on <date>" use the tour date; the note names the SLF bulletin of that day and keeps the links to whiterisk.ch / slf.ch for the current bulletin.
 - Changelog: 1.3.45 adds the above. Follows 1.3.44 (photo acknowledgement, PR 32).
+
+## Multi-day trips (v1.3.46, Open PR)
+- A multi-day trip is an ordinary tour with `date_end` and stages (`_tb_stages` public numbers, stage tracks as separate private segments `_tb_segs`). Stages are never joined: per-stage distance, climb and time, one `<trkseg>` per stage in the public GPX, one map line per stage, separators in the profile.
+- Header shows a date range and the number of days; a small stage table follows the route (filter `tourbook_show_stages`). New activity label *Backpacking*.
+- Changelog: 1.3.46 adds the above. Follows 1.3.45. Check: `php tourbook-wp/tests/multiday-checks.php`.
