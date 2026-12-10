@@ -122,3 +122,6 @@ plugin and the debrief app together: the new app does not empty the inbox agains
 - A multi-day trip is an ordinary tour with `date_end` and stages (`_tb_stages` public numbers, stage tracks as separate private segments `_tb_segs`). Stages are never joined: per-stage distance, climb and time, one `<trkseg>` per stage in the public GPX, one map line per stage, separators in the profile.
 - Header shows a date range and the number of days; a small stage table follows the route (filter `tourbook_show_stages`). New activity label *Backpacking*.
 - Changelog: 1.3.46 adds the above. Follows 1.3.45. Check: `php tourbook-wp/tests/multiday-checks.php`.
+
+## Supplementary training in multi-day trips (v1.3.47, Open PR)
+- A stage flagged `sup` in the debrief (e.g. an evening run in a cycling week) is not part of the route, GPX, profile or headline numbers. Its numbers are kept in `_tb_stages`; the stage table lists it marked and totals the supplementary activities per sport. Its track is not stored in WordPress.

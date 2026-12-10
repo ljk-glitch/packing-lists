@@ -148,6 +148,11 @@ const tour=o=>Object.assign({id:"t1",name:"Synthetic tour",date:"2026-01-10",cre
     ok("Multi-day: stages sorted by date, totals summed, derived dates", F1.n===2&&F1.order.join()==="s1,s2"&&F1.dist==="35.5"&&F1.gain==="2400"&&F1.dur==="8:30"&&F1.date==="2026-07-01"&&F1.end==="2026-07-02"&&F1.nolio==="", JSON.stringify(F1));
     await d.page.click('[data-act=stageMove][data-arg="0:1"]'); await sleep(200);
     ok("Multi-day: stages can be reordered and removed; totals follow", (await d.page.evaluate(()=>F.stages.map(s=>s.nolio).join()))==="s2,s1");
+    await d.page.click('[data-act=stageSup][data-arg="1"]'); await sleep(200);
+    const SP=await d.page.evaluate(()=>({sup:F.stages[1].sup,dist:F.dist,gain:F.gain,card:document.body.innerText.includes("Supplementary")}));
+    ok("Multi-day: marking a stage supplementary removes it from the headline totals and lists it separately", SP.sup===1&&SP.dist==="15.5"&&SP.gain==="900"&&SP.card, JSON.stringify(SP));
+    await d.page.click('[data-act=stageSup][data-arg="1"]'); await sleep(200);
+    ok("Multi-day: switching it back to primary restores the totals", (await d.page.evaluate(()=>F.stages[1].sup===undefined&&F.dist))==="35.5");
     await d.page.click('[data-act=stageDrop][data-arg="1"]'); await sleep(200);
     ok("Multi-day: removing a stage updates the totals", (await d.page.evaluate(()=>F.stages.length+":"+F.dist+":"+(F.dateEnd||"")))==="1:15.5:");
     await d.page.fill('input[name=name]',"Synthetic traverse");

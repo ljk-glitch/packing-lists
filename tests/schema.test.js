@@ -123,6 +123,12 @@ ok("ids that are prototype keys are rejected (__proto__, constructor, prototype)
   ok("stage list capped", S.cleanTour(T({stages:Array.from({length:60},(_,i)=>st("n"+i,"2026-01-10"))})).tour.stages.length===S.LIM.stages);
   ok("stage track with markup refused", S.cleanTour(T({stages:[st("n1","2026-01-10",{trk:{v:1,t0:0,p:"<script>"}})]})).tour.stages[0].trk===null);
   ok("an activity id used by a tour counts for the stage list too", JSON.stringify(S.nolioIds({nolio:"a",stages:[{nolio:"b"},{nolio:"c"}]}))==='["a","b","c"]');
+  const mx=S.cleanTour(T({stages:[st("n1","2026-01-10"),st("n2","2026-01-11"),st("r1","2026-01-10",{sport:"spt_kNYHjuEzDJRiYCX",dist:"8",gain:"100",dur:"0:45",sup:1,maxElev:"5000"}),st("r2","2026-01-11",{sport:"spt_kNYHjuEzDJRiYCX",dist:"6",gain:"50",dur:"0:30",sup:true}),st("r3","2026-01-20",{sport:"spt_kNYHjuEzDJRiYCX",sup:1})]})).tour, tx=S.stageTotals(mx.stages);
+  ok("supplementary flag kept (only when set), primary stages have none", mx.stages[2].sup===1&&mx.stages[3].sup===1&&!("sup" in mx.stages[0]));
+  ok("headline totals count primary stages only (distance, gain, time, highest point, dates)", tx.dist==="40"&&tx.gain==="3000"&&tx.dur==="10:20"&&tx.maxElev==="2800"&&tx.dateEnd==="2026-01-11"&&tx.days===2, JSON.stringify(tx));
+  ok("supplementary totals are separate, per sport, never in the headline", tx.sup.length===1&&tx.sup[0].n===3&&tx.sup[0].dist==="34"&&tx.sup[0].gain==="1650"&&tx.sup[0].dur==="6:25", JSON.stringify(tx.sup));
+  ok("all stages kept with their sport, date and track (yearbook)", mx.stages.length===5&&mx.stages.every(x=>x.nolio&&x.sport&&x.date&&x.trk));
+  ok("only supplementary stages: they form the headline instead (nothing is lost)", S.stageTotals([{nolio:"a",sport:"s",date:"2026-01-10",dist:"5",sup:1}]).dist==="5");
   const j=JSON.parse(JSON.stringify(m)); ok("stages survive export and re-import", S.canon(S.cleanTour(j).tour)===S.canon(m));
   const back=S.parseBackup(JSON.stringify({app:"tour-debrief",version:1,tours:[m]})).list[0];
   ok("stages survive backup import", back.stages.length===2&&back.dateEnd==="2026-01-14");

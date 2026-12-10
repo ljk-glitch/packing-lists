@@ -131,6 +131,7 @@ function tourbook_debrief_public( $d ) {
 				'time'  => isset( $st['dur'] ) && is_string( $st['dur'] ) && preg_match( '/^\d{1,3}:\d{2}$/', $st['dur'] ) ? $st['dur'] : '',
 				'high'  => $sn( 'maxElev' ) > 0 && $sn( 'maxElev' ) < 9000 ? (int) round( $sn( 'maxElev' ) ) : 0,
 				'trk'   => $stk,
+				'sup'   => ! empty( $st['sup'] ) ? 1 : 0, // Supplementary training (e.g. an evening run): not part of the journey route or headline numbers.
 			);
 		}
 	}
@@ -322,11 +323,12 @@ function tourbook_attach_stages( $post_id, $stages ) {
 	$pub  = array();
 	$segs = array();
 	foreach ( $stages as $st ) {
-		$pts = ! empty( $st['trk'] ) ? tourbook_decode_track( $st['trk'] ) : array();
+		// Only primary stages make the route; supplementary ones keep their numbers (the tracks stay in the private debrief data).
+		$pts = ! empty( $st['trk'] ) && empty( $st['sup'] ) ? tourbook_decode_track( $st['trk'] ) : array();
 		if ( count( $pts ) >= 2 ) {
 			$segs[] = $pts;
 		}
-		$pub[] = array( 'date' => $st['date'], 'sport' => $st['sport'], 'dist' => $st['dist'], 'gain' => $st['gain'], 'time' => $st['time'], 'high' => $st['high'] );
+		$pub[] = array( 'date' => $st['date'], 'sport' => $st['sport'], 'dist' => $st['dist'], 'gain' => $st['gain'], 'time' => $st['time'], 'high' => $st['high'], 'sup' => empty( $st['sup'] ) ? 0 : 1 );
 	}
 	update_post_meta( $post_id, '_tb_stages', wp_slash( wp_json_encode( $pub ) ) );
 	if ( $segs ) {
