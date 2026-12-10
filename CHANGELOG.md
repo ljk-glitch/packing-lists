@@ -4,6 +4,8 @@ Newest first. Update in the same PR as every change (project rule). Plugin histo
 
 ## 2026-12-10
 
+- **Races in the Nolio browser (Open PR)**: debrief `debrief-v25`. Nolio keeps races as *competitions* (`real/competitions/`), a separate collection from workouts, so they never appeared in *Fill from Nolio*. The historical browser now also reads `real/competitions/` (one extra request per period), lists them labelled "Race" with a *Race* type filter, and picking one (single debrief or stage) loads it from the competition endpoint (same fields incl. FIT file). Planned races without a completed result are not listed (no data to debrief). The 30-day automatic suggestions are unchanged. Test: `tests/browser-extra.test.js` block H.
+
 - **Stats strip fits any number of stats (Open PR)**: plugin 1.3.48. With five stats (multi-day trips) the numbers ran into each other. The strip is now one equal column per stat and the numbers scale to the strip width (container query units, 14-32 px; two columns on phones). The *Tour stats* Elementor widget gets a Style tab *Size* with number and label size (responsive). No data change.
 
 - **Supplementary training in multi-day adventures (Open PR)**: debrief `debrief-v24`, plugin 1.3.47. Each stage is primary (default) or supplementary (flag `sup`, one button per stage). Only primary stages feed the headline totals, dates, summits, map, combined GPX and elevation profile; supplementary activities keep sport, date, numbers and track in the debrief data, are totalled separately per sport and listed in the stage table. Plugin stores the numbers of supplementary stages but not their tracks. No new data model. Tests extended in `tests/schema.test.js`, `tests/browser-extra.test.js` and `tourbook-wp/tests/multiday-checks.php`.

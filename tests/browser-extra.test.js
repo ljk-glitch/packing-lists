@@ -85,7 +85,7 @@ const tour=o=>Object.assign({id:"t1",name:"Synthetic tour",date:"2026-01-10",cre
       {id:"w2'),window.__x=3;//",name:"id breakout",sport:"spt_FtGBUhCPwm4igvW",date_start:"2026-01-06",elevation_gain:{value:700}},{id:"__proto__",sport:"spt_FtGBUhCPwm4igvW"},{id:"w3",name:"huge numbers",sport:"spt_FtGBUhCPwm4igvW",date_start:"2026-01-07",distance:{value:"<b>"},elevation_gain:{value:1e99}}]};
     const d=await device(null,{cfg:false,seed:{"nolio.key":DUMMY_NOLIO},nolio:async ctx=>{
       await ctx.route("https://www.nolio.io/**",r=>{const u=r.request().url(); const h={"access-control-allow-origin":"*","access-control-allow-headers":"*","content-type":"application/json"};
-        if(r.request().method()==="OPTIONS") return r.fulfill({status:204,headers:h});
+        if(r.request().method()==="OPTIONS") return r.fulfill({status:204,headers:h}); if(/real\/competitions\/$/.test(new URL(r.request().url()).pathname)) return r.fulfill({status:200,headers:h,body:JSON.stringify({data:[],has_more:false})});
         if(/real\/trainings\/w1\//.test(u)) return r.fulfill({status:200,headers:h,body:JSON.stringify({id:"w1",name:"x",sport:"spt_FtGBUhCPwm4igvW",date_start:"2026-01-05",file_url:"https://files.example.invalid/big.fit"})});
         r.fulfill({status:200,headers:h,body:JSON.stringify(hostile)}); });
       await ctx.route("https://files.example.invalid/**",r=>r.fulfill({status:200,headers:{"access-control-allow-origin":"*","content-length":String(bigFit.length)},body:bigFit})); }});
@@ -105,7 +105,7 @@ const tour=o=>Object.assign({id:"t1",name:"Synthetic tour",date:"2026-01-10",cre
     const list=()=>reqs.filter(q=>/real\/trainings\/\?/.test(q)).map(q=>new URL("http://x"+q).searchParams);
     const d=await device(null,{cfg:false,seed:{"nolio.key":DUMMY_NOLIO},nolio:async ctx=>{
       await ctx.route("https://www.nolio.io/**",r=>{const u=new URL(r.request().url()); const h={"access-control-allow-origin":"*","access-control-allow-headers":"*","content-type":"application/json"};
-        if(r.request().method()==="OPTIONS") return r.fulfill({status:204,headers:h});
+        if(r.request().method()==="OPTIONS") return r.fulfill({status:204,headers:h}); if(/real\/competitions\/$/.test(new URL(r.request().url()).pathname)) return r.fulfill({status:200,headers:h,body:JSON.stringify({data:[],has_more:false})});
         reqs.push(u.pathname+u.search); const m=u.pathname.match(/real\/trainings\/(w\d+)\/$/);
         if(m) return r.fulfill({status:200,headers:h,body:JSON.stringify([...page1,...page2].find(x=>x.id===m[1]))});
         r.fulfill({status:200,headers:h,body:JSON.stringify(u.searchParams.get("starting_after")?{data:page2,has_more:false}:{data:page1,has_more:true})}); }); }});
@@ -135,7 +135,7 @@ const tour=o=>Object.assign({id:"t1",name:"Synthetic tour",date:"2026-01-10",cre
       {id:"s4",name:"Day 4",sport:HIKE,date_start:"2026-07-04",distance:{value:10},elevation_gain:{value:600},duration:{value:7200}}];
     const d=await device(null,{cfg:false,seed:{"nolio.key":DUMMY_NOLIO,"avy.tours.v1":JSON.stringify([{id:"old1",name:"Earlier",date:"2026-06-01",created:1,updated:1,nolio:"s4"}])},nolio:async ctx=>{
       await ctx.route("https://www.nolio.io/**",r=>{const u=new URL(r.request().url()); const h={"access-control-allow-origin":"*","access-control-allow-headers":"*","content-type":"application/json"};
-        if(r.request().method()==="OPTIONS") return r.fulfill({status:204,headers:h});
+        if(r.request().method()==="OPTIONS") return r.fulfill({status:204,headers:h}); if(/real\/competitions\/$/.test(new URL(r.request().url()).pathname)) return r.fulfill({status:200,headers:h,body:JSON.stringify({data:[],has_more:false})});
         const m=u.pathname.match(/real\/trainings\/(s\d+)\/$/); if(m) return r.fulfill({status:200,headers:h,body:JSON.stringify(acts.find(x=>x.id===m[1]))});
         r.fulfill({status:200,headers:h,body:JSON.stringify({data:acts,has_more:false})}); }); }});
     await sleep(800); await d.page.click('[data-tab=new]'); await d.page.click('[data-act=pickNolio]'); await sleep(500);
@@ -160,6 +160,27 @@ const tour=o=>Object.assign({id:"t1",name:"Synthetic tour",date:"2026-01-10",cre
     const saved=await d.page.evaluate(()=>JSON.parse(localStorage.getItem("avy.tours.v1")||"[]").find(t=>t.id!=="old1"));
     ok("Multi-day: saved tour keeps the stage with its Nolio id and sport", saved&&saved.stages.length===1&&saved.stages[0].nolio==="s2"&&saved.stages[0].sport===HIKE&&!saved.nolio, JSON.stringify(saved&&saved.stages));
     await done(d,"G-multiday",f0); }
+
+  /* H. Races (Nolio "competitions", a separate collection from workouts) show up in the historical browser (Nolio mocked) */
+  { const f0=fails; const reqs=[]; const RUN="spt_YprHS7jgV5vdsz0";
+    const race={id:"cmp_race1",name:"Synthetic Alps 50k",sport:RUN,date_start:"2026-09-18",distance:{value:53.8},elevation_gain:{value:2656},duration:{value:18589}};
+    const trn={id:"trn_1",name:"Running",sport:"spt_kNYHjuEzDJRiYCX",date_start:"2026-09-18",distance:{value:1.2},elevation_gain:{value:10}};
+    const d=await device(null,{cfg:false,seed:{"nolio.key":DUMMY_NOLIO},nolio:async ctx=>{
+      await ctx.route("https://www.nolio.io/**",r=>{const u=new URL(r.request().url()); const h={"access-control-allow-origin":"*","access-control-allow-headers":"*","content-type":"application/json"};
+        if(r.request().method()==="OPTIONS") return r.fulfill({status:204,headers:h});
+        reqs.push(u.pathname); const one=u.pathname.match(/real\/(competitions|trainings)\/([\w-]+)\/$/);
+        if(one) return r.fulfill({status:200,headers:h,body:JSON.stringify(one[2]===race.id?race:trn)});
+        r.fulfill({status:200,headers:h,body:JSON.stringify({data:/competitions/.test(u.pathname)?[race]:[trn],has_more:false})}); }); }});
+    await sleep(800); await d.page.click('[data-tab=new]'); await d.page.click('[data-act=pickNolio]'); await sleep(500);
+    await d.page.selectOption("#nbRange",{label:"Summer 2026"}); await sleep(600);
+    const rows=await d.page.$$eval("#nbList [data-act=fillNolio]",e=>e.map(x=>[x.dataset.arg,x.innerText]));
+    ok("Races: a Nolio competition is listed next to the workouts, labelled Race", rows.length===2&&rows.some(r=>r[0]==="cmp_race1"&&/Race/.test(r[1])&&/Synthetic Alps 50k/.test(r[1])), JSON.stringify(rows));
+    await d.page.selectOption("#nbType","race"); await sleep(300);
+    ok("Races: the type filter 'Race' shows only the race", JSON.stringify(await d.page.$$eval("#nbList [data-act=fillNolio]",e=>e.map(x=>x.dataset.arg)))==='["cmp_race1"]');
+    reqs.length=0; await d.page.click('[data-act=fillNolio][data-arg=cmp_race1]'); await sleep(1000);
+    const F1=await d.page.evaluate(()=>({nolio:F.nolio,date:F.date,name:F.name,gain:F.gain,dur:F.dur,kind:F.kind}));
+    ok("Races: picking it fills the debrief from the competition endpoint (name, date, numbers)", reqs.some(q=>/real\/competitions\/cmp_race1\/$/.test(q))&&F1.nolio==="cmp_race1"&&F1.date==="2026-09-18"&&F1.name==="Synthetic Alps 50k"&&F1.gain==="2656"&&F1.dur==="5:10"&&F1.kind==="run", JSON.stringify({F1,reqs}));
+    await done(d,"H-races",f0); }
 
   /* E. Photos: PNG and JPEG with GPS, corrupted file, ExifTool on the results */
   { const f0=fails; const fx="/tmp/fx-sec2"; fs.mkdirSync(fx,{recursive:true});
