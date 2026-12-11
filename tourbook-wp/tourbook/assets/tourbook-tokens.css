@@ -8,7 +8,7 @@
 
 .single-tour, .tb-lb-box, .editor-styles-wrapper, [class*="elementor-widget-tourbook-"] {
 	--tb-font-text: "News Cycle", Roboto, "Tourbook Roboto", system-ui, sans-serif;
-	--tb-font-head: Roboto, "Tourbook Roboto", system-ui, sans-serif;
+	--tb-font-head: "Tourbook Roboto", Roboto, system-ui, sans-serif; /* bundled first: the site's own Roboto may lack the 500/700 weights */
 	--tb-fs-xs: 11px;
 	--tb-fs-s: 14px;
 	--tb-fs-m: 16px;

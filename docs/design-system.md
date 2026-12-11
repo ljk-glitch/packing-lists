@@ -29,6 +29,8 @@ Gutenberg: the tour editor offers presets XS, S, M, L, XL, XXL (classes `has-xs-
 
 Story line height is a setting (default 1.75). Roboto itself is provided by the WordPress/Elementor site, not by the plugin (**Unverified** how it is loaded).
 
+Exact values with their status (confirmed / measured / unresolved): [../STYLE_GUIDE.md](../STYLE_GUIDE.md).
+
 ## Colour (Implemented)
 
 | Token | Value | Use |

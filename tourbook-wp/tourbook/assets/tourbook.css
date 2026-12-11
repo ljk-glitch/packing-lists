@@ -527,17 +527,20 @@ body.single-tour { overflow-x: clip; }
 .tb-stages-sup{margin:6px 0 0;font:400 clamp(11px,3.7cqw,14px)/1.4 var(--tb-font-head,Roboto,"Tourbook Roboto",system-ui,sans-serif);color:#6e6e6e}
 
 /* Tour report widget: the block-editor text in the Elementor design. Sizes and fonts are the tokens of tourbook-tokens.css. */
-.elementor-widget-tourbook-report .tb-rep { box-sizing: border-box; width: 100%; max-width: none; margin: 0 auto; padding: 0; font-family: var(--tb-font-text, "News Cycle", Roboto, system-ui, sans-serif); font-size: var(--tb-fs-l, 18px); font-weight: 400; line-height: 1.6; color: #3a3a3a; overflow-wrap: break-word; }
+.elementor-widget-tourbook-report .tb-rep { box-sizing: border-box; width: 100%; max-width: none; margin: 0 auto; padding: 0; font-family: var(--tb-font-text, "News Cycle", Roboto, system-ui, sans-serif); font-size: var(--tb-fs-l, 18px); font-weight: 400; line-height: 1.75; color: #3a3a3a; overflow-wrap: break-word; }
 @media (max-width: 767px) { .elementor-widget-tourbook-report .tb-rep { font-size: var(--tb-fs-l, 15px); } }
 .elementor-widget-tourbook-report .tb-rep > :is(p, h2, h3, h4, ul, ol, blockquote, figure, div) { max-width: none; margin-left: 0; margin-right: 0; }
 .elementor-widget-tourbook-report .tb-rep p { padding: 0; text-indent: 0; }
 .elementor-widget-tourbook-report .tb-rep > :first-child { margin-top: 0; }
 .elementor-widget-tourbook-report .tb-rep > :last-child { margin-bottom: 0; }
 .elementor-widget-tourbook-report .tb-rep p, .elementor-widget-tourbook-report .tb-rep li { font-size: inherit; line-height: inherit; }
-.elementor-widget-tourbook-report .tb-rep p { margin: 0 0 20px; }
+.elementor-widget-tourbook-report .tb-rep p { margin: 0 0 .6em; }
 .elementor-widget-tourbook-report .tb-rep .tb-intro { font-size: 20px; font-weight: 700; line-height: 1.45; text-align: center; margin-bottom: 1.4em; }
-.elementor-widget-tourbook-report .tb-rep h2, .elementor-widget-tourbook-report .tb-rep h3, .elementor-widget-tourbook-report .tb-rep h4 { font-family: var(--tb-font-head); font-weight: 700; line-height: 1.2; text-align: center; text-transform: lowercase; color: inherit; margin: 1.8em 0 .6em; }
-.elementor-widget-tourbook-report .tb-rep h2 { font-size: var(--tb-fs-xl); }
+.elementor-widget-tourbook-report .tb-rep h2, .elementor-widget-tourbook-report .tb-rep h3, .elementor-widget-tourbook-report .tb-rep h4 { font-family: var(--tb-font-head); font-weight: 700; line-height: 1.2; text-align: center; text-transform: lowercase; color: inherit; margin: 60px 0 37px; }
+.elementor-widget-tourbook-report .tb-rep h2 { font-size: var(--tb-fs-xl, 24px); }
+/* Day label above a stage heading (the date line of a multi-day report): paragraph with the class tb-date or the XS size preset. */
+.elementor-widget-tourbook-report .tb-rep .tb-date, .elementor-widget-tourbook-report .tb-rep p.has-xs-font-size { font-family: var(--tb-font-head); font-size: var(--tb-fs-xs, 11px); font-weight: 500; line-height: 1.4; letter-spacing: 2px; text-transform: uppercase; text-align: center; color: #6e6e6e; margin: 60px 0 10px; }
+.elementor-widget-tourbook-report .tb-rep .tb-date + :is(h2, h3, h4), .elementor-widget-tourbook-report .tb-rep p.has-xs-font-size + :is(h2, h3, h4) { margin-top: 0; }
 .elementor-widget-tourbook-report .tb-rep h3 { font-size: var(--tb-fs-xl, 24px); }
 .elementor-widget-tourbook-report .tb-rep h4 { font-size: var(--tb-fs-xl, 24px); }
 .elementor-widget-tourbook-report .tb-rep a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
