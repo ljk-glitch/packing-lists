@@ -12,6 +12,7 @@ Minimalist editorial personal mountain journal, not an athlete portfolio or dash
 |---|---|---|
 | Tour title (T3 style) | Space Grotesk, bundled (`assets/fonts`, SIL OFL, latin subset, loaded as "Tourbook Grotesk", no Google request) | 34 px, 300 with 700 for the bold line, tight line height 1.05 |
 | Headings in tour design | Roboto (site/Elementor global) | 24 px, 700, centred, lowercase |
+| Report text (*Tour report* widget) | News Cycle, bundled (`assets/fonts`, SIL OFL, latin subset, no Google request), 640 px column | 18 px (15 px on phones), line height 1.6; headings 24 px lowercase centred; captions 14 px |
 | Intro line | Roboto | 20 px bold (16 px on phones), centred, muted |
 | Body and facts | Roboto | 16 px |
 | Strip, legends, labels | System monospace stack (`ui-monospace`, SF Mono, Menlo, Roboto Mono) | small caps-style legend cells |
@@ -62,6 +63,7 @@ Title with contour lines in the season colour (shape seeded by post id) · legen
 | Item | Credit / licence |
 |---|---|
 | Space Grotesk | SIL Open Font License (`assets/fonts/OFL.txt`) |
+| News Cycle | SIL Open Font License (Google Fonts distribution; licence text for bundled fonts in `assets/fonts/OFL.txt`) |
 | Leaflet 1.9.4 | BSD-2-Clause (`vendor/leaflet/LICENSE.txt`) |
 | Map tiles | © swisstopo (Switzerland); OpenTopoMap, © OpenStreetMap contributors, SRTM (elsewhere); attribution is rendered on every map |
 | Peak data in the debrief app | swisstopo swissNAMES3D; OpenStreetMap via Overpass (ODbL) |

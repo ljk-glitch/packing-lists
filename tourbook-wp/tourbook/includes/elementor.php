@@ -78,7 +78,8 @@ function tourbook_el_section( $widgets, $settings = array() ) {
 /**
  * The tour design as Elementor data, copied from the landing page (loriskaufmann.ch home): 640 px sections,
  * 16/12 px padding, Roboto, #3a3a3a, intro 20 px bold (16 on phones), headings 24 px bold centred, body 16 px,
- * full-width photos between the text sections.
+ * full-width photos between the text sections. The intro, photos and report are one "Tour report" widget that shows
+ * the text written in the block editor.
  */
 function tourbook_elementor_design() {
 	$ink  = '#3a3a3a';
@@ -122,11 +123,9 @@ function tourbook_elementor_design() {
 			array( 'padding' => array( 'unit' => 'px', 'top' => '17', 'right' => '16', 'bottom' => '0', 'left' => '16', 'isLinked' => false ) )
 		),
 		$sec( array( tourbook_el_widget( 'tourbook-header', array( 'show_image' => '', 'show_title' => 'yes', 'show_kicker' => 'yes', 'show_sub' => 'yes' ) ) ) ),
-		$sec( array( $text( '<p>' . esc_html__( 'one or two lines about the day. (replace this text)', 'tourbook' ) . '</p>', 20, 700, 16, 'tb-intro' ) ) ),
 		$sec( array( tourbook_el_widget( 'tourbook-header', array( 'show_image' => 'yes', 'show_title' => '', 'show_kicker' => '', 'show_sub' => '' ) ) ), false ),
 		$sec( array( tourbook_el_widget( 'tourbook-stats' ) ) ),
-		$sec( array( $head( __( 'the day', 'tourbook' ) ), $text( '<p>' . esc_html__( 'write the report here: the way up, the snow or the trail, the views, the way down. (replace this text)', 'tourbook' ) . '</p>', 16, 400, 15 ) ) ),
-		$sec( array( tourbook_el_widget( 'tourbook-photos', array( 'layout' => 'mosaic' ) ) ), false ),
+		$sec( array( tourbook_el_widget( 'tourbook-report' ) ) ),
 		$sec( array( $head( __( 'route', 'tourbook' ) ), tourbook_el_widget( 'tourbook-route', array( 'show_heading' => '', 'show_map' => 'yes', 'show_profile' => 'yes' ) ) ) ),
 		$sec( array( tourbook_el_widget( 'tourbook-facts' ) ) ),
 		$sec( array( tourbook_el_widget( 'tourbook-gpx' ), tourbook_el_widget( 'tourbook-pager' ) ) ),
@@ -386,7 +385,7 @@ add_action(
 	'elementor/widgets/register',
 	function ( $widgets ) {
 		require_once TOURBOOK_DIR . 'includes/elementor-widgets.php';
-		foreach ( array( 'Logo', 'Header', 'Stats', 'Route', 'Facts', 'Photos', 'Gpx', 'Pager', 'Lists', 'Map', 'Booktitle', 'Season', 'Featured', 'Register', 'Teaser' ) as $c ) {
+		foreach ( array( 'Logo', 'Header', 'Stats', 'Route', 'Facts', 'Photos', 'Report', 'Gpx', 'Pager', 'Lists', 'Map', 'Booktitle', 'Season', 'Featured', 'Register', 'Teaser' ) as $c ) {
 			$class = 'Tourbook_Widget_' . $c;
 			$widgets->register( new $class() );
 		}

@@ -351,6 +351,67 @@ class Tourbook_Widget_Photos extends Tourbook_Widget {
 	}
 }
 
+/**
+ * The report written in the block editor (Gutenberg), shown inside the Elementor design. The post content is
+ * rendered with the native block renderer; the look (News Cycle, 640 px) comes from assets/tourbook.css and
+ * can be changed in the Style tab.
+ */
+class Tourbook_Widget_Report extends Tourbook_Widget {
+	public function get_name() {
+		return 'tourbook-report';
+	}
+	public function get_title() {
+		return __( 'Tour report (block editor)', 'tourbook' );
+	}
+	public function get_icon() {
+		return 'eicon-post-content';
+	}
+	public function get_style_depends() {
+		return array( 'tourbook', 'wp-block-library' );
+	}
+	protected function register_controls() {
+		$this->start_controls_section( 'content', array( 'label' => __( 'Tour report', 'tourbook' ) ) );
+		$this->add_control( 'note', array( 'type' => Controls_Manager::RAW_HTML, 'raw' => esc_html__( 'Shows what you write in the normal WordPress editor of this tour: text, headings, photos, galleries, quotes. Empty photo galleries with the class tb-photos show the tour photos.', 'tourbook' ) ) );
+		$this->switch_control( 'show_intro', __( 'Show the intro paragraph (class tb-intro)', 'tourbook' ) );
+		$this->switch_control( 'wide', __( 'Wide images use 850 px (Gutenberg "wide" alignment)', 'tourbook' ), '' );
+		$this->end_controls_section();
+
+		$sel = '{{WRAPPER}} .tb-rep';
+		$this->start_controls_section( 'style', array( 'label' => __( 'Text', 'tourbook' ), 'tab' => Controls_Manager::TAB_STYLE ) );
+		$this->add_control( 'style_note', array( 'type' => Controls_Manager::RAW_HTML, 'raw' => esc_html__( 'Empty = built-in look: News Cycle, 18 px (15 px on phones), 640 px wide.', 'tourbook' ) ) );
+		$this->add_group_control( \Elementor\Group_Control_Typography::get_type(), array( 'name' => 'text', 'label' => __( 'Typography', 'tourbook' ), 'selector' => $sel . ', ' . $sel . ' p, ' . $sel . ' li, ' . $sel . ' blockquote' ) );
+		$this->add_control( 'text_color', array( 'label' => __( 'Text colour', 'tourbook' ), 'type' => Controls_Manager::COLOR, 'selectors' => array( $sel => 'color: {{VALUE}};' ) ) );
+		$this->add_control( 'link_color', array( 'label' => __( 'Link colour', 'tourbook' ), 'type' => Controls_Manager::COLOR, 'selectors' => array( $sel . ' a' => 'color: {{VALUE}};' ) ) );
+		$this->add_responsive_control( 'width', array( 'label' => __( 'Text width', 'tourbook' ), 'type' => Controls_Manager::SLIDER, 'size_units' => array( 'px' ), 'range' => array( 'px' => array( 'min' => 320, 'max' => 1000 ) ), 'selectors' => array( $sel => 'max-width: {{SIZE}}{{UNIT}};' ) ) );
+		$this->add_group_control( \Elementor\Group_Control_Typography::get_type(), array( 'name' => 'heading', 'label' => __( 'Headings', 'tourbook' ), 'selector' => $sel . ' h2, ' . $sel . ' h3, ' . $sel . ' h4' ) );
+		$this->add_group_control( \Elementor\Group_Control_Typography::get_type(), array( 'name' => 'caption', 'label' => __( 'Image captions (built-in 14 px)', 'tourbook' ), 'selector' => $sel . ' figcaption' ) );
+		$this->end_controls_section();
+
+		$this->start_controls_section( 'spacing', array( 'label' => __( 'Spacing', 'tourbook' ), 'tab' => Controls_Manager::TAB_STYLE ) );
+		$this->add_responsive_control( 'p_gap', array( 'label' => __( 'Space between paragraphs', 'tourbook' ), 'type' => Controls_Manager::SLIDER, 'size_units' => array( 'px' ), 'range' => array( 'px' => array( 'min' => 0, 'max' => 60 ) ), 'selectors' => array( $sel . ' p' => 'margin-bottom: {{SIZE}}{{UNIT}};' ) ) );
+		$this->add_responsive_control( 'media_gap', array( 'label' => __( 'Space above and below photos', 'tourbook' ), 'type' => Controls_Manager::SLIDER, 'size_units' => array( 'px' ), 'range' => array( 'px' => array( 'min' => 0, 'max' => 120 ) ), 'selectors' => array( $sel . ' figure, ' . $sel . ' .wp-block-gallery' => 'margin-top: {{SIZE}}{{UNIT}}; margin-bottom: {{SIZE}}{{UNIT}};' ) ) );
+		$this->end_controls_section();
+	}
+	protected function render() {
+		$t = $this->tour();
+		if ( ! $t ) {
+			return;
+		}
+		$s    = $this->get_settings_for_display();
+		$html = tourbook_report_html( $t['id'] );
+		if ( 'yes' !== $s['show_intro'] ) {
+			$html = preg_replace( '#<p[^>]*class="[^"]*tb-intro[^"]*"[^>]*>.*?</p>#s', '', $html, 1 );
+		}
+		if ( '' === trim( wp_strip_all_tags( $html ) ) && false === strpos( $html, '<img' ) ) {
+			if ( \Elementor\Plugin::$instance->editor->is_edit_mode() ) {
+				echo '<p class="tb-empty">' . esc_html__( 'The report is empty. Write it in the normal WordPress editor of this tour (Edit tour → Gutenberg), then reload the preview.', 'tourbook' ) . '</p>';
+			}
+			return;
+		}
+		echo '<div class="tb-rep' . ( 'yes' === $s['wide'] ? ' tb-rep-wide' : '' ) . '">' . $html . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput
+	}
+}
+
 class Tourbook_Widget_Pager extends Tourbook_Widget {
 	public function get_name() {
 		return 'tourbook-pager';

@@ -78,3 +78,15 @@ Rotation routine: every six months for all credentials. Last done 9 December 202
 - Plugin: `tourbook-wp/tests/` (see [tourbook-plugin.md](tourbook-plugin.md#tests)).
 - Apps: `node tests/schema.test.js`, `node tests/browser.test.js`, `node tests/browser-extra.test.js` (Playwright Chromium, `exiftool`), see [../tests/README.md](../tests/README.md). Plugin: `php tourbook-wp/tests/photo-ack-checks.php`, `wp-handoff-checks.php`. Results and gaps: [../security-audit/TEST-RESULTS.md](../security-audit/TEST-RESULTS.md).
 - Documentation check: the synthetic example in `data-formats.md` was verified by running `tourbook_debrief_public()` with stubs; re-run if the allowlist changes.
+
+## Tour report widget in an existing Elementor layout
+
+Open PR (plugin 1.3.49). Write the report in the normal WordPress editor of the tour (intro paragraph, text, photos, galleries). Then show it in Elementor:
+
+1. Edit the tour with Elementor. In the section that holds the report text, delete the old *Text Editor* widget (and the separate intro text and photos widget if the block content now carries them).
+2. Search the widget panel for *Tour report* (category Tour book) and drag it in. Keep the section content width at 640 px.
+3. Style tab: leave empty for the built-in look (News Cycle 18 px, 15 px on phones, captions 14 px) or change typography, colour, width, spacing. Switch *wide images* on to let Gutenberg "wide" images use 850 px.
+4. Update; reload the live page and check phone width.
+5. For all new tours: do the same in the saved template (Templates, the one picked in Tour book → Settings). Tours without the widget keep working as before.
+
+An empty `tb-photos` gallery block in the report shows the tour photos once; do not also keep the *Tour photos* widget unless you want them twice.

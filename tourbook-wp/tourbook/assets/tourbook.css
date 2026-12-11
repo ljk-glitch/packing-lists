@@ -522,3 +522,33 @@ body.single-tour { overflow-x: clip; }
 .tb-stages td{padding:5px 6px;border-bottom:1px solid #e5e5e5}
 .tb-stages .tb-sup td{color:#6e6e6e}
 .tb-stages-sup{margin:6px 0 0;font:500 10px/1.5 ui-monospace,"SF Mono",Menlo,"Roboto Mono",Consolas,monospace;letter-spacing:.05em;text-transform:uppercase;color:#6e6e6e}
+
+/* Tour report widget: block-editor text in the Elementor design (News Cycle, bundled, no Google request). */
+@font-face { font-family: "News Cycle"; font-weight: 400; font-style: normal; font-display: swap; src: url(fonts/news-cycle-400.woff2) format("woff2"); }
+@font-face { font-family: "News Cycle"; font-weight: 700; font-style: normal; font-display: swap; src: url(fonts/news-cycle-700.woff2) format("woff2"); }
+.elementor-widget-tourbook-report .tb-rep { box-sizing: border-box; max-width: 640px; margin: 0 auto; font: 400 18px/1.6 "News Cycle", Roboto, system-ui, sans-serif; color: #3a3a3a; overflow-wrap: break-word; }
+.elementor-widget-tourbook-report .tb-rep > :first-child { margin-top: 0; }
+.elementor-widget-tourbook-report .tb-rep > :last-child { margin-bottom: 0; }
+.elementor-widget-tourbook-report .tb-rep p, .elementor-widget-tourbook-report .tb-rep li { font-size: inherit; line-height: inherit; }
+.elementor-widget-tourbook-report .tb-rep p { margin: 0 0 1.1em; }
+.elementor-widget-tourbook-report .tb-rep .tb-intro { font-size: 20px; font-weight: 700; line-height: 1.45; text-align: center; margin-bottom: 1.4em; }
+.elementor-widget-tourbook-report .tb-rep h2, .elementor-widget-tourbook-report .tb-rep h3, .elementor-widget-tourbook-report .tb-rep h4 { font-family: "News Cycle", Roboto, system-ui, sans-serif; font-weight: 700; line-height: 1.2; text-align: center; text-transform: lowercase; color: inherit; margin: 1.8em 0 .6em; }
+.elementor-widget-tourbook-report .tb-rep h2 { font-size: 24px; }
+.elementor-widget-tourbook-report .tb-rep h3 { font-size: 21px; }
+.elementor-widget-tourbook-report .tb-rep h4 { font-size: 18px; }
+.elementor-widget-tourbook-report .tb-rep a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.elementor-widget-tourbook-report .tb-rep ul, .elementor-widget-tourbook-report .tb-rep ol { margin: 0 0 1.1em; padding-left: 1.3em; }
+.elementor-widget-tourbook-report .tb-rep blockquote, .elementor-widget-tourbook-report .tb-rep .wp-block-quote { margin: 1.6em 0; padding: 0 0 0 1em; border-left: 3px solid rgba(58,58,58,.3); font-style: italic; }
+.elementor-widget-tourbook-report .tb-rep blockquote p:last-child { margin-bottom: 0; }
+.elementor-widget-tourbook-report .tb-rep figure { margin: 1.8em 0; }
+.elementor-widget-tourbook-report .tb-rep img { display: block; max-width: 100%; height: auto; }
+.elementor-widget-tourbook-report .tb-rep .wp-block-gallery { margin: 1.8em 0; }
+.elementor-widget-tourbook-report .tb-rep figcaption, .elementor-widget-tourbook-report .tb-rep .wp-element-caption, .elementor-widget-tourbook-report .tb-rep .tb-gal figcaption { font: 400 14px/1.35 "News Cycle", Roboto, system-ui, sans-serif !important; color: rgba(58,58,58,.7); text-align: center; margin: .5em 0 0; }
+.elementor-widget-tourbook-report .tb-rep-wide .alignwide { width: min(850px, calc(100vw - 24px)); max-width: none; margin-left: 50%; transform: translateX(-50%); }
+@media (max-width: 767px) {
+	.elementor-widget-tourbook-report .tb-rep { font-size: 15px; }
+	.elementor-widget-tourbook-report .tb-rep .tb-intro { font-size: 16px; }
+	.elementor-widget-tourbook-report .tb-rep h2 { font-size: 22px; }
+	.elementor-widget-tourbook-report .tb-rep h3 { font-size: 19px; }
+	.elementor-widget-tourbook-report .tb-rep h4 { font-size: 16px; }
+}

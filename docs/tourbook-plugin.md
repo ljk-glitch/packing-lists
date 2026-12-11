@@ -53,6 +53,8 @@ Admin pages (Tour book menu): Start here (`tourbook-start`), Settings (`tourbook
 
 ## Elementor widgets (category "Tour book")
 
+Writing in the block editor and showing it in the Elementor design (Open PR, 1.3.49): the report is written in Gutenberg; the Elementor design shows it through the *Tour report* widget. Tours built before that keep their Elementor text widgets and are unchanged. Adding the widget to an existing tour or to the saved template: [runbook.md](runbook.md#tour-report-widget-in-an-existing-elementor-layout). Untested with real Elementor (**Unverified**).
+
 | Widget (name) | Controls |
 |---|---|
 | Site logo (`tourbook-logo`) | link |
@@ -61,6 +63,7 @@ Admin pages (Tour book menu): Start here (`tourbook-start`), Settings (`tourbook
 | Route map and profile (`tourbook-route`) | – |
 | Tour facts and conditions (`tourbook-facts`) | – |
 | GPX download (`tourbook-gpx`) | label |
+| Tour report (`tourbook-report`) | Open PR, 1.3.49. Shows the post content written in the block editor (rendered with `do_blocks`, shortcodes and image tags filtered; not `the_content`, because Elementor hooks that). Switches: intro paragraph (`tb-intro`), wide images 850 px. Style tab: typography, colour, link colour, text width, headings, captions, paragraph and photo spacing. Empty `tb-photos` galleries still fill with the tour photos. Built-in look in `tourbook.css`: News Cycle (bundled), 18 px / 15 px phones, 640 px, captions 14 px |
 | Tour photos (`tourbook-photos`) | layout (mosaic/stack/pairs), columns (responsive 1-4), captions (off/always/hover), own gallery |
 | Older / newer tour (`tourbook-pager`) | back text, back URL |
 | Tour book list (`tourbook-lists`) | kind, activity, year, limit, filters |
