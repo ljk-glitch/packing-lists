@@ -73,6 +73,28 @@ add_filter(
 	2
 );
 
+/*
+ * One-time repair (plugin 1.3.51): earlier versions let Elementor copy the rendered page into post_content, and the
+ * Tour report widget then drew that copy inside the next copy, so the content doubled with every save and could
+ * grow to many megabytes (white site: out of memory). Done in SQL, before any tour is loaded: tours whose content
+ * holds a copied page get the empty block layout back; copied pages in their revisions are deleted (older
+ * revisions with the real text stay).
+ */
+add_action(
+	'init',
+	function () {
+		if ( get_option( 'tourbook_copied_pages_fixed' ) ) {
+			return;
+		}
+		global $wpdb;
+		$like = '%' . $wpdb->esc_like( 'elementor-widget-' ) . '%';
+		$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->posts} WHERE post_type = 'revision' AND post_content LIKE %s AND post_parent IN ( SELECT ID FROM ( SELECT ID FROM {$wpdb->posts} WHERE post_type = 'tour' ) t )", $like ) ); // phpcs:ignore WordPress.DB
+		$wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->posts} SET post_content = %s WHERE post_type = 'tour' AND post_content LIKE %s", tourbook_template_markup(), $like ) ); // phpcs:ignore WordPress.DB
+		update_option( 'tourbook_copied_pages_fixed', 1, false );
+	},
+	1
+);
+
 /**
  * The report of a tour (what is written in the block editor) as HTML, with the native block renderer. Not
  * the_content: Elementor hooks into that and would draw the whole page again inside itself.
