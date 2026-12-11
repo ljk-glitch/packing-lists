@@ -371,7 +371,7 @@ class Tourbook_Widget_Report extends Tourbook_Widget {
 	}
 	protected function register_controls() {
 		$this->start_controls_section( 'content', array( 'label' => __( 'Tour report', 'tourbook' ) ) );
-		$this->add_control( 'note', array( 'type' => Controls_Manager::RAW_HTML, 'raw' => esc_html__( 'Shows what you write in the normal WordPress editor of this tour: text, headings, photos, galleries, quotes. Empty photo galleries with the class tb-photos show the tour photos.', 'tourbook' ) ) );
+		$this->add_control( 'note', array( 'type' => Controls_Manager::RAW_HTML, 'raw' => esc_html__( 'Shows what you write in the normal WordPress editor of this tour: text, headings, photos, galleries, quotes. Add photos inside the text only; place the tour photos with the Tour photos widget.', 'tourbook' ) ) );
 		$this->switch_control( 'show_intro', __( 'Show the intro paragraph (class tb-intro)', 'tourbook' ) );
 		$this->switch_control( 'wide', __( 'Wide images use 850 px (Gutenberg "wide" alignment)', 'tourbook' ), '' );
 		$this->end_controls_section();
@@ -398,7 +398,9 @@ class Tourbook_Widget_Report extends Tourbook_Widget {
 			return;
 		}
 		$s    = $this->get_settings_for_display();
-		$html = tourbook_report_html( $t['id'] );
+		$GLOBALS['tourbook_report_widget'] = true; // Photos are placed with the Tour photos widget, not filled in here.
+		$html                              = tourbook_report_html( $t['id'] );
+		unset( $GLOBALS['tourbook_report_widget'] );
 		if ( 'yes' !== $s['show_intro'] ) {
 			$html = preg_replace( '#<p[^>]*class="[^"]*tb-intro[^"]*"[^>]*>.*?</p>#s', '', $html, 1 );
 		}

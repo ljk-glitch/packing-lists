@@ -543,6 +543,7 @@ body.single-tour { overflow-x: clip; }
 .elementor-widget-tourbook-report .tb-rep figure { margin: 1.8em 0; }
 .elementor-widget-tourbook-report .tb-rep img { display: block; max-width: 100%; height: auto; }
 .elementor-widget-tourbook-report .tb-rep .wp-block-gallery { margin: 1.8em 0; }
+.elementor-widget-tourbook-report .tb-rep .wp-block-gallery:empty, .elementor-widget-tourbook-report .tb-rep p:empty { display: none; }
 .elementor-widget-tourbook-report .tb-rep figcaption, .elementor-widget-tourbook-report .tb-rep .wp-element-caption, .elementor-widget-tourbook-report .tb-rep .tb-gal figcaption { font: 400 14px/1.35 "News Cycle", Roboto, system-ui, sans-serif !important; color: rgba(58,58,58,.7); text-align: center; margin: .5em 0 0; }
 .elementor-widget-tourbook-report .tb-rep-wide .alignwide { width: min(850px, calc(100vw - 24px)); max-width: none; margin-left: 50%; transform: translateX(-50%); }
 @media (max-width: 767px) {

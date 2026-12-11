@@ -89,4 +89,4 @@ Open PR (plugin 1.3.49). Write the report in the normal WordPress editor of the 
 4. Update; reload the live page and check phone width.
 5. For all new tours: do the same in the saved template (Templates, the one picked in Tour book → Settings). Tours without the widget keep working as before.
 
-An empty `tb-photos` gallery block in the report shows the tour photos once; do not also keep the *Tour photos* widget unless you want them twice.
+Since 1.3.54 the *Tour report* widget shows only what is written in the editor; the tour photos are placed with the *Tour photos* widget (kept below the report in the built-in design). Old empty `tb-photos` gallery placeholders in existing tours render nothing in the report widget.

@@ -10,10 +10,15 @@ defined( 'ABSPATH' ) || exit;
  * Stats, map, profile and facts are added around it automatically.
  */
 function tourbook_template_blocks() {
+	$intro  = array( 'core/paragraph', array( 'className' => 'tb-intro', 'placeholder' => __( 'one or two lines about the day (shown big, like the intro on your photo site)', 'tourbook' ) ) );
+	$report = array( 'core/paragraph', array( 'placeholder' => __( 'Write the report: the way up, the snow or the trail, the views, the way down…', 'tourbook' ) ) );
+	if ( function_exists( 'tourbook_use_elementor' ) && tourbook_use_elementor() ) {
+		return array( $intro, $report ); // The Elementor design places the tour photos with its own widgets; the editor holds the text, with images only where you put them.
+	}
 	return array(
-		array( 'core/paragraph', array( 'className' => 'tb-intro', 'placeholder' => __( 'one or two lines about the day (shown big, like the intro on your photo site)', 'tourbook' ) ) ),
+		$intro,
 		array( 'core/gallery', array( 'columns' => 1, 'linkTo' => 'none', 'sizeSlug' => 'large', 'className' => 'tb-photos' ) ),
-		array( 'core/paragraph', array( 'placeholder' => __( 'Write the report: the way up, the snow or the trail, the views, the way down…', 'tourbook' ) ) ),
+		$report,
 		array( 'core/gallery', array( 'columns' => 2, 'linkTo' => 'none', 'sizeSlug' => 'large', 'className' => 'tb-photos' ) ),
 	);
 }
