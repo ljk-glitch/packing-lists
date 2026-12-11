@@ -18,6 +18,19 @@ function tourbook_template_blocks() {
 	);
 }
 
+/* Never let a template lock (another plugin, an old setting) stop free writing in the tour editor. */
+add_filter(
+	'block_editor_settings_all',
+	function ( $settings, $context ) {
+		if ( $context && ! empty( $context->post ) && 'tour' === $context->post->post_type ) {
+			$settings['templateLock'] = false;
+		}
+		return $settings;
+	},
+	PHP_INT_MAX,
+	2
+);
+
 /** The same layout as saved block markup, for drafts created by the importer. */
 function tourbook_template_markup() {
 	$out = '';
@@ -59,6 +72,7 @@ function tourbook_register_types() {
 			'menu_position' => 6,
 			'supports'      => array( 'title', 'editor', 'thumbnail', 'excerpt', 'revisions', 'custom-fields' ),
 			'template'      => tourbook_template_blocks(),
+			'template_lock' => false, // The layout is a starting point only: paragraphs, photos and galleries can be added, moved and deleted freely.
 		)
 	);
 

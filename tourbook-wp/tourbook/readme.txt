@@ -3,7 +3,7 @@ Contributors: ljk
 Requires at least: 6.2
 Tested up to: 6.6
 Requires PHP: 7.4
-Stable tag: 1.3.52
+Stable tag: 1.3.53
 License: GPLv2 or later
 
 A public tour book for ski tours, trail runs and fastpacking: tour posts, GPX map and elevation profile, peak register, season highlights and an importer for Tour Debrief exports.

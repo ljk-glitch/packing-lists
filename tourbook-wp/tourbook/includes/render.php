@@ -100,6 +100,35 @@ add_action(
 	1
 );
 
+/*
+ * One-time (plugin 1.3.53): remove block locks ("lock" and "templateLock" attributes) from the saved content of
+ * tours, so every paragraph, photo and gallery can be moved and deleted. Only tours that have such attributes are
+ * touched, and only those attributes.
+ */
+add_action(
+	'init',
+	function () {
+		if ( get_option( 'tourbook_unlocked_1' ) ) {
+			return;
+		}
+		global $wpdb;
+		$like = '%' . $wpdb->esc_like( '"lock":{' ) . '%';
+		$tl   = '%' . $wpdb->esc_like( '"templateLock":' ) . '%';
+		$ids  = $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_type = 'tour' AND post_status <> 'trash' AND ( post_content LIKE %s OR post_content LIKE %s )", $like, $tl ) ); // phpcs:ignore WordPress.DB
+		foreach ( (array) $ids as $id ) {
+			$c = (string) $wpdb->get_var( $wpdb->prepare( "SELECT post_content FROM {$wpdb->posts} WHERE ID = %d", $id ) ); // phpcs:ignore WordPress.DB
+			$n = preg_replace( '/,\s*"(?:lock":\{[^{}]*\}|templateLock":"[a-zA-Z]*"|templateLock":false)/', '', $c );
+			$n = preg_replace( '/"(?:lock":\{[^{}]*\}|templateLock":"[a-zA-Z]*"|templateLock":false),?\s*/', '', (string) $n );
+			if ( is_string( $n ) && $n !== $c ) {
+				$wpdb->update( $wpdb->posts, array( 'post_content' => $n ), array( 'ID' => (int) $id ) ); // phpcs:ignore WordPress.DB
+				clean_post_cache( (int) $id );
+			}
+		}
+		update_option( 'tourbook_unlocked_1', 1, false );
+	},
+	2
+);
+
 /**
  * The report of a tour (what is written in the block editor) as HTML, with the native block renderer. Not
  * the_content: Elementor hooks into that and would draw the whole page again inside itself.
