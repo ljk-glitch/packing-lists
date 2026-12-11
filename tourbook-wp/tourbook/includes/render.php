@@ -53,6 +53,23 @@ add_action(
 	}
 );
 
+/**
+ * The report of a tour (what is written in the block editor) as HTML, with the native block renderer. Not
+ * the_content: Elementor hooks into that and would draw the whole page again inside itself.
+ */
+function tourbook_report_html( $post_id ) {
+	$post = get_post( $post_id );
+	if ( ! $post || 'tour' !== $post->post_type || post_password_required( $post ) ) {
+		return '';
+	}
+	$c = (string) $post->post_content;
+	$c = has_blocks( $c ) ? do_blocks( $c ) : wpautop( $c );
+	$c = wptexturize( $c );
+	$c = shortcode_unautop( $c );
+	$c = do_shortcode( $c );
+	return wp_filter_content_tags( $c, 'the_content' );
+}
+
 /** Wrap the tour report with stats on top and route / conditions below. */
 add_filter(
 	'the_content',

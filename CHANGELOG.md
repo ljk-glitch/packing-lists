@@ -2,6 +2,10 @@
 
 Newest first. Update in the same PR as every change (project rule). Plugin history before 2026-12-09 is in `tourbook-wp/README.md`.
 
+## 2026-12-11
+
+- **Tour report widget (Open PR)**: plugin 1.3.49. New Elementor widget *Tour report (block editor)* renders the tour's block-editor content inside the Elementor design: paragraphs, headings, images, captions, galleries, quotes, lists, links. Built-in look News Cycle (bundled, no Google request) 18 px / 15 px on phones, 640 px, captions 14 px, optional 850 px wide images; typography, colours, width and spacing are configurable in the Style tab. The built-in design for new tours uses it in place of the intro text widget, "the day" text and the photos widget; existing tours and saved templates are unchanged. Nothing changed in maps, stats, GPX or import. Plain-PHP tests pass; the WordPress-based tests and Elementor rendering were not run (**Unverified**). Instructions: runbook.
+
 ## 2026-12-10
 
 - **Races in the Nolio browser (Open PR)**: debrief `debrief-v25`. Nolio keeps races as *competitions* (`real/competitions/`), a separate collection from workouts, so they never appeared in *Fill from Nolio*. The historical browser now also reads `real/competitions/` (one extra request per period), lists them labelled "Race" with a *Race* type filter, and picking one (single debrief or stage) loads it from the competition endpoint (same fields incl. FIT file). Planned races without a completed result are not listed (no data to debrief). The 30-day automatic suggestions are unchanged. Test: `tests/browser-extra.test.js` block H.
