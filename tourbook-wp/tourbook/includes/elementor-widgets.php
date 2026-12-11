@@ -378,11 +378,12 @@ class Tourbook_Widget_Report extends Tourbook_Widget {
 
 		$sel = '{{WRAPPER}} .tb-rep';
 		$this->start_controls_section( 'style', array( 'label' => __( 'Text', 'tourbook' ), 'tab' => Controls_Manager::TAB_STYLE ) );
-		$this->add_control( 'style_note', array( 'type' => Controls_Manager::RAW_HTML, 'raw' => esc_html__( 'Empty = built-in look: News Cycle, 18 px (15 px on phones), 640 px wide.', 'tourbook' ) ) );
+		$this->add_control( 'style_note', array( 'type' => Controls_Manager::RAW_HTML, 'raw' => esc_html__( 'Empty = built-in look: News Cycle, 18 px (15 px on phones), line height 1.6, paragraph spacing 20 px, the width of the column.', 'tourbook' ) ) );
 		$this->add_group_control( \Elementor\Group_Control_Typography::get_type(), array( 'name' => 'text', 'label' => __( 'Typography', 'tourbook' ), 'selector' => $sel . ', ' . $sel . ' p, ' . $sel . ' li, ' . $sel . ' blockquote' ) );
 		$this->add_control( 'text_color', array( 'label' => __( 'Text colour', 'tourbook' ), 'type' => Controls_Manager::COLOR, 'selectors' => array( $sel => 'color: {{VALUE}};' ) ) );
 		$this->add_control( 'link_color', array( 'label' => __( 'Link colour', 'tourbook' ), 'type' => Controls_Manager::COLOR, 'selectors' => array( $sel . ' a' => 'color: {{VALUE}};' ) ) );
-		$this->add_responsive_control( 'width', array( 'label' => __( 'Text width', 'tourbook' ), 'type' => Controls_Manager::SLIDER, 'size_units' => array( 'px' ), 'range' => array( 'px' => array( 'min' => 320, 'max' => 1000 ) ), 'selectors' => array( $sel => 'max-width: {{SIZE}}{{UNIT}};' ) ) );
+		$this->add_control( 'width_preset', array( 'label' => __( 'Text width', 'tourbook' ), 'type' => Controls_Manager::SELECT, 'default' => '', 'options' => array( '' => __( 'Width of the column (like the Text Editor)', 'tourbook' ), '640px' => __( '640 px (narrow)', 'tourbook' ), '850px' => __( '850 px (wide)', 'tourbook' ) ), 'selectors' => array( $sel => 'max-width: {{VALUE}};' ) ) );
+		$this->add_responsive_control( 'width', array( 'label' => __( 'Text width (custom)', 'tourbook' ), 'type' => Controls_Manager::SLIDER, 'size_units' => array( 'px' ), 'range' => array( 'px' => array( 'min' => 320, 'max' => 1000 ) ), 'selectors' => array( $sel => 'max-width: {{SIZE}}{{UNIT}};' ) ) );
 		$this->add_group_control( \Elementor\Group_Control_Typography::get_type(), array( 'name' => 'heading', 'label' => __( 'Headings', 'tourbook' ), 'selector' => $sel . ' h2, ' . $sel . ' h3, ' . $sel . ' h4' ) );
 		$this->add_group_control( \Elementor\Group_Control_Typography::get_type(), array( 'name' => 'caption', 'label' => __( 'Image captions (built-in 14 px)', 'tourbook' ), 'selector' => $sel . ' figcaption' ) );
 		$this->end_controls_section();

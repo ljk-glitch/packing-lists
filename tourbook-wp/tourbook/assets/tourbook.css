@@ -173,8 +173,7 @@ select.tb-pill { padding-right: 34px; appearance: none; -webkit-appearance: none
 .elementor-widget-tourbook-header .tb-hero img { max-height: none; }
 .elementor-widget[class*="elementor-widget-tourbook-"] .tb-h { font-size: var(--tb-fs-xl); font-weight: 700; text-align: center; text-transform: lowercase; color: #3a3a3a; margin: 8px 0 14px; }
 .elementor-widget-tourbook-stats .tb-stats { margin: 0; }
-.elementor-widget-tourbook-facts .tb-facts { font: 400 var(--tb-fs-m)/1.5 var(--tb-font-text); }
-.elementor-widget-tourbook-facts .tb-facts dt, .elementor-widget-tourbook-facts .tb-facts dd { font-weight: 400; }
+.elementor-widget-tourbook-facts .tb-facts { font-size: 16px; }
 .elementor-widget-tourbook-gpx .tb-gpx-dl, .elementor-widget-tourbook-pager .tb-pager { text-align: center; }
 .elementor-widget-tourbook-gpx .tb-gpx-dl { margin: 0 0 8px; }
 
@@ -518,25 +517,29 @@ body.single-tour { overflow-x: clip; }
 /* Multi-day trips: stage separators in the profile, stage numbers on the map, small stage table */
 .tb-profile .tb-sep{stroke:currentColor;stroke-opacity:.35;stroke-width:1;stroke-dasharray:3 4;vector-effect:non-scaling-stroke}
 .tb-stage-n{width:18px;height:18px;border-radius:50%;background:#fff;border:1px solid #3a3a3a;color:#3a3a3a;font:600 10px/16px ui-monospace,Menlo,monospace;text-align:center}
-.tb-stages-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:14px 0 0}
-.tb-stages{width:100%;border-collapse:collapse;margin:0;font:400 var(--tb-fs-s)/1.5 var(--tb-font-head);color:#3a3a3a}
-.tb-stages th{text-align:left;font-weight:700;color:#3a3a3a;border-bottom:1px solid #3a3a3a;padding:4px 6px;white-space:nowrap}
-.tb-stages td{padding:5px 6px;border-bottom:1px solid #e5e5e5}
+.tb-stages-wrap{container-type:inline-size;overflow-x:auto;-webkit-overflow-scrolling:touch;margin:14px 0 0}
+.tb-stages{width:100%;border-collapse:collapse;margin:0;font:400 clamp(11px,3.7cqw,14px)/1.4 var(--tb-font-head,Roboto,"Tourbook Roboto",system-ui,sans-serif);color:#3a3a3a}
+.tb-stages th{text-align:left;font-weight:700;color:#3a3a3a;border-bottom:1px solid #3a3a3a;padding:4px clamp(3px,1.4cqw,6px);overflow-wrap:anywhere}
+.tb-stages td{padding:5px clamp(3px,1.4cqw,6px);border-bottom:1px solid #e5e5e5;overflow-wrap:anywhere}
+.tb-stages td:nth-child(2){font-family:var(--tb-font-text,"News Cycle",Roboto,sans-serif);font-size:var(--tb-fs-xs,11px);font-weight:400}
 .tb-stages tfoot td, .tb-stages .tb-total td{font-weight:700}
 .tb-stages .tb-sup td{color:#6e6e6e}
-.tb-stages-sup{margin:6px 0 0;font:400 var(--tb-fs-s)/1.5 var(--tb-font-head);color:#6e6e6e}
+.tb-stages-sup{margin:6px 0 0;font:400 clamp(11px,3.7cqw,14px)/1.4 var(--tb-font-head,Roboto,"Tourbook Roboto",system-ui,sans-serif);color:#6e6e6e}
 
 /* Tour report widget: the block-editor text in the Elementor design. Sizes and fonts are the tokens of tourbook-tokens.css. */
-.elementor-widget-tourbook-report .tb-rep { box-sizing: border-box; max-width: var(--tb-w-narrow); margin: 0 auto; font: 400 var(--tb-fs-l)/1.6 var(--tb-font-text); color: #3a3a3a; overflow-wrap: break-word; }
+.elementor-widget-tourbook-report .tb-rep { box-sizing: border-box; width: 100%; max-width: none; margin: 0 auto; padding: 0; font-family: var(--tb-font-text, "News Cycle", Roboto, system-ui, sans-serif); font-size: var(--tb-fs-l, 18px); font-weight: 400; line-height: 1.6; color: #3a3a3a; overflow-wrap: break-word; }
+@media (max-width: 767px) { .elementor-widget-tourbook-report .tb-rep { font-size: var(--tb-fs-l, 15px); } }
+.elementor-widget-tourbook-report .tb-rep > :is(p, h2, h3, h4, ul, ol, blockquote, figure, div) { max-width: none; margin-left: 0; margin-right: 0; }
+.elementor-widget-tourbook-report .tb-rep p { padding: 0; text-indent: 0; }
 .elementor-widget-tourbook-report .tb-rep > :first-child { margin-top: 0; }
 .elementor-widget-tourbook-report .tb-rep > :last-child { margin-bottom: 0; }
 .elementor-widget-tourbook-report .tb-rep p, .elementor-widget-tourbook-report .tb-rep li { font-size: inherit; line-height: inherit; }
-.elementor-widget-tourbook-report .tb-rep p { margin: 0 0 1.1em; }
+.elementor-widget-tourbook-report .tb-rep p { margin: 0 0 20px; }
 .elementor-widget-tourbook-report .tb-rep .tb-intro { font-size: 20px; font-weight: 700; line-height: 1.45; text-align: center; margin-bottom: 1.4em; }
 .elementor-widget-tourbook-report .tb-rep h2, .elementor-widget-tourbook-report .tb-rep h3, .elementor-widget-tourbook-report .tb-rep h4 { font-family: var(--tb-font-head); font-weight: 700; line-height: 1.2; text-align: center; text-transform: lowercase; color: inherit; margin: 1.8em 0 .6em; }
 .elementor-widget-tourbook-report .tb-rep h2 { font-size: var(--tb-fs-xl); }
-.elementor-widget-tourbook-report .tb-rep h3 { font-size: 21px; }
-.elementor-widget-tourbook-report .tb-rep h4 { font-size: 18px; }
+.elementor-widget-tourbook-report .tb-rep h3 { font-size: var(--tb-fs-xl, 24px); }
+.elementor-widget-tourbook-report .tb-rep h4 { font-size: var(--tb-fs-xl, 24px); }
 .elementor-widget-tourbook-report .tb-rep a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .elementor-widget-tourbook-report .tb-rep ul, .elementor-widget-tourbook-report .tb-rep ol { margin: 0 0 1.1em; padding-left: 1.3em; }
 .elementor-widget-tourbook-report .tb-rep blockquote, .elementor-widget-tourbook-report .tb-rep .wp-block-quote { margin: 1.6em 0; padding: 0 0 0 1em; border-left: 3px solid rgba(58,58,58,.3); font-style: italic; }
@@ -549,6 +552,4 @@ body.single-tour { overflow-x: clip; }
 .elementor-widget-tourbook-report .tb-rep-wide .alignwide { width: min(var(--tb-w-wide), calc(100vw - 24px)); max-width: none; margin-left: 50%; transform: translateX(-50%); }
 @media (max-width: 767px) {
 	.elementor-widget-tourbook-report .tb-rep .tb-intro { font-size: 16px; }
-	.elementor-widget-tourbook-report .tb-rep h3 { font-size: 19px; }
-	.elementor-widget-tourbook-report .tb-rep h4 { font-size: 16px; }
 }
