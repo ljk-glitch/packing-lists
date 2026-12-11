@@ -4,10 +4,10 @@ Public tour book for pics.loriskaufmann.ch, built from the Tour Debrief app (`/d
 Source is in `tourbook/`. Build the installable zip with:
 
 ```sh
-cd tourbook-wp && rm -f tourbook.zip && zip -rq tourbook.zip tourbook -x '*.DS_Store'
+cd tourbook-wp && V=$(sed -n "s/^ \* Version: *//p" tourbook/tourbook.php); rm -f tourbook-$V.zip && zip -rq tourbook-$V.zip tourbook -x '*.DS_Store'   # the folder inside stays `tourbook`
 ```
 
-Install: WordPress admin → Plugins → Add New Plugin → Upload Plugin → choose `tourbook.zip` → Install → Activate.
+Install: WordPress admin → Plugins → Add New Plugin → Upload Plugin → choose `tourbook-<version>.zip` → Install → Activate.
 Then Tour book → Start here.
 
 Automatic import (v1.1, `includes/auto.php`): Tour book → Settings takes a read-only fine-grained GitHub token

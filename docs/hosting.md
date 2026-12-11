@@ -98,7 +98,7 @@ Not in the repositories. Roadmap asks for "automated backups + restore tests" (*
 | Target | Procedure |
 |---|---|
 | Static apps | Merge a PR to `main` → GitHub Pages publishes (usually within a few minutes). Bump the app's service-worker cache name on every change. Loris must explicitly OK merges. |
-| Plugin | Build `tourbook.zip` from `tourbook-wp/tourbook/` (minify CSS first), upload via Plugins → Add New → Upload (replace existing), activate, check Tour book → Settings. The zip is git-ignored and kept in project files. Details: [runbook.md](runbook.md#release-and-install-the-plugin). |
+| Plugin | Build `tourbook-<version>.zip` from `tourbook-wp/tourbook/` (minify CSS first), upload via Plugins → Add New → Upload (replace existing), activate, check Tour book → Settings. The zip is git-ignored and kept in project files. Details: [runbook.md](runbook.md#release-and-install-the-plugin). |
 | Elementor templates | Import the JSON from Settings download links; "put back" restores the previous overview layout. |
 | `wp-config.php` secrets | Edit by hand through Plesk File Manager or SFTP. |
 

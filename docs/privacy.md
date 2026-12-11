@@ -19,7 +19,7 @@ How personal data is handled. Technical controls are in [security.md](security.m
 | Dropbox (Race Notes only) | Audio recordings the owner chooses to back up | Phone | Backup |
 | Google Search Console | Receives nothing from the site except crawl access; reports search data to the owner | Google | SEO |
 | Independent Analytics | Stored by the WordPress plugin in the site's own database | Server | Visitor statistics |
-| Fonts, scripts | Space Grotesk, News Cycle (report widget) and Leaflet are bundled, no CDN. Roboto and any Elementor assets are loaded by the site (**Unverified** whether from the host or Google) | | |
+| Fonts, scripts | Space Grotesk, News Cycle, Roboto (latin, variable) and Leaflet are bundled, no CDN. Roboto and any Elementor assets are loaded by the site (**Unverified** whether from the host or Google) | | |
 
 The apps' own list of transfers is [../DATA-TRANSFERS.md](../DATA-TRANSFERS.md).
 

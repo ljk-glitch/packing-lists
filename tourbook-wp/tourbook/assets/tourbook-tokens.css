@@ -1,0 +1,43 @@
+/*
+ * Tour book typography tokens: one place for fonts and sizes, used by the front end, the Elementor widgets and
+ * the tour editor (block editor). Fonts are bundled (no Google request). Change a value here, not elsewhere.
+ */
+@font-face { font-family: "News Cycle"; font-weight: 400; font-style: normal; font-display: swap; src: url(fonts/news-cycle-400.woff2) format("woff2"); }
+@font-face { font-family: "News Cycle"; font-weight: 700; font-style: normal; font-display: swap; src: url(fonts/news-cycle-700.woff2) format("woff2"); }
+@font-face { font-family: "Tourbook Roboto"; font-weight: 100 900; font-style: normal; font-display: swap; src: url(fonts/roboto-latin-var.woff2) format("woff2"); }
+
+.single-tour, .tb-lb-box, .editor-styles-wrapper, [class*="elementor-widget-tourbook-"] {
+	--tb-font-text: "News Cycle", Roboto, "Tourbook Roboto", system-ui, sans-serif;
+	--tb-font-head: "Tourbook Roboto", Roboto, system-ui, sans-serif; /* bundled first: the site's own Roboto may lack the 500/700 weights */
+	--tb-fs-xs: 11px;
+	--tb-fs-s: 14px;
+	--tb-fs-m: 16px;
+	--tb-fs-l: 18px;
+	--tb-fs-xl: 24px;
+	--tb-fs-xxl: 32px;
+	--tb-w-narrow: 640px;
+	--tb-w-wide: 850px;
+}
+@media (max-width: 767px) {
+	.single-tour, .tb-lb-box, .editor-styles-wrapper, [class*="elementor-widget-tourbook-"] { --tb-fs-l: 15px; --tb-fs-xxl: 28px; }
+}
+
+/* Gutenberg font size presets (slugs xs, s, m, l, xl, xxl): the block gets the class, the size comes from the token. */
+.has-xs-font-size { font-size: var(--tb-fs-xs) !important; }
+.has-s-font-size { font-size: var(--tb-fs-s) !important; }
+.has-m-font-size { font-size: var(--tb-fs-m) !important; }
+.has-l-font-size { font-size: var(--tb-fs-l) !important; }
+.has-xl-font-size { font-size: var(--tb-fs-xl) !important; }
+.has-xxl-font-size { font-size: var(--tb-fs-xxl) !important; }
+
+/* The same for Elementor: type the class (Advanced → CSS Classes) on a widget. Typography set on the widget itself still wins. */
+.elementor-widget.tb-t-xs, .elementor-widget.tb-t-xs :is(.elementor-heading-title, .elementor-widget-container, p, li) { font-size: var(--tb-fs-xs); }
+.elementor-widget.tb-t-s, .elementor-widget.tb-t-s :is(.elementor-heading-title, .elementor-widget-container, p, li) { font-size: var(--tb-fs-s); }
+.elementor-widget.tb-t-m, .elementor-widget.tb-t-m :is(.elementor-heading-title, .elementor-widget-container, p, li) { font-size: var(--tb-fs-m); }
+.elementor-widget.tb-t-l, .elementor-widget.tb-t-l :is(.elementor-heading-title, .elementor-widget-container, p, li) { font-size: var(--tb-fs-l); }
+.elementor-widget.tb-t-xl, .elementor-widget.tb-t-xl :is(.elementor-heading-title, .elementor-widget-container, p, li) { font-size: var(--tb-fs-xl); }
+.elementor-widget.tb-t-xxl, .elementor-widget.tb-t-xxl :is(.elementor-heading-title, .elementor-widget-container, p, li) { font-size: var(--tb-fs-xxl); }
+.elementor-widget.tb-t-text, .elementor-widget.tb-t-text :is(.elementor-heading-title, .elementor-widget-container, p, li) { font-family: var(--tb-font-text); font-weight: 400; }
+.elementor-widget.tb-t-head, .elementor-widget.tb-t-head :is(.elementor-heading-title, .elementor-widget-container, p, li) { font-family: var(--tb-font-head); font-weight: 700; }
+/* Dates and metadata (the day label of a multi-day tour): XS, News Cycle 400, capitals. */
+.elementor-widget.tb-t-date, .elementor-widget.tb-t-date :is(.elementor-heading-title, .elementor-widget-container, p) { font-family: var(--tb-font-text); font-size: var(--tb-fs-xs); font-weight: 400; text-transform: uppercase; letter-spacing: 2px; }
