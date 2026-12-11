@@ -53,7 +53,7 @@ Admin pages (Tour book menu): Start here (`tourbook-start`), Settings (`tourbook
 
 ## Elementor widgets (category "Tour book")
 
-Writing in the block editor and showing it in the Elementor design (Open PR, 1.3.49): the report is written in Gutenberg; the Elementor design shows it through the *Tour report* widget. Tours built before that keep their Elementor text widgets and are unchanged. Adding the widget to an existing tour or to the saved template: [runbook.md](runbook.md#tour-report-widget-in-an-existing-elementor-layout). Untested with real Elementor (**Unverified**).
+Writing in the block editor and showing it in the Elementor design (Open PR, 1.3.49): the report is written in Gutenberg; the Elementor design shows it through the *Tour report* widget. Tours built before that keep their Elementor text widgets and are unchanged. Adding the widget to an existing tour or to the saved template: [runbook.md](runbook.md#tour-report-widget-in-an-existing-elementor-layout). Elementor itself writes the rendered page into `post_content` on every save of a built page; the plugin keeps the existing content for tours on `elementor_ajax` saves (Open PR, 1.3.50). Untested with real Elementor (**Unverified**).
 
 | Widget (name) | Controls |
 |---|---|

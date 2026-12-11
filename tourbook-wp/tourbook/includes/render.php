@@ -53,6 +53,26 @@ add_action(
 	}
 );
 
+/*
+ * Elementor copies the rendered page into post_content every time a built page is saved in its editor. That would
+ * replace the report written in the block editor (and show the page inside itself in the Tour report widget).
+ * For tours, an Elementor save keeps the existing content.
+ */
+add_filter(
+	'wp_insert_post_data',
+	function ( $data, $postarr ) {
+		if ( 'tour' === $data['post_type'] && ! empty( $postarr['ID'] ) && isset( $_REQUEST['action'] ) && 'elementor_ajax' === $_REQUEST['action'] ) { // phpcs:ignore WordPress.Security.NonceVerification
+			$old = get_post_field( 'post_content', (int) $postarr['ID'], 'raw' );
+			if ( is_string( $old ) && $old !== $data['post_content'] ) {
+				$data['post_content'] = wp_slash( $old );
+			}
+		}
+		return $data;
+	},
+	10,
+	2
+);
+
 /**
  * The report of a tour (what is written in the block editor) as HTML, with the native block renderer. Not
  * the_content: Elementor hooks into that and would draw the whole page again inside itself.
@@ -63,6 +83,9 @@ function tourbook_report_html( $post_id ) {
 		return '';
 	}
 	$c = (string) $post->post_content;
+	if ( false !== strpos( $c, 'elementor-widget-' ) || false !== strpos( $c, 'class="tb-rep' ) ) {
+		return ''; // Elementor once copied the rendered page into the content: not the report, never draw it again.
+	}
 	$c = has_blocks( $c ) ? do_blocks( $c ) : wpautop( $c );
 	$c = wptexturize( $c );
 	$c = shortcode_unautop( $c );

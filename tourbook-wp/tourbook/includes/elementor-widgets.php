@@ -404,7 +404,7 @@ class Tourbook_Widget_Report extends Tourbook_Widget {
 		}
 		if ( '' === trim( wp_strip_all_tags( $html ) ) && false === strpos( $html, '<img' ) ) {
 			if ( \Elementor\Plugin::$instance->editor->is_edit_mode() ) {
-				echo '<p class="tb-empty">' . esc_html__( 'The report is empty. Write it in the normal WordPress editor of this tour (Edit tour → Gutenberg), then reload the preview.', 'tourbook' ) . '</p>';
+				echo '<p class="tb-empty">' . esc_html__( 'The report is empty. Write it in the normal WordPress editor of this tour (Edit tour → Gutenberg), then reload the preview. If it was written before, restore it from the tour's revisions.', 'tourbook' ) . '</p>';
 			}
 			return;
 		}

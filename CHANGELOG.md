@@ -4,6 +4,8 @@ Newest first. Update in the same PR as every change (project rule). Plugin histo
 
 ## 2026-12-11
 
+- **Elementor no longer overwrites the report (Open PR)**: plugin 1.3.50. Elementor copies the rendered page into `post_content` whenever an Elementor-built tour is saved, which replaced the block-editor report and made the *Tour report* widget show the whole page inside itself (seen on a draft). Saves from the Elementor editor now keep a tour's existing content, and the widget ignores content that contains a copied Elementor page. A tour already saved with the old version has lost its block content: restore it from the tour's revisions (Edit tour → Revisions). Untested with real Elementor (**Unverified**).
+
 - **Tour report widget (Open PR)**: plugin 1.3.49. New Elementor widget *Tour report (block editor)* renders the tour's block-editor content inside the Elementor design: paragraphs, headings, images, captions, galleries, quotes, lists, links. Built-in look News Cycle (bundled, no Google request) 18 px / 15 px on phones, 640 px, captions 14 px, optional 850 px wide images; typography, colours, width and spacing are configurable in the Style tab. The built-in design for new tours uses it in place of the intro text widget, "the day" text and the photos widget; existing tours and saved templates are unchanged. Nothing changed in maps, stats, GPX or import. Plain-PHP tests pass; the WordPress-based tests and Elementor rendering were not run (**Unverified**). Instructions: runbook.
 
 ## 2026-12-10
