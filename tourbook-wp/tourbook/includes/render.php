@@ -74,23 +74,28 @@ add_filter(
 );
 
 /*
- * One-time repair (plugin 1.3.51): earlier versions let Elementor copy the rendered page into post_content, and the
- * Tour report widget then drew that copy inside the next copy, so the content doubled with every save and could
- * grow to many megabytes (white site: out of memory). Done in SQL, before any tour is loaded: tours whose content
- * holds a copied page get the empty block layout back; copied pages in their revisions are deleted (older
- * revisions with the real text stay).
+ * One-time repair (plugin 1.3.51): earlier versions let Elementor copy the rendered page (header, facts, ...) into
+ * post_content, and the Tour report widget then drew that copy inside the next copy, so the content doubled with
+ * every save and could grow to many megabytes. A real report is always block markup (tours open in the block
+ * editor), so an Elementor-built tour whose content has no block comment is such a copy. Done in SQL, before any
+ * tour is loaded: those tours get the empty block layout back and copied pages in their revisions are deleted
+ * (older revisions with the real text stay).
  */
 add_action(
 	'init',
 	function () {
-		if ( get_option( 'tourbook_copied_pages_fixed' ) ) {
+		if ( get_option( 'tourbook_copied_pages_fixed_2' ) ) {
 			return;
 		}
 		global $wpdb;
-		$like = '%' . $wpdb->esc_like( 'elementor-widget-' ) . '%';
-		$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->posts} WHERE post_type = 'revision' AND post_content LIKE %s AND post_parent IN ( SELECT ID FROM ( SELECT ID FROM {$wpdb->posts} WHERE post_type = 'tour' ) t )", $like ) ); // phpcs:ignore WordPress.DB
-		$wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->posts} SET post_content = %s WHERE post_type = 'tour' AND post_content LIKE %s", tourbook_template_markup(), $like ) ); // phpcs:ignore WordPress.DB
-		update_option( 'tourbook_copied_pages_fixed', 1, false );
+		$blk = '%' . $wpdb->esc_like( '<!-- wp:' ) . '%';
+		$mk  = '%' . $wpdb->esc_like( 'elementor-widget-' ) . '%';
+		// phpcs:disable WordPress.DB
+		$wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->posts} p INNER JOIN {$wpdb->postmeta} m ON m.post_id = p.ID AND m.meta_key = '_elementor_edit_mode' AND m.meta_value = 'builder' SET p.post_content = %s WHERE p.post_type = 'tour' AND p.post_content <> '' AND p.post_content NOT LIKE %s", tourbook_template_markup(), $blk ) );
+		$wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->posts} SET post_content = %s WHERE post_type = 'tour' AND post_content LIKE %s", tourbook_template_markup(), $mk ) );
+		$wpdb->query( $wpdb->prepare( "DELETE r FROM {$wpdb->posts} r INNER JOIN {$wpdb->posts} t ON t.ID = r.post_parent AND t.post_type = 'tour' INNER JOIN {$wpdb->postmeta} m ON m.post_id = t.ID AND m.meta_key = '_elementor_edit_mode' AND m.meta_value = 'builder' WHERE r.post_type = 'revision' AND r.post_content <> '' AND ( r.post_content NOT LIKE %s OR r.post_content LIKE %s )", $blk, $mk ) );
+		// phpcs:enable WordPress.DB
+		update_option( 'tourbook_copied_pages_fixed_2', 1, false );
 	},
 	1
 );
@@ -105,10 +110,10 @@ function tourbook_report_html( $post_id ) {
 		return '';
 	}
 	$c = (string) $post->post_content;
-	if ( false !== strpos( $c, 'elementor-widget-' ) || false !== strpos( $c, 'class="tb-rep' ) ) {
-		return ''; // Elementor once copied the rendered page into the content: not the report, never draw it again.
+	if ( ! has_blocks( $c ) || false !== strpos( $c, 'elementor-widget-' ) ) {
+		return ''; // The report is block markup. Anything else is a page Elementor copied into the content: never draw it.
 	}
-	$c = has_blocks( $c ) ? do_blocks( $c ) : wpautop( $c );
+	$c = do_blocks( $c );
 	$c = wptexturize( $c );
 	$c = shortcode_unautop( $c );
 	$c = do_shortcode( $c );
