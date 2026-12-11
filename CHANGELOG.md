@@ -4,6 +4,8 @@ Newest first. Update in the same PR as every change (project rule). Plugin histo
 
 ## 2026-12-11
 
+- **Readable multi-day stage table (Open PR)**: plugin 1.3.55. The stage overview text (dates, stage names, numbers) was 10.5 px; now 14 px (13 px on phones), column headings 12 px (11 px), the supplementary note 13 px (12 px). Layout unchanged, letter spacing slightly tighter so it still fits.
+
 - **Photos only in Elementor, text-only block layout (Open PR)**: plugin 1.3.54. Yes, galleries are still added in Elementor with the *Tour photos* widget (the built-in design keeps it below the report). New tours with the Elementor design start with only the intro and report paragraphs (no empty `tb-photos` gallery placeholders); without Elementor the block layout keeps its galleries as before. The *Tour report* widget no longer fills empty `tb-photos` galleries with the tour photos (no duplicates next to the *Tour photos* widget). Existing tours keep their saved content unchanged.
 
 - **Free writing in the tour editor (Open PR)**: plugin 1.3.53. Reported: no new paragraphs, no inserting or dragging blocks. The code has no `template_lock`, `contentOnly` or block `lock` of its own (checked: post type, default layout, importer, editor filters), so the cause on the live site is **Unverified** (a lock saved in a tour, or another plugin or the theme). Defensive fix: the *Tour* post type sets `template_lock` to false, the block editor settings for tours force `templateLock` off, and a one-time step removes `lock` / `templateLock` attributes from saved tour content (option `tourbook_unlocked_1`). Auto-generated tour information is not in the block content (Elementor widgets show it), so nothing needs protecting there.
