@@ -51,6 +51,10 @@ Options: `tourbook_auto` (GitHub settings incl. token), `tourbook_auto_etag`, `t
 
 Admin pages (Tour book menu): Start here (`tourbook-start`), Settings (`tourbook-settings`: GitHub import, Nolio, Elementor template, overview page), Import debriefs (`tourbook-import`), Tour pages (`tourbook-design`), Search (SEO) (`tourbook-seo`), Privacy (`tourbook-privacy`). All require `manage_options`.
 
+## Shared typography (Open PR, 1.3.56)
+
+`includes/typography.php`, `assets/tourbook-tokens.css` (tokens, bundled fonts, preset and `tb-t-*` classes) and `assets/tourbook-editor.css` (narrative look in the editor). The tokens file is a dependency of the `tourbook` stylesheet and is injected into the tour editor with the editor CSS via `block_editor_settings_all` (tours only), together with the font size presets XS..XXL. Scope: tour pages (`.single-tour`), Tour book widgets and the tour editor; nothing else on the site. Details and values: [design-system.md](design-system.md). Untested in a real block editor and Elementor (**Unverified**), in particular that the presets replace WordPress's default sizes.
+
 ## Elementor widgets (category "Tour book")
 
 Writing in the block editor and showing it in the Elementor design (Open PR, 1.3.49): the report is written in Gutenberg; the Elementor design shows it through the *Tour report* widget. Tours built before that keep their Elementor text widgets and are unchanged. Adding the widget to an existing tour or to the saved template: [runbook.md](runbook.md#tour-report-widget-in-an-existing-elementor-layout). Elementor itself writes the rendered page into `post_content` on every save of a built page; the plugin keeps the existing content for tours on `elementor_ajax` saves (Open PR, 1.3.52; a one-time SQL repair also clears pages already copied into tours, option `tourbook_copied_pages_fixed_2`; the widget renders only block markup). Untested with real Elementor (**Unverified**).

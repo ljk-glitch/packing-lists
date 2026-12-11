@@ -90,3 +90,12 @@ Open PR (plugin 1.3.49). Write the report in the normal WordPress editor of the 
 5. For all new tours: do the same in the saved template (Templates, the one picked in Tour book → Settings). Tours without the widget keep working as before.
 
 Since 1.3.54 the *Tour report* widget shows only what is written in the editor; the tour photos are placed with the *Tour photos* widget (kept below the report in the built-in design). Old empty `tb-photos` gallery placeholders in existing tours render nothing in the report widget.
+
+## Shared typography in Elementor
+
+Open PR (plugin 1.3.56). The plugin does not write into Elementor's site settings. Two ways to use the shared sizes:
+
+1. **CSS class (nothing to configure):** select a widget → Advanced → CSS Classes → type one of `tb-t-xs`, `tb-t-s`, `tb-t-m`, `tb-t-l`, `tb-t-xl`, `tb-t-xxl` (size), `tb-t-text` (News Cycle 400), `tb-t-head` (Roboto 700), or `tb-t-date` (XS, News Cycle, capitals: for the day label "DAY 03 · 17.06.2026"). Phones get the mobile value automatically (L = 15 px, XXL = 28 px). Typography set in the widget's own Style tab still wins.
+2. **Global Fonts (optional):** Elementor menu → Site Settings → Global Fonts → Custom Fonts → add XS 11, S 14, M 16, L 18 (phone 15), XL 24, XXL 32 (phone 28), family News Cycle (Roboto for XL/XXL), weight 400/700. Then pick them in any widget's Typography globe icon. The values are copies; the plugin's source of truth is `assets/tourbook-tokens.css`.
+
+In the tour editor (Gutenberg) the block sidebar → Typography shows the same six sizes.

@@ -171,9 +171,10 @@ select.tb-pill { padding-right: 34px; appearance: none; -webkit-appearance: none
 .elementor-widget-tourbook-header .tb-sub { font-size: 16px; }
 .elementor-widget-tourbook-header .tb-hero { margin: 0; }
 .elementor-widget-tourbook-header .tb-hero img { max-height: none; }
-.elementor-widget[class*="elementor-widget-tourbook-"] .tb-h { font-size: 24px; font-weight: 700; text-align: center; text-transform: lowercase; color: #3a3a3a; margin: 8px 0 14px; }
+.elementor-widget[class*="elementor-widget-tourbook-"] .tb-h { font-size: var(--tb-fs-xl); font-weight: 700; text-align: center; text-transform: lowercase; color: #3a3a3a; margin: 8px 0 14px; }
 .elementor-widget-tourbook-stats .tb-stats { margin: 0; }
-.elementor-widget-tourbook-facts .tb-facts { font-size: 16px; }
+.elementor-widget-tourbook-facts .tb-facts { font: 400 var(--tb-fs-m)/1.5 var(--tb-font-text); }
+.elementor-widget-tourbook-facts .tb-facts dt, .elementor-widget-tourbook-facts .tb-facts dd { font-weight: 400; }
 .elementor-widget-tourbook-gpx .tb-gpx-dl, .elementor-widget-tourbook-pager .tb-pager { text-align: center; }
 .elementor-widget-tourbook-gpx .tb-gpx-dl { margin: 0 0 8px; }
 
@@ -206,7 +207,7 @@ select.tb-pill { padding-right: 34px; appearance: none; -webkit-appearance: none
 .tb-gal figcaption, .single-tour .elementor-widget-image-gallery .gallery-caption, .tb-report .tb-photos figcaption {
 	position: static !important; background: none !important; box-shadow: none !important; transform: none !important;
 	margin: 5px 0 0 !important; padding: 0 4px !important; max-height: none !important; overflow: visible !important;
-	font: 400 13px/1.35 Roboto, system-ui, sans-serif !important; letter-spacing: 0 !important; text-transform: none !important;
+	font: 400 var(--tb-fs-s)/1.35 var(--tb-font-text) !important; letter-spacing: 0 !important; text-transform: none !important;
 	color: rgba(58, 58, 58, .7) !important; text-align: center !important; text-shadow: none !important;
 }
 .tb-zoom, .tb-mosaic img, .single-tour .elementor-widget-image-gallery img { cursor: zoom-in; }
@@ -227,7 +228,7 @@ select.tb-pill { padding-right: 34px; appearance: none; -webkit-appearance: none
 }
 .tb-cap-hover .tb-gi:hover figcaption, .single-tour .tb-cap-hover .gallery-item:hover .gallery-caption { opacity: 1; }
 @media (hover: none) { .tb-gal.tb-cap-hover figcaption, .single-tour .tb-cap-hover .gallery-caption { display: none !important; } }
-.tb-lb-box figcaption { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 16px 18px; color: #fff; font: 400 14px/1.4 Roboto, system-ui, sans-serif; text-align: center; background: linear-gradient(transparent, rgba(0, 0, 0, .6)); }
+.tb-lb-box figcaption { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 16px 18px; color: #fff; font: 400 var(--tb-fs-s)/1.4 var(--tb-font-text); text-align: center; background: linear-gradient(transparent, rgba(0, 0, 0, .6)); }
 .tb-lb-box figcaption:empty { display: none; }
 
 /* Basic Gallery: its own Columns setting sets the mosaic columns (phones: 1, or 2 from 3 columns up). */
@@ -517,24 +518,23 @@ body.single-tour { overflow-x: clip; }
 /* Multi-day trips: stage separators in the profile, stage numbers on the map, small stage table */
 .tb-profile .tb-sep{stroke:currentColor;stroke-opacity:.35;stroke-width:1;stroke-dasharray:3 4;vector-effect:non-scaling-stroke}
 .tb-stage-n{width:18px;height:18px;border-radius:50%;background:#fff;border:1px solid #3a3a3a;color:#3a3a3a;font:600 10px/16px ui-monospace,Menlo,monospace;text-align:center}
-.tb-stages{width:100%;border-collapse:collapse;margin:14px 0 0;font:500 14px/1.5 ui-monospace,"SF Mono",Menlo,"Roboto Mono",Consolas,monospace;letter-spacing:.03em;text-transform:uppercase;color:#3a3a3a}
-.tb-stages th{text-align:left;font-weight:500;font-size:12px;color:#6e6e6e;border-bottom:1px solid #3a3a3a;padding:4px 6px}
+.tb-stages-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:14px 0 0}
+.tb-stages{width:100%;border-collapse:collapse;margin:0;font:400 var(--tb-fs-s)/1.5 var(--tb-font-head);color:#3a3a3a}
+.tb-stages th{text-align:left;font-weight:700;color:#3a3a3a;border-bottom:1px solid #3a3a3a;padding:4px 6px;white-space:nowrap}
 .tb-stages td{padding:5px 6px;border-bottom:1px solid #e5e5e5}
+.tb-stages tfoot td, .tb-stages .tb-total td{font-weight:700}
 .tb-stages .tb-sup td{color:#6e6e6e}
-.tb-stages-sup{margin:6px 0 0;font:500 13px/1.5 ui-monospace,"SF Mono",Menlo,"Roboto Mono",Consolas,monospace;letter-spacing:.05em;text-transform:uppercase;color:#6e6e6e}
-@media (max-width:600px){.tb-stages{font-size:13px;letter-spacing:.02em}.tb-stages th{font-size:11px}.tb-stages-sup{font-size:12px}}
+.tb-stages-sup{margin:6px 0 0;font:400 var(--tb-fs-s)/1.5 var(--tb-font-head);color:#6e6e6e}
 
-/* Tour report widget: block-editor text in the Elementor design (News Cycle, bundled, no Google request). */
-@font-face { font-family: "News Cycle"; font-weight: 400; font-style: normal; font-display: swap; src: url(fonts/news-cycle-400.woff2) format("woff2"); }
-@font-face { font-family: "News Cycle"; font-weight: 700; font-style: normal; font-display: swap; src: url(fonts/news-cycle-700.woff2) format("woff2"); }
-.elementor-widget-tourbook-report .tb-rep { box-sizing: border-box; max-width: 640px; margin: 0 auto; font: 400 18px/1.6 "News Cycle", Roboto, system-ui, sans-serif; color: #3a3a3a; overflow-wrap: break-word; }
+/* Tour report widget: the block-editor text in the Elementor design. Sizes and fonts are the tokens of tourbook-tokens.css. */
+.elementor-widget-tourbook-report .tb-rep { box-sizing: border-box; max-width: var(--tb-w-narrow); margin: 0 auto; font: 400 var(--tb-fs-l)/1.6 var(--tb-font-text); color: #3a3a3a; overflow-wrap: break-word; }
 .elementor-widget-tourbook-report .tb-rep > :first-child { margin-top: 0; }
 .elementor-widget-tourbook-report .tb-rep > :last-child { margin-bottom: 0; }
 .elementor-widget-tourbook-report .tb-rep p, .elementor-widget-tourbook-report .tb-rep li { font-size: inherit; line-height: inherit; }
 .elementor-widget-tourbook-report .tb-rep p { margin: 0 0 1.1em; }
 .elementor-widget-tourbook-report .tb-rep .tb-intro { font-size: 20px; font-weight: 700; line-height: 1.45; text-align: center; margin-bottom: 1.4em; }
-.elementor-widget-tourbook-report .tb-rep h2, .elementor-widget-tourbook-report .tb-rep h3, .elementor-widget-tourbook-report .tb-rep h4 { font-family: "News Cycle", Roboto, system-ui, sans-serif; font-weight: 700; line-height: 1.2; text-align: center; text-transform: lowercase; color: inherit; margin: 1.8em 0 .6em; }
-.elementor-widget-tourbook-report .tb-rep h2 { font-size: 24px; }
+.elementor-widget-tourbook-report .tb-rep h2, .elementor-widget-tourbook-report .tb-rep h3, .elementor-widget-tourbook-report .tb-rep h4 { font-family: var(--tb-font-head); font-weight: 700; line-height: 1.2; text-align: center; text-transform: lowercase; color: inherit; margin: 1.8em 0 .6em; }
+.elementor-widget-tourbook-report .tb-rep h2 { font-size: var(--tb-fs-xl); }
 .elementor-widget-tourbook-report .tb-rep h3 { font-size: 21px; }
 .elementor-widget-tourbook-report .tb-rep h4 { font-size: 18px; }
 .elementor-widget-tourbook-report .tb-rep a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
@@ -545,12 +545,10 @@ body.single-tour { overflow-x: clip; }
 .elementor-widget-tourbook-report .tb-rep img { display: block; max-width: 100%; height: auto; }
 .elementor-widget-tourbook-report .tb-rep .wp-block-gallery { margin: 1.8em 0; }
 .elementor-widget-tourbook-report .tb-rep .wp-block-gallery:empty, .elementor-widget-tourbook-report .tb-rep p:empty { display: none; }
-.elementor-widget-tourbook-report .tb-rep figcaption, .elementor-widget-tourbook-report .tb-rep .wp-element-caption, .elementor-widget-tourbook-report .tb-rep .tb-gal figcaption { font: 400 14px/1.35 "News Cycle", Roboto, system-ui, sans-serif !important; color: rgba(58,58,58,.7); text-align: center; margin: .5em 0 0; }
-.elementor-widget-tourbook-report .tb-rep-wide .alignwide { width: min(850px, calc(100vw - 24px)); max-width: none; margin-left: 50%; transform: translateX(-50%); }
+.elementor-widget-tourbook-report .tb-rep figcaption, .elementor-widget-tourbook-report .tb-rep .wp-element-caption, .elementor-widget-tourbook-report .tb-rep .tb-gal figcaption { font: 400 var(--tb-fs-s)/1.35 var(--tb-font-text) !important; color: rgba(58,58,58,.7); text-align: center; margin: .5em 0 0; }
+.elementor-widget-tourbook-report .tb-rep-wide .alignwide { width: min(var(--tb-w-wide), calc(100vw - 24px)); max-width: none; margin-left: 50%; transform: translateX(-50%); }
 @media (max-width: 767px) {
-	.elementor-widget-tourbook-report .tb-rep { font-size: 15px; }
 	.elementor-widget-tourbook-report .tb-rep .tb-intro { font-size: 16px; }
-	.elementor-widget-tourbook-report .tb-rep h2 { font-size: 22px; }
 	.elementor-widget-tourbook-report .tb-rep h3 { font-size: 19px; }
 	.elementor-widget-tourbook-report .tb-rep h4 { font-size: 16px; }
 }

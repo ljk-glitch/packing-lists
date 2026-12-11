@@ -1,0 +1,13 @@
+/* Tour editor (block editor): the narrative looks like the front end. Tokens come from tourbook-tokens.css. */
+.editor-styles-wrapper { font-family: var(--tb-font-text); color: #3a3a3a; }
+.editor-styles-wrapper .is-root-container > * { max-width: var(--tb-w-narrow); margin-left: auto; margin-right: auto; }
+.editor-styles-wrapper .is-root-container > .alignwide { max-width: var(--tb-w-wide); }
+.editor-styles-wrapper p, .editor-styles-wrapper li, .editor-styles-wrapper blockquote { font-size: var(--tb-fs-l); line-height: 1.6; }
+.editor-styles-wrapper .tb-intro { font-size: 20px; font-weight: 700; line-height: 1.45; text-align: center; }
+.editor-styles-wrapper h2, .editor-styles-wrapper h3, .editor-styles-wrapper h4 { font-family: var(--tb-font-head); font-weight: 700; line-height: 1.2; text-align: center; text-transform: lowercase; }
+.editor-styles-wrapper h2 { font-size: var(--tb-fs-xl); }
+.editor-styles-wrapper h3 { font-size: 21px; }
+.editor-styles-wrapper h4 { font-size: var(--tb-fs-l); }
+.editor-styles-wrapper figcaption, .editor-styles-wrapper .wp-element-caption { font: 400 var(--tb-fs-s)/1.35 var(--tb-font-text); color: rgba(58, 58, 58, .7); text-align: center; }
+.editor-styles-wrapper img { max-width: 100%; height: auto; }
+.editor-styles-wrapper blockquote { border-left: 3px solid rgba(58, 58, 58, .3); font-style: italic; padding-left: 1em; }

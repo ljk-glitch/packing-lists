@@ -13,7 +13,8 @@ function tourbook_register_assets() {
 	wp_register_style( 'tourbook-leaflet', TOURBOOK_URL . 'vendor/leaflet/leaflet.css', array(), '1.9.4' );
 	wp_register_script( 'tourbook-leaflet', TOURBOOK_URL . 'vendor/leaflet/leaflet.js', array(), '1.9.4', array( 'in_footer' => true, 'strategy' => 'defer' ) );
 	$min = ! ( defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG ) && file_exists( TOURBOOK_DIR . 'assets/tourbook.min.css' ) ? 'tourbook.min.css' : 'tourbook.css';
-	wp_register_style( 'tourbook', TOURBOOK_URL . 'assets/' . $min, array(), TOURBOOK_VERSION );
+	wp_register_style( 'tourbook-tokens', TOURBOOK_URL . 'assets/tourbook-tokens.css', array(), TOURBOOK_VERSION );
+	wp_register_style( 'tourbook', TOURBOOK_URL . 'assets/' . $min, array( 'tourbook-tokens' ), TOURBOOK_VERSION );
 	wp_register_script( 'tourbook', TOURBOOK_URL . 'assets/tourbook.js', array(), TOURBOOK_VERSION, array( 'in_footer' => true, 'strategy' => 'defer' ) );
 }
 
@@ -539,7 +540,7 @@ function tourbook_part_stages( $t ) {
 		return '';
 	}
 	$prim = array_values( array_filter( $st, function ( $s ) { return empty( $s['sup'] ); } ) );
-	$h = '<table class="tb-stages"><thead><tr><th>' . esc_html__( 'stage', 'tourbook' ) . '</th><th>' . esc_html__( 'date', 'tourbook' ) . '</th><th>km</th><th>' . esc_html__( 'vertical', 'tourbook' ) . '</th><th>' . esc_html__( 'time', 'tourbook' ) . '</th></tr></thead><tbody>';
+	$h = '<div class="tb-stages-wrap"><table class="tb-stages"><thead><tr><th>' . esc_html__( 'stage', 'tourbook' ) . '</th><th>' . esc_html__( 'date', 'tourbook' ) . '</th><th>km</th><th>' . esc_html__( 'vertical', 'tourbook' ) . '</th><th>' . esc_html__( 'time', 'tourbook' ) . '</th></tr></thead><tbody>';
 	$n   = 0;
 	$sup = array();
 	foreach ( $st as $i => $s ) {
@@ -553,7 +554,7 @@ function tourbook_part_stages( $t ) {
 		}
 		$h .= '<tr' . ( $is_sup ? ' class="tb-sup"' : '' ) . '><td>' . ( $is_sup ? esc_html( tourbook_sport_label( $s['sport'] ) ) : ++$n ) . '</td><td>' . esc_html( $s['date'] ? tourbook_date( $s['date'] ) : '' ) . '</td><td>' . ( $s['dist'] ? esc_html( tourbook_km( $s['dist'] ) ) : '' ) . '</td><td>' . ( $s['gain'] ? esc_html( tourbook_num( $s['gain'] ) ) . ' m' : '' ) . '</td><td>' . esc_html( $s['time'] ) . '</td></tr>';
 	}
-	$h .= '</tbody></table>';
+	$h .= '</tbody></table></div>';
 	if ( $sup ) {
 		$parts = array();
 		foreach ( $sup as $k => $v ) {

@@ -4,6 +4,8 @@ Newest first. Update in the same PR as every change (project rule). Plugin histo
 
 ## 2026-12-11
 
+- **Shared typography system (Open PR)**: plugin 1.3.56. Tokens (sizes XS 11, S 14, M 16, L 18/15, XL 24, XXL 32/28 px; News Cycle text, Roboto headings; 640/850 px) defined once in `assets/tourbook-tokens.css`, used by the front end, the widgets and the tour editor. Tour editor: presets XS..XXL, narrative at L, 640 px, editor look = front end (tours only). Elementor: `tb-t-*` CSS classes, optional Global Fonts steps in the runbook. Changes to existing tours: facts and conditions News Cycle 16 regular (were Roboto 16 semibold), captions News Cycle 14 (were Roboto 13), multi-day stage table Roboto 14 (were monospace 10.5 uppercase) in a sideways-scrolling wrapper, report headings Roboto. Stats numbers unchanged. Roboto and News Cycle bundled. Untested in real WordPress/Elementor.
+
 - **Readable multi-day stage table (Open PR)**: plugin 1.3.55. The stage overview text (dates, stage names, numbers) was 10.5 px; now 14 px (13 px on phones), column headings 12 px (11 px), the supplementary note 13 px (12 px). Layout unchanged, letter spacing slightly tighter so it still fits.
 
 - **Photos only in Elementor, text-only block layout (Open PR)**: plugin 1.3.54. Yes, galleries are still added in Elementor with the *Tour photos* widget (the built-in design keeps it below the report). New tours with the Elementor design start with only the intro and report paragraphs (no empty `tb-photos` gallery placeholders); without Elementor the block layout keeps its galleries as before. The *Tour report* widget no longer fills empty `tb-photos` galleries with the tour photos (no duplicates next to the *Tour photos* widget). Existing tours keep their saved content unchanged.

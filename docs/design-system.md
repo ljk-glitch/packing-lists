@@ -11,12 +11,21 @@ Minimalist editorial personal mountain journal, not an athlete portfolio or dash
 | Use | Font | Size / weight |
 |---|---|---|
 | Tour title (T3 style) | Space Grotesk, bundled (`assets/fonts`, SIL OFL, latin subset, loaded as "Tourbook Grotesk", no Google request) | 34 px, 300 with 700 for the bold line, tight line height 1.05 |
+| **Shared tokens (Open PR, 1.3.56)** | `assets/tourbook-tokens.css` defines `--tb-fs-xs/s/m/l/xl/xxl` = 11 / 14 / 16 / 18 (15 on phones) / 24 / 32 (28 on phones) px, `--tb-font-text` (News Cycle), `--tb-font-head` (Roboto), `--tb-w-narrow` 640 px, `--tb-w-wide` 850 px. Fonts bundled (News Cycle 400/700, Roboto variable, latin, SIL OFL, no Google request). Used by the front end, the Elementor widgets and the tour editor; scoped to tour pages, Tour book widgets and the tour editor | see below |
+| Narrative (Tour report widget, editor) | News Cycle | L: 18 px, 15 px on phones, 400 |
+| Tour facts and conditions (widget) | News Cycle | M: 16 px, 400 (was Roboto 16 / 600: **changes existing tours**) |
+| Image captions | News Cycle | S: 14 px, 400 (was Roboto 13) |
+| Multi-day stage table | Roboto | 14 px, 400; headings and totals 700 (was monospace 10.5 uppercase; the table scrolls sideways on phones instead of overflowing) |
+| Dates and metadata | News Cycle | XS: 11 px, 400; class `tb-t-date` on an Elementor widget (the day label is the owner's own heading) |
+| Stats numbers | unchanged (scaling 14-32 px, bold) | not in the shared scale |
 | Headings in tour design | Roboto (site/Elementor global) | 24 px, 700, centred, lowercase |
 | Report text (*Tour report* widget) | News Cycle, bundled (`assets/fonts`, SIL OFL, latin subset, no Google request), 640 px column | 18 px (15 px on phones), line height 1.6; headings 24 px lowercase centred; captions 14 px |
 | Intro line | Roboto | 20 px bold (16 px on phones), centred, muted |
 | Body and facts | Roboto | 16 px |
 | Strip, legends, labels | System monospace stack (`ui-monospace`, SF Mono, Menlo, Roboto Mono) | small caps-style legend cells |
 | Cards | Space Grotesk titles split at " + " into bold/light lines | 1.2 em |
+
+Gutenberg: the tour editor offers presets XS, S, M, L, XL, XXL (classes `has-xs-font-size` ... `has-xxl-font-size`, sizes from the tokens), the narrative is shown at L, 640 px wide, wide images 850 px; manual sizes stay possible. Elementor: add a class from `tb-t-xs`, `tb-t-s`, `tb-t-m`, `tb-t-l`, `tb-t-xl`, `tb-t-xxl`, `tb-t-text`, `tb-t-head`, `tb-t-date` (Advanced → CSS Classes) or set typography on the widget as before; the kit's own Global Fonts are not changed by the plugin (steps in [runbook.md](runbook.md#shared-typography-in-elementor)).
 
 Story line height is a setting (default 1.75). Roboto itself is provided by the WordPress/Elementor site, not by the plugin (**Unverified** how it is loaded).
 
