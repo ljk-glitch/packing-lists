@@ -15,15 +15,15 @@ Step-by-step procedures. Status tags: see [README](README.md#status-legend). Any
 ```sh
 cd tourbook-wp
 python3 tools/minify-css.py tourbook/assets/tourbook.css tourbook/assets/tourbook.min.css
-rm -f tourbook.zip && zip -rq tourbook.zip tourbook -x '*.DS_Store'
+V=$(sed -n "s/^ \* Version: *//p" tourbook/tourbook.php); rm -f tourbook-$V.zip && zip -rq tourbook-$V.zip tourbook -x '*.DS_Store'   # the folder inside stays `tourbook`
 ```
 
 1. WordPress admin → **take a backup first** (database + `wp-content/uploads`).
-2. Plugins → Add New Plugin → Upload Plugin → choose `tourbook.zip` → "Replace current with uploaded".
+2. Plugins → Add New Plugin → Upload Plugin → choose `tourbook-<version>.zip` → "Replace current with uploaded".
 3. Check Plugins list shows the new version; open Tour book → Settings (the last import result and error line), Tour pages, Search (SEO), Privacy.
 4. Open one published tour on a phone and the overview page. Clear any page cache.
 5. Check **Search Console → URL inspection** if SEO output changed.
-6. Keep a copy of the zip in the project files (`tourbook-wp/tourbook.zip`); it is git-ignored.
+6. Keep a copy of the zip in the project files as `tourbook-wp/tourbook-<version>.zip` (git-ignored). **Always name the version** in the file name and in the hand-off message; never hand over an unversioned zip.
 
 Pair updates: the debrief app and the plugin (1.3.44 and later) use `photo-ack`; update the plugin when the app's photo protocol changes and vice versa. If PR numbers touch the plugin version or `tourbook.zip`, the later merge keeps the higher version and rebuilds the zip.
 

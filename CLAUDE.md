@@ -14,6 +14,8 @@ Personal mountain-documentation ecosystem for loriskaufmann.ch. Static apps (thi
 8. Merging to `main` publishes the apps: wait for Loris's explicit go-ahead. Claude has no access to WordPress, Plesk or DNS.
 9. Released baseline: debrief `debrief-v23` (merged, PR 39), plugin 1.3.46 merged (the live site's installed version is unverified; 1.3.45 was the last confirmed). Security hardening PR 32 and safety disclaimer PR 33 are merged. Public repo: no private infrastructure details, credentials or personal data in docs. Credentials are rotated every six months (last 9 Dec 2026, next about 9 Jun 2027, [docs/security.md](docs/security.md)); never enter a new credential into an old app version. Test evidence and accepted risks: [security-audit/](security-audit/).
 
+10. **Always name versions.** Every file or zip handed over carries its version in the name (`tourbook-1.3.52.zip`, never `tourbook.zip`), and every hand-off message states the version. Lint every PHP file of the final zip before handing it over ([docs/runbook.md](docs/runbook.md)).
+
 ## Where things are
 
 | Need | File |
