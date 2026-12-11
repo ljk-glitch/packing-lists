@@ -6,7 +6,7 @@ Step-by-step procedures. Status tags: see [README](README.md#status-legend). Any
 
 1. Branch from `main`, make the change, **update the matching document in `docs/` and `CHANGELOG.md` in the same PR** (project rule). Keep `CLAUDE.md` short, link instead of copying.
 2. For an app: bump the app's service-worker cache name (`<app>-vN`).
-3. For the plugin: bump the version in `tourbook.php` (header + `TOURBOOK_VERSION`) and `readme.txt` (Stable tag), run the tests that apply, rebuild CSS and zip (below).
+3. For the plugin: bump the version in `tourbook.php` (header + `TOURBOOK_VERSION`) and `readme.txt` (Stable tag), run the tests that apply, rebuild CSS and zip (below). **Lint every PHP file in the final zip** (unzip it, `php -l` on each file) after the last edit: a syntax error blanks the whole site.
 4. Open a PR. Merging a PR (deploys the static apps) needs Loris's explicit go-ahead.
 5. After merging an app change, open the app once online so the service worker picks it up (the worker is network-first with `no-cache`, so the first reload shows the update).
 
