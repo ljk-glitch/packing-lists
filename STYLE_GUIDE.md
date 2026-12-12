@@ -23,6 +23,7 @@ Status of the match with the original Elementor reports (plugin 1.3.58, Open PR,
 | Width | width of the parent column (Style tab: 640 / 850 px / custom) | Confirmed (Loris: width and wrapping correct in 1.3.57) |
 | Line height | 1.75 (31.5 px at 18 px) | Measured: about 31 px in the screenshot, Loris: "approximately 32 px"; the original Elementor value is **Unresolved** |
 | Paragraph spacing | 0.6 em (10.8 px at 18 px) | Measured (original extra gap about 11 px); **Unresolved** exact Elementor value |
+| Spacing set in the editor | always wins: block gap, per-block margin and padding override the defaults above (the plugin sets only the bottom paragraph margin; photo and gallery defaults are zero-specificity) | Implemented in 1.3.59 |
 | Letter spacing, colour | inherited from Elementor kit, colour #3a3a3a | Colour as in the saved template; kit letter spacing **Unresolved** |
 
 ## Section headings (stage headings)

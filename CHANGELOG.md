@@ -2,6 +2,10 @@
 
 Newest first. Update in the same PR as every change (project rule). Plugin history before 2026-12-09 is in `tourbook-wp/README.md`.
 
+## 2026-12-12
+
+- **Block spacing works again (Open PR)**: plugin 1.3.59. Yes, it had stopped working: the 1.3.58 editor style `p { margin: 0 0 .6em }` (and the matching widget rules for paragraphs, photos, galleries and direct children) set the top margin to 0, which overrode the *Block spacing* (block gap) of Group blocks and similar layout spacing; margins typed into a single block still worked. Now the plugin sets only the bottom paragraph margin (so the larger of it and the block gap wins), and photo, gallery and child margin/padding defaults use `:where()` (zero specificity) so any spacing set in the editor wins. Checked in a real WordPress 7.3-alpha block editor (Chromium): a Group with block gap 80 px now gives 80 px between paragraphs (was 10.8 px). Front end checked as plain HTML/CSS only; not in real Elementor (**Unverified**).
+
 ## 2026-12-11
 
 - **Report matches the original reports more closely; STYLE_GUIDE.md (Open PR)**: plugin 1.3.58. Line height 1.75, paragraph spacing 0.6 em, headings Roboto 700 24 px with 60 px before and 37 px after, day label (class `tb-date` or the XS preset) Roboto 500 11 px uppercase letter spacing 2 px grey with 60 px above and 10 px below, grouped with the heading. The bundled Roboto is now first in the heading font stack: the site's own Roboto probably lacked weight 700 / 500, which made headings look lighter and narrower. New `STYLE_GUIDE.md` lists every value as confirmed, measured or unresolved. The live site and Loris's saved widgets could not be read, so the line height, spacing and grey are measured from screenshots (**Unverified**).

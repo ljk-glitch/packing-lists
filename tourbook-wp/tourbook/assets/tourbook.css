@@ -529,12 +529,13 @@ body.single-tour { overflow-x: clip; }
 /* Tour report widget: the block-editor text in the Elementor design. Sizes and fonts are the tokens of tourbook-tokens.css. */
 .elementor-widget-tourbook-report .tb-rep { box-sizing: border-box; width: 100%; max-width: none; margin: 0 auto; padding: 0; font-family: var(--tb-font-text, "News Cycle", Roboto, system-ui, sans-serif); font-size: var(--tb-fs-l, 18px); font-weight: 400; line-height: 1.75; color: #3a3a3a; overflow-wrap: break-word; }
 @media (max-width: 767px) { .elementor-widget-tourbook-report .tb-rep { font-size: var(--tb-fs-l, 15px); } }
-.elementor-widget-tourbook-report .tb-rep > :is(p, h2, h3, h4, ul, ol, blockquote, figure, div) { max-width: none; margin-left: 0; margin-right: 0; }
-.elementor-widget-tourbook-report .tb-rep p { padding: 0; text-indent: 0; }
+:where(.elementor-widget-tourbook-report .tb-rep > :is(p, h2, h3, h4, ul, ol, blockquote, figure, div)) { max-width: none; margin-left: 0; margin-right: 0; }
+/* Defaults only: block spacing (Block gap, margins and padding set in the editor) always wins over these. */
+:where(.elementor-widget-tourbook-report .tb-rep p) { padding: 0; text-indent: 0; }
 .elementor-widget-tourbook-report .tb-rep > :first-child { margin-top: 0; }
 .elementor-widget-tourbook-report .tb-rep > :last-child { margin-bottom: 0; }
 .elementor-widget-tourbook-report .tb-rep p, .elementor-widget-tourbook-report .tb-rep li { font-size: inherit; line-height: inherit; }
-.elementor-widget-tourbook-report .tb-rep p { margin: 0 0 .6em; }
+.elementor-widget-tourbook-report .tb-rep p { margin-bottom: .6em; }
 .elementor-widget-tourbook-report .tb-rep .tb-intro { font-size: 20px; font-weight: 700; line-height: 1.45; text-align: center; margin-bottom: 1.4em; }
 .elementor-widget-tourbook-report .tb-rep h2, .elementor-widget-tourbook-report .tb-rep h3, .elementor-widget-tourbook-report .tb-rep h4 { font-family: var(--tb-font-head); font-weight: 700; line-height: 1.2; text-align: center; text-transform: lowercase; color: inherit; margin: 60px 0 37px; }
 .elementor-widget-tourbook-report .tb-rep h2 { font-size: var(--tb-fs-xl, 24px); }
@@ -547,9 +548,11 @@ body.single-tour { overflow-x: clip; }
 .elementor-widget-tourbook-report .tb-rep ul, .elementor-widget-tourbook-report .tb-rep ol { margin: 0 0 1.1em; padding-left: 1.3em; }
 .elementor-widget-tourbook-report .tb-rep blockquote, .elementor-widget-tourbook-report .tb-rep .wp-block-quote { margin: 1.6em 0; padding: 0 0 0 1em; border-left: 3px solid rgba(58,58,58,.3); font-style: italic; }
 .elementor-widget-tourbook-report .tb-rep blockquote p:last-child { margin-bottom: 0; }
-.elementor-widget-tourbook-report .tb-rep figure { margin: 1.8em 0; }
+.elementor-widget-tourbook-report .tb-rep figure { margin-bottom: 1.8em; }
+:where(.elementor-widget-tourbook-report .tb-rep figure) { margin-top: 1.8em; }
 .elementor-widget-tourbook-report .tb-rep img { display: block; max-width: 100%; height: auto; }
-.elementor-widget-tourbook-report .tb-rep .wp-block-gallery { margin: 1.8em 0; }
+.elementor-widget-tourbook-report .tb-rep .wp-block-gallery { margin-bottom: 1.8em; }
+:where(.elementor-widget-tourbook-report .tb-rep .wp-block-gallery) { margin-top: 1.8em; }
 .elementor-widget-tourbook-report .tb-rep .wp-block-gallery:empty, .elementor-widget-tourbook-report .tb-rep p:empty { display: none; }
 .elementor-widget-tourbook-report .tb-rep figcaption, .elementor-widget-tourbook-report .tb-rep .wp-element-caption, .elementor-widget-tourbook-report .tb-rep .tb-gal figcaption { font: 400 var(--tb-fs-s)/1.35 var(--tb-font-text) !important; color: rgba(58,58,58,.7); text-align: center; margin: .5em 0 0; }
 .elementor-widget-tourbook-report .tb-rep-wide .alignwide { width: min(var(--tb-w-wide), calc(100vw - 24px)); max-width: none; margin-left: 50%; transform: translateX(-50%); }
