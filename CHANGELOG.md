@@ -4,6 +4,8 @@ Newest first. Update in the same PR as every change (project rule). Plugin histo
 
 ## 2026-12-14
 
+- **Tour details box starts collapsed, shows the version (Open PR)**: plugin 1.3.70. In the block editor the meta box panel was tall (more content since 1.3.67) and left little room for the text. The box now starts collapsed (until you open it once) and its title carries the plugin version. Suspect for the paragraph problem on the live site: Elementor's Angie plugin (its Gutenberg hook logs errors in the console); test by deactivating it (**Unverified**).
+
 - **Switch for the tour editor extras (Open PR)**: plugin 1.3.69. Tour book → Tour pages → *Tour editor extras* (on by default). Off = the plain WordPress editor in tours: no size presets, no editor look, no Day label style, no lock check or notice. For finding out whether one of these gets in the way of writing (the paragraph problem on old tours is **still unexplained**: text exists, the block editor canvas looked empty and typing did not work).
 
 - **Tour report widget: link to the text editor (Open PR)**: plugin 1.3.68. The widget only shows the text of the tour; it cannot be typed into in Elementor, by design since 1.3.49 (Elementor's own Text Editor widget can). In the Elementor preview the widget now shows a link "Edit this text in the WordPress editor". Not visible to visitors.
