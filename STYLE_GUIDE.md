@@ -1,6 +1,6 @@
 # Style guide (Tour Book)
 
-Single place for exact styling values. **Status: expanded in plugin 1.3.61 (Open PR); only values read from code or confirmed by Loris, no new styling decisions;** the design principles stay in [docs/design-system.md](docs/design-system.md). Values live in code in `tourbook-wp/tourbook/assets/tourbook-tokens.css` (tokens) and `tourbook.css`; change them there, then update this file.
+Single place for exact styling values. **Status: expanded in plugin 1.3.62 (Open PR); only values read from code or confirmed by Loris, no new styling decisions;** the design principles stay in [docs/design-system.md](docs/design-system.md). Values live in code in `tourbook-wp/tourbook/assets/tourbook-tokens.css` (tokens) and `tourbook.css`; change them there, then update this file.
 
 Legend: **Confirmed** = read from Loris's Elementor panel or from the plugin's saved template. **Measured** = derived from screenshots (assumes a 2x display, 3024 px = 1512 CSS px); close, not exact. **Unresolved** = not known; needs a value from Loris's Elementor (Typography panel of the widget or Inspect in the browser). The live site cannot be read from here.
 
@@ -52,7 +52,7 @@ News Cycle is not used for the day label: the original heading used Roboto.
 |---|---|---|
 | Image captions | News Cycle 400, 14 px, centred, colour rgba(58,58,58,.7) | Confirmed (Loris), colour from code |
 | Tour facts and conditions | Roboto 16 px, semibold (unchanged) | Confirmed (Loris: keep original) |
-| Multi-day stage overview (day list, plugin 1.3.62, Open PR) | Replaces the stage table: mockup A chosen by Loris. Day number Roboto 26 px 700, km Roboto 22 px 700 (20 px on phones), climb / time / high point and the evening-run line in the mono caps of the header strip (11 px, 10 px), date 11 px | Confirmed layout (mockup A); the sizes are from the mockup, not yet re-confirmed |
+| Multi-day stage overview (day list, plugin 1.3.63, Open PR) | Replaces the stage table: mockup A chosen by Loris. Day number Roboto 26 px 700, km Roboto 22 px 700 (20 px on phones), climb / time / high point and the evening-run line in the mono caps of the header strip (11 px, 10 px), date 11 px | Confirmed layout (mockup A); the sizes are from the mockup, not yet re-confirmed |
 | Stats numbers | scale 14 to 32 px, bold (unchanged) | Existing design |
 | Links | colour inherits, underlined | Existing |
 
@@ -69,7 +69,7 @@ News Cycle is not used for the day label: the original heading used Roboto.
 
 WordPress's own default sizes are hidden in tour editors. Typography set on a widget in Elementor's panel wins over the class.
 
-## Stage pattern ("Tour Book – Stage", plugin 1.3.61, Open PR)
+## Stage pattern ("Tour Book – Stage", plugin 1.3.62, Open PR)
 
 Unsynced block pattern and the starting content of NEW tours. Order and spacing (Loris's acceptance criteria 2 and 3):
 

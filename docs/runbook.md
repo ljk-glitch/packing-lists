@@ -100,15 +100,15 @@ Open PR (plugin 1.3.56). The plugin does not write into Elementor's site setting
 
 In the tour editor (Gutenberg) the block sidebar → Typography shows the same six sizes.
 
-## Clean tour page (Open PR, plugin 1.3.61)
+## Clean tour page (Open PR, plugin 1.3.62)
 
 A tour page must start with the logo: no theme header or menu, no second title, no date, no theme space above.
 
-- **Automatic for new tours** (created after installing 1.3.60). Nothing to configure. Existing tours and other pages are not touched; a button to give an old tour the clean page is Planned.
+- **Automatic for new tours** (created after installing 1.3.60). Nothing to configure. Existing tours and other pages are not touched; an old tour gets the clean page with the link **Use clean page** in the tour list (Tour book → All tours, hover the title; "Back to the old page" undoes it).
 - **If a theme element still shows** on a new tour: Inspect the element, note its class or id and add it to the `body.tb-clean :is(...)` rule in `assets/tourbook.css` (then rebuild the CSS). Theme and Elementor Pro header settings are not readable from here (Unverified).
 - Tours without Elementor use the plugin template `templates/tour-clean.php`; Elementor-built tours use their page layout (Tour book → Tour pages) and the CSS hides the theme header.
 
-## Writing a report: hybrid Gutenberg and Elementor workflow (Open PR, 1.3.61)
+## Writing a report: hybrid Gutenberg and Elementor workflow (Open PR, 1.3.62)
 
 1. **Write in Gutenberg** (the tour's normal editor): the new tour starts with one empty stage (add the intro later in Elementor). Add more stages with the block inserter → Patterns → *Tour Book – Stage*. Narrative paragraphs, photos and galleries can be added, moved and deleted freely.
 2. **Day label:** a paragraph with the *Day label* style (Styles panel), the class `tb-date`, or the XS size; all look the same.
