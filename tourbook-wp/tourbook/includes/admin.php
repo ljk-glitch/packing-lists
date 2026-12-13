@@ -460,7 +460,7 @@ function tourbook_start_page() {
 			}
 		}
 	}
-	echo '<div class="wrap"><h1>' . esc_html__( 'Tour book: start here', 'tourbook' ) . '</h1>';
+	echo '<div class="wrap"><h1>' . esc_html__( 'Tour book: start here', 'tourbook' ) . '</h1><p class="description">' . esc_html( sprintf( /* translators: %s: version */ __( 'Tour Book plugin version %s', 'tourbook' ), TOURBOOK_VERSION ) ) . '</p>';
 	if ( $made ) {
 		echo '<div class="notice notice-success"><p>' . esc_html__( 'Pages created as drafts. Open each one, check it in Preview, then publish and add it to your menu (Appearance → Menus or Editor → Navigation).', 'tourbook' ) . '</p><ul>';
 		foreach ( $made as $id ) {
