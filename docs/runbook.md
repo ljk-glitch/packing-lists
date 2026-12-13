@@ -114,3 +114,10 @@ A tour page must start with the logo: no theme header or menu, no second title, 
 2. **Day label:** a paragraph with the *Day label* style (Styles panel), the class `tb-date`, or the XS size; all look the same.
 3. **Sizes** XS to XXL are the same in the block sidebar (Typography) and as Elementor CSS classes `tb-t-xs` ... `tb-t-xxl`; see [../STYLE_GUIDE.md](../STYLE_GUIDE.md).
 4. **Elementor is optional:** use it only for advanced gallery arrangements and final visual tweaks. The *Tour report* widget shows the Gutenberg text with the same typography; Elementor saves never overwrite the Gutenberg content.
+
+## Tour editor: cannot type, or the canvas is tiny (Open PR, plugin 1.3.72)
+
+1. Collapse the *Tour details* box (since 1.3.70 it starts collapsed): its panel can take most of the editor height, and the console or a small window leave almost no canvas.
+2. The plugin version is in the title of that box. A red-flag badge in the bottom-left corner appears only if the editor script did not run or a lock was found; add `&tbdebug=1` to the editor address to always show the check.
+3. Elementor's Angie plugin hooks into the block editor and logs errors; if typing still fails, deactivate it as a test (**Unverified** as cause).
+4. Tour book → Tour pages → *Tour editor extras* off gives the plain WordPress editor in tours.
