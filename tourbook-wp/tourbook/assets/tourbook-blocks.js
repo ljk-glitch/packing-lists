@@ -8,12 +8,18 @@
  *    The same result is also written to the browser console as "[Tour Book] editor check".
  */
 ( function () {
+	window.tourbookEditorRan = true;
 	var errors = [];
 	window.addEventListener( 'error', function ( e ) {
 		if ( errors.length < 5 ) {
 			errors.push( String( e.message || 'error' ) + ( e.filename ? ' (' + String( e.filename ).split( '/' ).slice( -2 ).join( '/' ) + ':' + e.lineno + ')' : '' ) );
 		}
 	} );
+
+	function pill( text ) {
+		var p = document.getElementById( 'tb-editor-pill' );
+		if ( p ) { p.textContent = text; }
+	}
 
 	function notice( text, status ) {
 		try {
@@ -36,6 +42,7 @@
 			if ( ! be || ! sel || ! sel.getSettings || ! sel.getBlocks ) {
 				if ( ++tries > 40 ) {
 					clearInterval( timer );
+					pill( 'Tour Book ' + ver + ': the block editor did not start in 20 seconds.' );
 					notice( 'Tour Book ' + ver + ': the block editor did not start in 20 seconds.', 'warning' );
 				}
 				return;
@@ -68,6 +75,7 @@
 			if ( window.console && console.info ) { console.info( '[Tour Book] editor check', found ); }
 			var msg = 'Tour Book ' + ver + ' editor check: template lock ' + ( found.templateLock ? 'FOUND and removed' : 'none' ) + ', locked blocks ' + found.lockedBlocks + ' (removed), invalid blocks ' + found.invalidBlocks + ', blocks ' + found.blocks + '.';
 			if ( errors.length ) { msg += ' Script errors: ' + errors.join(' | '); }
+			pill( msg );
 			notice( msg, errors.length || found.invalidBlocks ? 'warning' : 'info' );
 			var st = document.getElementById( 'tb-editor-status' );
 			if ( st ) { st.textContent = 'editor check ran: ' + msg.replace( /^Tour Book [^ ]+ editor check: /, '' ); }
