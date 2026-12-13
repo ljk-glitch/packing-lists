@@ -4,6 +4,8 @@ Newest first. Update in the same PR as every change (project rule). Plugin histo
 
 ## 2026-12-14
 
+- **Editor badge independent of the editor script (Open PR)**: plugin 1.3.71. 1.3.66 was installed, yet neither the console line nor the notice appeared on the old tour, and the reason is **Unverified** (the enqueue looks correct in the code; candidates: the script failing before it logs, or something stopping it in that editor). A small badge in the corner of the tour editor is now printed by PHP directly into the page: plugin version, whether the script was queued, and "editor script did not run" if the file never executed after 6 seconds; when the script runs it replaces the text with the check result. Click the badge to hide it.
+
 - **Tour details box starts collapsed, shows the version (Open PR)**: plugin 1.3.70. In the block editor the meta box panel was tall (more content since 1.3.67) and left little room for the text. The box now starts collapsed (until you open it once) and its title carries the plugin version. Suspect for the paragraph problem on the live site: Elementor's Angie plugin (its Gutenberg hook logs errors in the console); test by deactivating it (**Unverified**).
 
 - **Switch for the tour editor extras (Open PR)**: plugin 1.3.69. Tour book → Tour pages → *Tour editor extras* (on by default). Off = the plain WordPress editor in tours: no size presets, no editor look, no Day label style, no lock check or notice. For finding out whether one of these gets in the way of writing (the paragraph problem on old tours is **still unexplained**: text exists, the block editor canvas looked empty and typing did not work).

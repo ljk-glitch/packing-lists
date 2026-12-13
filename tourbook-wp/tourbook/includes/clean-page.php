@@ -137,6 +137,27 @@ add_action(
 	}
 );
 
+/*
+ * A small badge in the corner of the tour editor, printed straight into the page (no dependency on the editor script):
+ * plugin version, whether the editor script ran and what its check found. If the badge says "did not run" the
+ * script file was not loaded or failed; no badge at all = this plugin version is not the one that serves the editor.
+ */
+add_action(
+	'admin_footer',
+	function () {
+		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		if ( ! $screen || 'tour' !== $screen->post_type || ! method_exists( $screen, 'is_block_editor' ) || ! $screen->is_block_editor() ) {
+			return;
+		}
+		$on   = tourbook_editor_extras();
+		$base = 'Tour Book ' . TOURBOOK_VERSION . ( $on ? ( wp_script_is( 'tourbook-blocks', 'enqueued' ) ? ' · script queued' : ' · script NOT queued' ) : ' · editor extras off' );
+		echo '<script>(function(){var b=document.createElement("div");b.id="tb-editor-pill";b.title="Click to hide";b.setAttribute("style","position:fixed;left:8px;bottom:8px;z-index:100000;max-width:70vw;background:#fff;border:1px solid #999;border-radius:12px;padding:3px 10px;font:12px/1.4 sans-serif;color:#333;box-shadow:0 1px 4px rgba(0,0,0,.2);cursor:pointer");var base=' . wp_json_encode( $base ) . ';b.textContent=base+" · starting";b.onclick=function(){b.style.display="none"};document.body.appendChild(b);'
+			. ( $on ? 'setTimeout(function(){if(!window.tourbookEditorRan){b.textContent=base+" · editor script did not run (file not loaded)"}},6000);' : 'b.textContent=base;' )
+			. '})();</script>'; // phpcs:ignore WordPress.Security.EscapeOutput -- version string, JSON-encoded.
+	},
+	99
+);
+
 /* ---------- Clean page for an existing tour: link in the tour list (one tour at a time, can be undone) ---------- */
 
 add_filter(
