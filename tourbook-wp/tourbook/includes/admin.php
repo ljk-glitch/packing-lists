@@ -8,7 +8,7 @@ defined( 'ABSPATH' ) || exit;
 add_action(
 	'add_meta_boxes_tour',
 	function () {
-		add_meta_box( 'tourbook-details', __( 'Tour details (public)', 'tourbook' ), 'tourbook_details_box', 'tour', 'normal', 'high' );
+		add_meta_box( 'tourbook-details', sprintf( /* translators: %s: version */ __( 'Tour details (public) · Tour Book %s', 'tourbook' ), TOURBOOK_VERSION ), 'tourbook_details_box', 'tour', 'normal', 'high' );
 	}
 );
 
@@ -16,6 +16,17 @@ add_action(
 function tourbook_has_report_widget( $post_id ) {
 	return false !== strpos( (string) get_post_meta( $post_id, '_elementor_data', true ), 'tourbook-report' );
 }
+
+/* The box starts collapsed (until the user opens it): in the block editor the meta box panel is otherwise tall and leaves little room for the text. */
+add_filter(
+	'postbox_classes_tour_tourbook-details',
+	function ( $classes ) {
+		if ( ! in_array( 'closed', $classes, true ) && false === get_user_option( 'closedpostboxes_tour' ) ) {
+			$classes[] = 'closed';
+		}
+		return $classes;
+	}
+);
 
 function tourbook_details_box( $post ) {
 	wp_nonce_field( 'tourbook_save', 'tourbook_nonce' );
