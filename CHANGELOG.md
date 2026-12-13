@@ -4,6 +4,8 @@ Newest first. Update in the same PR as every change (project rule). Plugin histo
 
 ## 2026-12-14
 
+- **Editor badge and notice only when something is wrong (Open PR)**: plugin 1.3.72. Loris reports 1.3.70 works (adding text in the old tour's editor); the likely cause was the tall Tour details box squeezing the canvas (collapsed since 1.3.70), Angie is **Unverified**. The badge and notice of 1.3.71 now show only when the editor script did not run, a lock or invalid block was found, or the address has `&tbdebug=1` added. The version stays in the title of the Tour details box.
+
 - **Editor badge independent of the editor script (Open PR)**: plugin 1.3.71. 1.3.66 was installed, yet neither the console line nor the notice appeared on the old tour, and the reason is **Unverified** (the enqueue looks correct in the code; candidates: the script failing before it logs, or something stopping it in that editor). A small badge in the corner of the tour editor is now printed by PHP directly into the page: plugin version, whether the script was queued, and "editor script did not run" if the file never executed after 6 seconds; when the script runs it replaces the text with the check result. Click the badge to hide it.
 
 - **Tour details box starts collapsed, shows the version (Open PR)**: plugin 1.3.70. In the block editor the meta box panel was tall (more content since 1.3.67) and left little room for the text. The box now starts collapsed (until you open it once) and its title carries the plugin version. Suspect for the paragraph problem on the live site: Elementor's Angie plugin (its Gutenberg hook logs errors in the console); test by deactivating it (**Unverified**).

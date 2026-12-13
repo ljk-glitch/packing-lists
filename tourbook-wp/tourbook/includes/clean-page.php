@@ -138,7 +138,7 @@ add_action(
 );
 
 /*
- * A small badge in the corner of the tour editor, printed straight into the page (no dependency on the editor script):
+ * A small badge in the corner of the tour editor (hidden unless something is wrong, or the address has &tbdebug=1), printed straight into the page (no dependency on the editor script):
  * plugin version, whether the editor script ran and what its check found. If the badge says "did not run" the
  * script file was not loaded or failed; no badge at all = this plugin version is not the one that serves the editor.
  */
@@ -151,8 +151,8 @@ add_action(
 		}
 		$on   = tourbook_editor_extras();
 		$base = 'Tour Book ' . TOURBOOK_VERSION . ( $on ? ( wp_script_is( 'tourbook-blocks', 'enqueued' ) ? ' · script queued' : ' · script NOT queued' ) : ' · editor extras off' );
-		echo '<script>(function(){var b=document.createElement("div");b.id="tb-editor-pill";b.title="Click to hide";b.setAttribute("style","position:fixed;left:8px;bottom:8px;z-index:100000;max-width:70vw;background:#fff;border:1px solid #999;border-radius:12px;padding:3px 10px;font:12px/1.4 sans-serif;color:#333;box-shadow:0 1px 4px rgba(0,0,0,.2);cursor:pointer");var base=' . wp_json_encode( $base ) . ';b.textContent=base+" · starting";b.onclick=function(){b.style.display="none"};document.body.appendChild(b);'
-			. ( $on ? 'setTimeout(function(){if(!window.tourbookEditorRan){b.textContent=base+" · editor script did not run (file not loaded)"}},6000);' : 'b.textContent=base;' )
+		echo '<script>(function(){var b=document.createElement("div");b.id="tb-editor-pill";b.title="Click to hide";b.setAttribute("style","display:none;position:fixed;left:8px;bottom:8px;z-index:100000;max-width:70vw;background:#fff;border:1px solid #999;border-radius:12px;padding:3px 10px;font:12px/1.4 sans-serif;color:#333;box-shadow:0 1px 4px rgba(0,0,0,.2);cursor:pointer");var base=' . wp_json_encode( $base ) . ';b.textContent=base+" · starting";var dbg=/[?&]tbdebug=1/.test(location.search);window.tourbookDebug=dbg;if(dbg){b.style.display="block"}b.onclick=function(){b.style.display="none"};document.body.appendChild(b);'
+			. ( $on ? 'setTimeout(function(){if(!window.tourbookEditorRan){b.textContent=base+" · editor script did not run (file not loaded)";b.style.display="block"}},6000);' : 'b.textContent=base;' )
 			. '})();</script>'; // phpcs:ignore WordPress.Security.EscapeOutput -- version string, JSON-encoded.
 	},
 	99

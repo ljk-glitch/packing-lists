@@ -43,6 +43,7 @@
 				if ( ++tries > 40 ) {
 					clearInterval( timer );
 					pill( 'Tour Book ' + ver + ': the block editor did not start in 20 seconds.' );
+					( function () { var pe = document.getElementById( 'tb-editor-pill' ); if ( pe ) { pe.style.display = 'block'; } } )();
 					notice( 'Tour Book ' + ver + ': the block editor did not start in 20 seconds.', 'warning' );
 				}
 				return;
@@ -75,8 +76,13 @@
 			if ( window.console && console.info ) { console.info( '[Tour Book] editor check', found ); }
 			var msg = 'Tour Book ' + ver + ' editor check: template lock ' + ( found.templateLock ? 'FOUND and removed' : 'none' ) + ', locked blocks ' + found.lockedBlocks + ' (removed), invalid blocks ' + found.invalidBlocks + ', blocks ' + found.blocks + '.';
 			if ( errors.length ) { msg += ' Script errors: ' + errors.join(' | '); }
-			pill( msg );
-			notice( msg, errors.length || found.invalidBlocks ? 'warning' : 'info' );
+			var problem = !! ( errors.length || found.invalidBlocks || found.templateLock || found.lockedBlocks );
+			if ( problem || window.tourbookDebug ) {
+				pill( msg );
+				var pe = document.getElementById( 'tb-editor-pill' );
+				if ( pe ) { pe.style.display = 'block'; }
+				notice( msg, problem ? 'warning' : 'info' );
+			}
 			var st = document.getElementById( 'tb-editor-status' );
 			if ( st ) { st.textContent = 'editor check ran: ' + msg.replace( /^Tour Book [^ ]+ editor check: /, '' ); }
 			if ( window.tourbookEditor && window.tourbookEditor.noReport ) {
