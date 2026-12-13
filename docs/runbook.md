@@ -99,3 +99,18 @@ Open PR (plugin 1.3.56). The plugin does not write into Elementor's site setting
 2. **Global Fonts (optional):** Elementor menu → Site Settings → Global Fonts → Custom Fonts → add XS 11, S 14, M 16, L 18 (phone 15), XL 24, XXL 32 (phone 28), family News Cycle (Roboto for XL/XXL), weight 400/700. Then pick them in any widget's Typography globe icon. The values are copies; the plugin's source of truth is `assets/tourbook-tokens.css`.
 
 In the tour editor (Gutenberg) the block sidebar → Typography shows the same six sizes.
+
+## Clean tour page (Open PR, plugin 1.3.60)
+
+A tour page must start with the logo: no theme header or menu, no second title, no date, no theme space above.
+
+- **Automatic for new tours** (created after installing 1.3.60). Nothing to configure. Existing tours and other pages are not touched; a button to give an old tour the clean page is Planned.
+- **If a theme element still shows** on a new tour: Inspect the element, note its class or id and add it to the `body.tb-clean :is(...)` rule in `assets/tourbook.css` (then rebuild the CSS). Theme and Elementor Pro header settings are not readable from here (Unverified).
+- Tours without Elementor use the plugin template `templates/tour-clean.php`; Elementor-built tours use their page layout (Tour book → Tour pages) and the CSS hides the theme header.
+
+## Writing a report: hybrid Gutenberg and Elementor workflow (Open PR, 1.3.60)
+
+1. **Write in Gutenberg** (the tour's normal editor): the new tour starts with an intro line and one empty stage. Add more stages with the block inserter → Patterns → *Tour Book – Stage*. Narrative paragraphs, photos and galleries can be added, moved and deleted freely.
+2. **Day label:** a paragraph with the *Day label* style (Styles panel), the class `tb-date`, or the XS size; all look the same.
+3. **Sizes** XS to XXL are the same in the block sidebar (Typography) and as Elementor CSS classes `tb-t-xs` ... `tb-t-xxl`; see [../STYLE_GUIDE.md](../STYLE_GUIDE.md).
+4. **Elementor is optional:** use it only for advanced gallery arrangements and final visual tweaks. The *Tour report* widget shows the Gutenberg text with the same typography; Elementor saves never overwrite the Gutenberg content.

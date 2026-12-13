@@ -1,0 +1,134 @@
+<?php
+/**
+ * Clean tour page and writing helpers (plugin 1.3.60):
+ *  - NEW tours are marked (`_tb_clean`) and get a page that starts with the logo: no theme header or menu, no second
+ *    title, no date line, no theme spacing above. Existing tours and every other page are left as they are.
+ *  - Tours that are not built with Elementor use the plugin's own page template (templates/tour-clean.php).
+ *  - The unsynced block pattern "Tour Book – Stage" and the same stage as the starting content of NEW tours.
+ *  - The block style "Day label" (a second way to get the day-label look, next to the CSS class and the XS size).
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+/** This tour was created with plugin 1.3.60 or later (marked when it is first saved). */
+function tourbook_is_clean_page( $post_id ) {
+	return (bool) get_post_meta( (int) $post_id, '_tb_clean', true );
+}
+
+/* Mark every NEW tour (the "Add tour" draft, imported tours). Tours that already exist are never marked. */
+add_action(
+	'wp_insert_post',
+	function ( $post_id, $post, $update ) {
+		if ( ! $update && $post && 'tour' === $post->post_type && 'revision' !== $post->post_type ) {
+			update_post_meta( $post_id, '_tb_clean', 1 );
+		}
+	},
+	5,
+	3
+);
+
+/* Body class: the stylesheet hides the theme header, title and date and the space above, only on these pages. */
+add_filter(
+	'body_class',
+	function ( $classes ) {
+		if ( is_singular( 'tour' ) && tourbook_is_clean_page( get_queried_object_id() ) ) {
+			$classes[] = 'tb-clean';
+		}
+		return $classes;
+	}
+);
+
+/** The site logo as a link home (same markup as the Site logo widget; works without Elementor). */
+function tourbook_logo_html() {
+	$logo = (int) get_theme_mod( 'custom_logo' );
+	$img  = $logo ? wp_get_attachment_image( $logo, 'full', false, array( 'alt' => get_bloginfo( 'name' ), 'loading' => 'eager', 'fetchpriority' => 'high' ) ) : '';
+	return '<a class="tb-logo" href="' . esc_url( home_url( '/' ) ) . '" aria-label="' . esc_attr( sprintf( /* translators: site name */ __( '%s – home', 'tourbook' ), get_bloginfo( 'name' ) ) ) . '">' . ( $img ? $img : '<span>' . esc_html( get_bloginfo( 'name' ) ) . '</span>' ) . '</a>';
+}
+
+/* New tours that are not built with Elementor: the plugin's own template, so the theme's single-post template (title, date, header) never shows. */
+add_filter(
+	'template_include',
+	function ( $template ) {
+		if ( is_singular( 'tour' ) && tourbook_is_clean_page( get_queried_object_id() ) && ! tourbook_is_elementor_built( get_queried_object_id() ) ) {
+			$own = TOURBOOK_DIR . 'templates/tour-clean.php';
+			if ( is_readable( $own ) ) {
+				return $own;
+			}
+		}
+		return $template;
+	},
+	99
+);
+
+/* ---------- Stage pattern ---------- */
+
+/**
+ * One stage of a report as block markup: 25 px extra space, day label, centred section title, narrative.
+ * $filled = true gives example text (the block pattern); false gives empty blocks that only show placeholders
+ * (the starting content of a new tour; unused empty blocks are not shown on the page).
+ * Spacing: the day label has no space below (0 px block gap) and the title −5 px above; the 25 px is the only
+ * extra separation, so nothing is added twice.
+ */
+function tourbook_stage_markup( $filled = true ) {
+	$date  = $filled ? __( 'DAY 01 · 14.06.2026', 'tourbook' ) : '';
+	$title = $filled ? __( 'section title', 'tourbook' ) : '';
+	$text  = $filled ? __( 'Write what happened on this stage: the way, the weather, the people, the views. Press Enter for a new paragraph; add photos or a gallery wherever you want them.', 'tourbook' ) : '';
+	$ph    = function ( $s ) {
+		return $s ? ',"placeholder":' . wp_json_encode( $s, JSON_UNESCAPED_UNICODE ) : '';
+	};
+	$out   = '<!-- wp:spacer {"height":"25px"} -->' . "\n" . '<div style="height:25px" aria-hidden="true" class="wp-block-spacer"></div>' . "\n" . '<!-- /wp:spacer -->' . "\n\n";
+	$out  .= '<!-- wp:paragraph {"align":"center","className":"tb-date","style":{"spacing":{"margin":{"bottom":"0px"}}}' . $ph( $filled ? '' : __( 'DAY 01 · 14.06.2026 (day label)', 'tourbook' ) ) . '} -->' . "\n" . '<p class="has-text-align-center tb-date" style="margin-bottom:0px">' . esc_html( $date ) . '</p>' . "\n" . '<!-- /wp:paragraph -->' . "\n\n";
+	$out  .= '<!-- wp:heading {"textAlign":"center","style":{"spacing":{"margin":{"top":"-5px"}}}' . $ph( $filled ? '' : __( 'section title', 'tourbook' ) ) . '} -->' . "\n" . '<h2 class="wp-block-heading has-text-align-center" style="margin-top:-5px">' . esc_html( $title ) . '</h2>' . "\n" . '<!-- /wp:heading -->' . "\n\n";
+	$out  .= '<!-- wp:paragraph' . ( $filled ? '' : ' {' . ltrim( $ph( __( 'Write the report: the way up, the snow or the trail, the views, the way down…', 'tourbook' ) ), ',' ) . '}' ) . ' -->' . "\n" . '<p>' . esc_html( $text ) . '</p>' . "\n" . '<!-- /wp:paragraph -->';
+	return $out;
+}
+
+add_action(
+	'init',
+	function () {
+		if ( ! function_exists( 'register_block_pattern' ) ) {
+			return;
+		}
+		if ( function_exists( 'register_block_pattern_category' ) ) {
+			register_block_pattern_category( 'tourbook', array( 'label' => __( 'Tour Book', 'tourbook' ) ) );
+		}
+		// Patterns are unsynced by default: each use is a copy that can be edited freely.
+		register_block_pattern(
+			'tourbook/stage',
+			array(
+				'title'       => __( 'Tour Book – Stage', 'tourbook' ),
+				'description' => __( 'A stage of a report: day label, centred section title and a narrative paragraph, with the agreed spacing.', 'tourbook' ),
+				'categories'  => array( 'tourbook' ),
+				'postTypes'   => array( 'tour' ),
+				'content'     => tourbook_stage_markup( true ),
+			)
+		);
+	}
+);
+
+/* Starting content of a NEW tour (only when the editor opens a brand-new tour: the intro line and one stage). */
+add_filter(
+	'default_content',
+	function ( $content, $post ) {
+		if ( '' !== trim( (string) $content ) || ! $post || 'tour' !== $post->post_type ) {
+			return $content;
+		}
+		$intro = '<!-- wp:paragraph {"className":"tb-intro","placeholder":' . wp_json_encode( __( 'one or two lines about the day (shown big, like the intro on your photo site)', 'tourbook' ), JSON_UNESCAPED_UNICODE ) . '} -->' . "\n" . '<p class="tb-intro"></p>' . "\n" . '<!-- /wp:paragraph -->';
+		return $intro . "\n\n" . tourbook_stage_markup( false );
+	},
+	10,
+	2
+);
+
+/* ---------- Block style "Day label" (tours only) ---------- */
+
+add_action(
+	'enqueue_block_editor_assets',
+	function () {
+		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		if ( ! $screen || 'tour' !== $screen->post_type ) {
+			return;
+		}
+		wp_enqueue_script( 'tourbook-blocks', TOURBOOK_URL . 'assets/tourbook-blocks.js', array( 'wp-blocks', 'wp-dom-ready' ), TOURBOOK_VERSION, true );
+	}
+);
