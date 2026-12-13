@@ -4,6 +4,8 @@ Newest first. Update in the same PR as every change (project rule). Plugin histo
 
 ## 2026-12-14
 
+- **Clean page: top of an old layout spaced like the template (Open PR, untested in a real WordPress)**: plugin 1.3.76. After 1.3.75 Andorra Coronallacs had the title but a different spacing from Pizzo Lucendro (logo lower, header tighter, a stray dot at the top). The two Elementor layouts could not be read from here, so the cause is **Unverified**. Turning the clean page on now also: removes top-level sections above the logo that only hold empty spacer, divider, HTML or text widgets (the likely stray dot); sets the logo section to padding 17/16/0/16 and the title section to 16/12/16/12 with margin 0 and no fixed height (the template values), and clears own margins and paddings of the logo and header widgets. Later sections (intro, stats) are not touched. All of it is restorable with *use old page*. New: in the Tour details box an *Elementor layout overview* (sections, padding, margin, widgets) to compare two tours; send it for the sections this does not fix. Tests: `tests/clean-page-checks.php`.
+
 - **Runbook: one editor at a time (docs only)**: work in either Elementor or the WordPress editor, Update, close, reload before switching; both open at once can overwrite each other.
 
 <<<<<<< HEAD

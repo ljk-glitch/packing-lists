@@ -34,4 +34,16 @@ ok( 'edited since: turning off does not overwrite the new layout', false !== str
 $ok = json_encode( array( sec( wd( 'tourbook-logo' ) ), sec( wd( 'tourbook-header', array( 'show_title' => 'yes' ) ) ) ) );
 $store[3]['_elementor_data'] = $ok; tourbook_clean_set( 3, true );
 ok( 'layout with a title is left alone', $store[3]['_elementor_data'] === $ok && ! isset( $store[3]['_tb_clean_backup'] ) );
+
+// 4. old layout with a stray empty section above the logo and big spacing on the logo and header sections
+$big = array( 'padding' => array( 'unit' => 'px', 'top' => '120', 'right' => '0', 'bottom' => '60', 'left' => '0' ), 'height' => 'min-height', 'custom_height' => array( 'size' => 300 ) );
+$s0 = sec( wd( 'spacer' ) ); $s1 = sec( wd( 'tourbook-logo' ) ); $s1['settings'] = $big; $s2 = sec( wd( 'tourbook-header', array( 'show_title' => '', 'show_kicker' => 'yes' ) ) ); $s2['settings'] = $big;
+$store[4]['_elementor_data'] = json_encode( array( $s0, $s1, $s2, sec( wd( 'tourbook-stats' ) ) ) ); tourbook_clean_set( 4, true ); $d = json_decode( $store[4]['_elementor_data'], true );
+ok( 'stray empty section above the logo is removed', 3 === count( $d ) && 'tourbook-logo' === $d[0]['elements'][0]['elements'][0]['widgetType'] );
+ok( 'logo section spaced like the template', '17' === $d[0]['settings']['padding']['top'] && ! isset( $d[0]['settings']['custom_height'] ) );
+ok( 'title section spaced like the template', '16' === $d[1]['settings']['padding']['top'] && ! isset( $d[1]['settings']['height'] ) );
+ok( 'sections after the header are not touched', 'tourbook-stats' === $d[2]['elements'][0]['elements'][0]['widgetType'] && array() === $d[2]['settings'] );
+tourbook_clean_set( 4, false );
+ok( 'turning off restores the old layout', $store[4]['_elementor_data'] === json_encode( array( $s0, $s1, $s2, sec( wd( 'tourbook-stats' ) ) ) ) );
+ok( 'layout report lists sections', false !== strpos( tourbook_layout_report( 4 ), '1: padding' ) );
 exit( $fails ? 1 : 0 );
