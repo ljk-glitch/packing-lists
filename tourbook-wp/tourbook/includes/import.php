@@ -69,6 +69,7 @@ function tourbook_debrief_public( $d ) {
 	);
 
 	$run  = 'run' === $s( 'kind' );
+	$ride = 'ride' === $s( 'kind' );
 	$cond = array();
 	$w    = array();
 	foreach ( array( array( $newsnow, 'newsnow' ), array( $wind, 'wind' ), array( $temp, 'temp' ), array( $vis, 'vis' ) ) as $pair ) {
@@ -86,7 +87,7 @@ function tourbook_debrief_public( $d ) {
 			$pr[] = $problems[ $p ];
 		}
 	}
-	if ( $pr && ! $run ) {
+	if ( $pr && ! $run && ! $ride ) {
 		/* translators: list of avalanche problems */
 		$cond[] = sprintf( __( 'Avalanche problems in the bulletin: %s.', 'tourbook' ), implode( ', ', $pr ) );
 	}
@@ -132,6 +133,7 @@ function tourbook_debrief_public( $d ) {
 				'high'  => $sn( 'maxElev' ) > 0 && $sn( 'maxElev' ) < 9000 ? (int) round( $sn( 'maxElev' ) ) : 0,
 				'trk'   => $stk,
 				'sup'   => ! empty( $st['sup'] ) ? 1 : 0, // Supplementary training (e.g. an evening run): not part of the journey route or headline numbers.
+				'label' => ! empty( $st['sup'] ) && isset( $st['label'] ) && is_scalar( $st['label'] ) ? trim( sanitize_text_field( function_exists( 'mb_substr' ) ? mb_substr( (string) $st['label'], 0, 30 ) : substr( (string) $st['label'], 0, 30 ) ) ) : '', // Public label of a supplementary stage ("evening run"); the stage name itself is never imported.
 			);
 		}
 	}
@@ -152,6 +154,19 @@ function tourbook_debrief_public( $d ) {
 			}
 		}
 	}
+	// Passes a ride crosses (debrief app: swisstopo / OpenStreetMap), as "Name (2,164 m)" separated by commas.
+	$pass_list = array();
+	if ( $ride && isset( $d['passes'] ) && is_array( $d['passes'] ) ) {
+		foreach ( array_slice( $d['passes'], 0, 40 ) as $pk ) {
+			if ( is_array( $pk ) && isset( $pk['n'] ) && is_scalar( $pk['n'] ) ) {
+				$pn = trim( preg_replace( '/\s+/', ' ', str_replace( ',', ' ', sanitize_text_field( substr( (string) $pk['n'], 0, 80 ) ) ) ) );
+				$pe = isset( $pk['e'] ) && is_numeric( $pk['e'] ) && (int) $pk['e'] > 0 && (int) $pk['e'] < 9000 ? (int) $pk['e'] : 0;
+				if ( '' !== $pn ) {
+					$pass_list[] = $pn . ( $pe ? ' (' . $pe . ' m)' : '' );
+				}
+			}
+		}
+	}
 	$turned = 'turned' === $s( 'plan' );
 	$goal   = '';
 	if ( $turned && ! $peaks ) {
@@ -162,7 +177,8 @@ function tourbook_debrief_public( $d ) {
 		'goal'       => $goal,
 		'stages'     => $stages,
 		'date_end'   => $date_end,
-		'activity'   => $stages && $run ? 'backpack' : ( $run ? 'run' : 'ski' ),
+		'activity'   => $ride ? 'ride' : ( $stages && $run ? 'backpack' : ( $run ? 'run' : 'ski' ) ),
+		'passes'     => implode( ', ', array_unique( $pass_list ) ),
 		'time'       => preg_match( '/^\d{1,3}:\d{2}$/', $s( 'dur' ) ) ? $s( 'dur' ) : '',
 		'start'      => sanitize_text_field( $s( 'startCity' ) ),
 		'trk'        => $trk,
@@ -170,8 +186,8 @@ function tourbook_debrief_public( $d ) {
 		'title'      => sanitize_text_field( $name ),
 		'date'       => $date,
 		'region'     => sanitize_text_field( $s( 'region' ) ),
-		'danger'     => ( ! $run && $danger >= 1 && $danger <= 5 ) ? $danger : '',
-		'danger_sub' => ( ! $run && $danger >= 1 && in_array( $s( 'dangerSub' ), array( '-', '=', '+' ), true ) ) ? $s( 'dangerSub' ) : '',
+		'danger'     => ( ! $run && ! $ride && $danger >= 1 && $danger <= 5 ) ? $danger : '',
+		'danger_sub' => ( ! $run && ! $ride && $danger >= 1 && in_array( $s( 'dangerSub' ), array( '-', '=', '+' ), true ) ) ? $s( 'dangerSub' ) : '',
 		'high'       => $high > 0 && $high < 9000 ? $high : '',
 		'distance'   => $num( $s( 'dist' ) ) > 0 && $num( $s( 'dist' ) ) <= ( $stages ? 5000 : 1000 ) ? round( $num( $s( 'dist' ) ), 1 ) : '',
 		'vert'       => $num( $s( 'gain' ) ) > 0 && $num( $s( 'gain' ) ) <= 20000 ? (int) round( $num( $s( 'gain' ) ) ) : '',
@@ -328,7 +344,7 @@ function tourbook_attach_stages( $post_id, $stages ) {
 		if ( count( $pts ) >= 2 ) {
 			$segs[] = $pts;
 		}
-		$pub[] = array( 'date' => $st['date'], 'sport' => $st['sport'], 'dist' => $st['dist'], 'gain' => $st['gain'], 'time' => $st['time'], 'high' => $st['high'], 'sup' => empty( $st['sup'] ) ? 0 : 1 );
+		$pub[] = array( 'date' => $st['date'], 'sport' => $st['sport'], 'dist' => $st['dist'], 'gain' => $st['gain'], 'time' => $st['time'], 'high' => $st['high'], 'sup' => empty( $st['sup'] ) ? 0 : 1, 'label' => isset( $st['label'] ) ? (string) $st['label'] : '' );
 	}
 	update_post_meta( $post_id, '_tb_stages', wp_slash( wp_json_encode( $pub ) ) );
 	if ( $segs ) {
