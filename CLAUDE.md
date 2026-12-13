@@ -16,6 +16,8 @@ Personal mountain-documentation ecosystem for loriskaufmann.ch. Static apps (thi
 
 10. **Always name versions.** Every file or zip handed over carries its version in the name (`tourbook-1.3.52.zip`, never `tourbook.zip`), and every hand-off message states the version. Lint every PHP file of the final zip before handing it over ([docs/runbook.md](docs/runbook.md)). Styling values: keep [STYLE_GUIDE.md](STYLE_GUIDE.md) in step with the CSS; no new styling decisions without Loris's approval.
 
+11. **Data before fixes on the live site.** Claude cannot see WordPress, so for a bug there: first make the problem observable (version line, editor badge, Elementor layout overview, console output, error log, screenshots), ask Loris for that data, then fix. No speculative fixes shipped as if they were solutions; if a guess is shipped, say so and mark it **Unverified**. See [docs/runbook.md](docs/runbook.md#debugging-the-live-site).
+
 ## Where things are
 
 | Need | File |
