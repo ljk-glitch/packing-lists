@@ -106,15 +106,14 @@ add_action(
 	}
 );
 
-/* Starting content of a NEW tour (only when the editor opens a brand-new tour: the intro line and one stage). */
+/* Starting content of a NEW tour (only when the editor opens a brand-new tour: one stage; the intro is added later in Elementor). */
 add_filter(
 	'default_content',
 	function ( $content, $post ) {
 		if ( '' !== trim( (string) $content ) || ! $post || 'tour' !== $post->post_type ) {
 			return $content;
 		}
-		$intro = '<!-- wp:paragraph {"className":"tb-intro","placeholder":' . wp_json_encode( __( 'one or two lines about the day (shown big, like the intro on your photo site)', 'tourbook' ), JSON_UNESCAPED_UNICODE ) . '} -->' . "\n" . '<p class="tb-intro"></p>' . "\n" . '<!-- /wp:paragraph -->';
-		return $intro . "\n\n" . tourbook_stage_markup( false );
+		return tourbook_stage_markup( false );
 	},
 	10,
 	2

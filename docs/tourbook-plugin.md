@@ -55,14 +55,14 @@ Admin pages (Tour book menu): Start here (`tourbook-start`), Settings (`tourbook
 
 `includes/typography.php`, `assets/tourbook-tokens.css` (tokens, bundled fonts, preset and `tb-t-*` classes) and `assets/tourbook-editor.css` (narrative look in the editor). The tokens file is a dependency of the `tourbook` stylesheet and is injected into the tour editor with the editor CSS via `block_editor_settings_all` (tours only), together with the font size presets XS..XXL. Scope: tour pages (`.single-tour`), Tour book widgets and the tour editor; nothing else on the site. Details and values: [design-system.md](design-system.md). Untested in a real block editor and Elementor (**Unverified**), in particular that the presets replace WordPress's default sizes.
 
-## Clean tour page and stage pattern (Open PR, 1.3.60)
+## Clean tour page and stage pattern (Open PR, 1.3.61)
 
 `includes/clean-page.php`. **Implemented, unverified in a live WordPress.**
 
 - New tours get post meta `_tb_clean` on first insert (`wp_insert_post`, not an update). Only these tours get body class `tb-clean`; CSS in `tourbook.css` hides common theme header/title/date selectors (`#masthead`, `.site-header`, `.elementor-location-header`, `.entry-header`, `.page-header`, `.entry-meta`, `.posted-on`, ...) and zeroes the top padding of `main`/`#content`. A theme with other class names needs its selector added to that rule.
 - A clean tour that is not built with Elementor is served by `templates/tour-clean.php` via `template_include` (logo, `the_content()` which the plugin wraps with stats/route/facts, then the Elementor footer location or the theme footer).
 - Elementor-built new tours keep the page layout from Tour book → Tour pages (Full Width keeps the global footer); `tb-clean` hides the theme header.
-- Pattern `tourbook/stage` (unsynced, category *Tour Book*, tours only) and `tourbook_stage_markup()`; `default_content` gives new tours the intro paragraph plus one empty stage. Block style *Day label* (`is-style-tb-date`) is registered by `assets/tourbook-blocks.js` on the tour editor screen only.
+- Pattern `tourbook/stage` (unsynced, category *Tour Book*, tours only) and `tourbook_stage_markup()`; `default_content` gives new tours one empty stage (no intro line; the intro is added in Elementor). Block style *Day label* (`is-style-tb-date`) is registered by `assets/tourbook-blocks.js` on the tour editor screen only.
 
 ## Elementor widgets (category "Tour book")
 
