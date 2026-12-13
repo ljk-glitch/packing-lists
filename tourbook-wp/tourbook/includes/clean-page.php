@@ -126,7 +126,7 @@ add_action(
 	function () {
 		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
 		$type   = $screen && ! empty( $screen->post_type ) ? $screen->post_type : (string) get_post_type();
-		if ( 'tour' !== $type ) {
+		if ( 'tour' !== $type || ! tourbook_editor_extras() ) {
 			return;
 		}
 		wp_enqueue_script( 'tourbook-blocks', TOURBOOK_URL . 'assets/tourbook-blocks.js', array( 'wp-blocks', 'wp-data', 'wp-dom-ready', 'wp-notices' ), TOURBOOK_VERSION, true );

@@ -27,7 +27,7 @@ function tourbook_tokens_css_inline() {
 add_filter(
 	'block_editor_settings_all',
 	function ( $settings, $context ) {
-		if ( ! $context || empty( $context->post ) || 'tour' !== $context->post->post_type ) {
+		if ( ! $context || empty( $context->post ) || 'tour' !== $context->post->post_type || ! tourbook_editor_extras() ) {
 			return $settings;
 		}
 		$css = tourbook_tokens_css_inline() . (string) @file_get_contents( TOURBOOK_DIR . 'assets/tourbook-editor.css' ); // phpcs:ignore WordPress.WP.AlternativeFunctions
