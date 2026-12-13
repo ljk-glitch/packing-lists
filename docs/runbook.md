@@ -124,3 +124,5 @@ A tour page must start with the logo: no theme header or menu, no second title, 
 4. Tour book → Tour pages → *Tour editor extras* off gives the plain WordPress editor in tours.
 
 Clean page on an old Elementor tour (plugin 1.3.75): turning it on also makes sure the title shows (a *Tour header* widget with the title switched on, or a title-only section added after the logo; the old layout is kept and restored by *use old page* if you did not edit the layout meanwhile). Test: `php tourbook-wp/tests/clean-page-checks.php`.
+
+Adjusting spacing yourself in Elementor (fallback): edit the tour with Elementor, click a section's six-dot handle, Layout/Advanced tab: *Padding* (top/bottom) and *Margin* of the section; the logo section should be 17/16/0/16 px, the title (Tour header) section 16/12/16/12 px; the same dialog has *Height* (should be Default). A fixed height or a Spacer/empty widget above the logo makes the gap. **Elementor layout overview** in the Tour details box lists these values for every section, to compare Andorra with a good tour (plugin 1.3.76).

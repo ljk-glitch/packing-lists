@@ -159,6 +159,152 @@ add_action(
 );
 
 
+/** Spacing of a section as the tour template has it (padding in px, margin 0, no fixed height); other settings stay. */
+function tourbook_clean_section_spacing( array $sec, $top, $right, $bottom, $left ) {
+	$st = isset( $sec['settings'] ) && is_array( $sec['settings'] ) ? $sec['settings'] : array();
+	$st['padding'] = array( 'unit' => 'px', 'top' => (string) $top, 'right' => (string) $right, 'bottom' => (string) $bottom, 'left' => (string) $left, 'isLinked' => false );
+	$st['margin']  = array( 'unit' => 'px', 'top' => '0', 'right' => 0, 'bottom' => '0', 'left' => 0, 'isLinked' => true );
+	foreach ( array( 'height', 'custom_height', 'custom_height_tablet', 'custom_height_mobile', 'padding_tablet', 'padding_mobile', 'margin_tablet', 'margin_mobile', 'content_position' ) as $k ) {
+		unset( $st[ $k ] );
+	}
+	$sec['settings'] = $st;
+	if ( ! empty( $sec['elements'] ) && is_array( $sec['elements'] ) ) {
+		foreach ( $sec['elements'] as $ci => $col ) {
+			if ( is_array( $col ) && isset( $col['settings'] ) && is_array( $col['settings'] ) ) {
+				foreach ( array( 'padding', 'margin', 'padding_tablet', 'padding_mobile', 'margin_tablet', 'margin_mobile' ) as $k ) {
+					unset( $sec['elements'][ $ci ]['settings'][ $k ] );
+				}
+			}
+			if ( ! empty( $col['elements'] ) && is_array( $col['elements'] ) ) {
+				foreach ( $col['elements'] as $wi => $w ) {
+					if ( is_array( $w ) && isset( $w['settings'] ) && is_array( $w['settings'] ) && isset( $w['widgetType'] ) && in_array( $w['widgetType'], array( 'tourbook-logo', 'tourbook-header' ), true ) ) {
+						foreach ( array( '_margin', '_padding', '_margin_tablet', '_margin_mobile', '_padding_tablet', '_padding_mobile' ) as $k ) {
+							unset( $sec['elements'][ $ci ]['elements'][ $wi ]['settings'][ $k ] );
+						}
+					}
+				}
+			}
+		}
+	}
+	return $sec;
+}
+
+/** A top-level section holding only empty spacer / divider / html / text widgets (a stray dot or gap). */
+function tourbook_clean_is_empty_section( $sec ) {
+	$found = false;
+	$ok    = true;
+	$scan  = function ( $els ) use ( &$scan, &$found, &$ok ) {
+		foreach ( (array) $els as $e ) {
+			if ( ! is_array( $e ) ) {
+				continue;
+			}
+			if ( isset( $e['widgetType'] ) ) {
+				$t  = $e['widgetType'];
+				$st = isset( $e['settings'] ) && is_array( $e['settings'] ) ? $e['settings'] : array();
+				if ( in_array( $t, array( 'spacer', 'divider' ), true ) ) {
+					$found = true;
+				} elseif ( 'text-editor' === $t && '' === trim( wp_strip_all_tags( isset( $st['editor'] ) ? (string) $st['editor'] : '' ) ) ) {
+					$found = true;
+				} elseif ( 'html' === $t && '' === trim( isset( $st['html'] ) ? (string) $st['html'] : '' ) ) {
+					$found = true;
+				} else {
+					$ok = false;
+				}
+			}
+			if ( ! empty( $e['elements'] ) ) {
+				$scan( $e['elements'] );
+			}
+		}
+	};
+	$scan( isset( $sec['elements'] ) ? $sec['elements'] : array() );
+	return $found && $ok;
+}
+
+/** Does this top-level element contain a widget of the type? ( $title_only: a Tour header that shows the title ) */
+function tourbook_clean_has_widget( $el, $type, $title_only = false ) {
+	if ( ! is_array( $el ) ) {
+		return false;
+	}
+	if ( isset( $el['widgetType'] ) && $type === $el['widgetType'] ) {
+		$st = isset( $el['settings'] ) && is_array( $el['settings'] ) ? $el['settings'] : array();
+		return ! $title_only || ! isset( $st['show_title'] ) || '' !== (string) $st['show_title'];
+	}
+	foreach ( (array) ( isset( $el['elements'] ) ? $el['elements'] : array() ) as $c ) {
+		if ( tourbook_clean_has_widget( $c, $type, $title_only ) ) {
+			return true;
+		}
+	}
+	return false;
+}
+
+/** Old layout made like the template at the top: stray empty sections before the logo removed, logo and title sections spaced like the template. */
+function tourbook_clean_normalise( array $data ) {
+	$logo_at = null;
+	foreach ( $data as $i => $sec ) {
+		if ( tourbook_clean_has_widget( $sec, 'tourbook-logo' ) ) {
+			$logo_at = $i;
+			break;
+		}
+	}
+	if ( null !== $logo_at ) {
+		foreach ( array_keys( $data ) as $i ) {
+			if ( $i >= $logo_at ) {
+				break;
+			}
+			if ( tourbook_clean_is_empty_section( $data[ $i ] ) ) {
+				unset( $data[ $i ] );
+			}
+		}
+		$data = array_values( $data );
+	}
+	foreach ( $data as $i => $sec ) {
+		if ( is_array( $sec ) && tourbook_clean_has_widget( $sec, 'tourbook-logo' ) && ! tourbook_clean_has_widget( $sec, 'tourbook-header' ) ) {
+			$data[ $i ] = tourbook_clean_section_spacing( $sec, 17, 16, 0, 16 );
+			break;
+		}
+	}
+	foreach ( $data as $i => $sec ) {
+		if ( is_array( $sec ) && tourbook_clean_has_widget( $sec, 'tourbook-header', true ) ) {
+			$data[ $i ] = tourbook_clean_section_spacing( $sec, 16, 12, 16, 12 );
+			break;
+		}
+	}
+	return $data;
+}
+
+/** Plain text overview of an Elementor layout (sections, widgets, spacing) for comparing two tours. */
+function tourbook_layout_report( $post_id ) {
+	$data = json_decode( (string) get_post_meta( $post_id, '_elementor_data', true ), true );
+	if ( ! is_array( $data ) ) {
+		return '';
+	}
+	$sp = function ( $v ) {
+		return is_array( $v ) ? ( ( isset( $v['top'] ) ? $v['top'] : '-' ) . '/' . ( isset( $v['right'] ) ? $v['right'] : '-' ) . '/' . ( isset( $v['bottom'] ) ? $v['bottom'] : '-' ) . '/' . ( isset( $v['left'] ) ? $v['left'] : '-' ) ) : '-';
+	};
+	$w = function ( $els ) use ( &$w ) {
+		$o = array();
+		foreach ( (array) $els as $e ) {
+			if ( ! is_array( $e ) ) {
+				continue;
+			}
+			if ( isset( $e['widgetType'] ) ) {
+				$st  = isset( $e['settings'] ) && is_array( $e['settings'] ) ? $e['settings'] : array();
+				$o[] = $e['widgetType'] . ( isset( $st['_margin'] ) || isset( $st['_padding'] ) ? '(own spacing)' : '' );
+			}
+			if ( ! empty( $e['elements'] ) ) {
+				$o = array_merge( $o, $w( $e['elements'] ) );
+			}
+		}
+		return $o;
+	};
+	$lines = array();
+	foreach ( $data as $i => $sec ) {
+		$st      = isset( $sec['settings'] ) && is_array( $sec['settings'] ) ? $sec['settings'] : array();
+		$lines[] = ( $i + 1 ) . ': padding ' . $sp( isset( $st['padding'] ) ? $st['padding'] : null ) . ' margin ' . $sp( isset( $st['margin'] ) ? $st['margin'] : null ) . ' height ' . ( isset( $st['height'] ) ? $st['height'] : '-' ) . ( isset( $st['custom_height']['size'] ) ? ' ' . $st['custom_height']['size'] : '' ) . ' | ' . implode( ', ', $w( isset( $sec['elements'] ) ? $sec['elements'] : array() ) );
+	}
+	return implode( "\n", $lines );
+}
+
 /*
  * Turn the clean page on or off for one tour. Turning it on also makes sure an Elementor-built tour shows its title
  * (the theme's title is hidden on a clean page): if no Tour header widget shows the title, the title is switched on
@@ -234,7 +380,8 @@ function tourbook_clean_set( $id, $on ) {
 		$at  = null === $state['logo'] ? 0 : (int) $state['logo'] + 1;
 		array_splice( $data, $at, 0, array( $sec ) );
 	}
-	$new = wp_json_encode( $data );
+	$data = tourbook_clean_normalise( $data );
+	$new  = wp_json_encode( $data );
 	if ( ! is_string( $new ) || '' === $new ) {
 		return;
 	}
@@ -333,6 +480,12 @@ add_filter(
 /* The checkbox in the Tour details box (printed by tourbook_details_box, saved here). */
 function tourbook_clean_checkbox( $post_id ) {
 	echo '<p><input type="hidden" name="tb_clean_present" value="1"><label><input type="checkbox" name="tb_clean_page" value="1"' . checked( tourbook_is_clean_page( $post_id ), true, false ) . '> <strong>' . esc_html__( 'Clean page', 'tourbook' ) . '</strong> ' . esc_html__( '(no theme header, menu, title or date above the tour; the page starts with the logo)', 'tourbook' ) . '</label></p>';
+	if ( function_exists( 'tourbook_is_elementor_built' ) && tourbook_is_elementor_built( $post_id ) ) {
+		$r = tourbook_layout_report( $post_id );
+		if ( '' !== $r ) {
+			echo '<details><summary>' . esc_html__( 'Elementor layout overview (to compare two tours)', 'tourbook' ) . '</summary><pre style="white-space:pre-wrap;font-size:11px">' . esc_html( $r ) . '</pre></details>';
+		}
+	}
 }
 add_action(
 	'save_post_tour',
