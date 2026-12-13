@@ -257,6 +257,22 @@ function tourbook_clean_normalise( array $data ) {
 		}
 		$data = array_values( $data );
 	}
+	// Like the finished tours: a section that holds only the title header, right after the logo section, moves into it.
+	foreach ( $data as $i => $sec ) {
+		if ( is_array( $sec ) && tourbook_clean_has_widget( $sec, 'tourbook-logo' ) && ! tourbook_clean_has_widget( $sec, 'tourbook-header' ) && isset( $data[ $i + 1 ] ) && isset( $sec['elements'][0]['elements'] ) ) {
+			$next = $data[ $i + 1 ];
+			$cols = isset( $next['elements'] ) && is_array( $next['elements'] ) ? $next['elements'] : array();
+			$ws   = 1 === count( $cols ) && isset( $cols[0]['elements'] ) && is_array( $cols[0]['elements'] ) ? $cols[0]['elements'] : array();
+			if ( 1 === count( $ws ) && isset( $ws[0]['widgetType'] ) && 'tourbook-header' === $ws[0]['widgetType'] && tourbook_clean_has_widget( $next, 'tourbook-header', true ) ) {
+				$data[ $i ]['elements'][0]['elements'][] = $ws[0];
+				unset( $data[ $i + 1 ] );
+				$data = array_values( $data );
+			}
+		}
+		if ( is_array( $sec ) && tourbook_clean_has_widget( $sec, 'tourbook-logo' ) ) {
+			break;
+		}
+	}
 	foreach ( $data as $i => $sec ) {
 		if ( is_array( $sec ) && tourbook_clean_has_widget( $sec, 'tourbook-logo' ) ) {
 			$data[ $i ] = tourbook_clean_section_spacing( $sec, 17, 16, 0, 16 );
