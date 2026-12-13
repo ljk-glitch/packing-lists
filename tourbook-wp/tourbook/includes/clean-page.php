@@ -158,6 +158,94 @@ add_action(
 	99
 );
 
+
+/*
+ * Turn the clean page on or off for one tour. Turning it on also makes sure an Elementor-built tour shows its title
+ * (the theme's title is hidden on a clean page): if no Tour header widget shows the title, the title is switched on
+ * in the first Tour header widget that shows the date strip, or a Tour header section (title only) is added after the
+ * logo. Nothing else of the layout is touched; the original layout is kept in `_tb_clean_backup` and put back when the
+ * clean page is turned off (unless the layout was edited since).
+ */
+function tourbook_clean_set( $id, $on ) {
+	$id = (int) $id;
+	if ( ! $on ) {
+		delete_post_meta( $id, '_tb_clean' );
+		$backup = get_post_meta( $id, '_tb_clean_backup', true );
+		$mod    = (string) get_post_meta( $id, '_tb_clean_mod', true );
+		if ( is_string( $backup ) && '' !== $backup && $mod === md5( (string) get_post_meta( $id, '_elementor_data', true ) ) ) {
+			update_post_meta( $id, '_elementor_data', wp_slash( $backup ) );
+			if ( function_exists( 'tourbook_el_clear_cache' ) ) {
+				tourbook_el_clear_cache( $id );
+			}
+		}
+		delete_post_meta( $id, '_tb_clean_backup' );
+		delete_post_meta( $id, '_tb_clean_mod' );
+		return;
+	}
+	update_post_meta( $id, '_tb_clean', 1 );
+	if ( ! function_exists( 'tourbook_is_elementor_built' ) || ! tourbook_is_elementor_built( $id ) ) {
+		return;
+	}
+	$raw  = (string) get_post_meta( $id, '_elementor_data', true );
+	$data = json_decode( $raw, true );
+	if ( ! is_array( $data ) || '' !== (string) get_post_meta( $id, '_tb_clean_backup', true ) ) {
+		return;
+	}
+	$state = array( 'title' => false, 'kicker' => null, 'logo' => null );
+	$walk  = function ( &$els, $path ) use ( &$walk, &$state ) {
+		foreach ( $els as $i => &$e ) {
+			if ( ! is_array( $e ) ) {
+				continue;
+			}
+			if ( isset( $e['widgetType'] ) && 'tourbook-header' === $e['widgetType'] ) {
+				$st = isset( $e['settings'] ) && is_array( $e['settings'] ) ? $e['settings'] : array();
+				if ( ! isset( $st['show_title'] ) || '' !== (string) $st['show_title'] ) {
+					$state['title'] = true;
+				} elseif ( null === $state['kicker'] && ( ! isset( $st['show_kicker'] ) || '' !== (string) $st['show_kicker'] ) ) {
+					$state['kicker'] = &$e;
+				}
+			}
+			if ( isset( $e['widgetType'] ) && 'tourbook-logo' === $e['widgetType'] && null === $state['logo'] ) {
+				$state['logo'] = $path[0];
+			}
+			if ( ! empty( $e['elements'] ) && is_array( $e['elements'] ) ) {
+				$walk( $e['elements'], $path );
+			}
+		}
+	};
+	foreach ( $data as $k => &$top ) {
+		$one = array( &$top );
+		$walk( $one, array( $k ) );
+	}
+	unset( $top );
+	if ( $state['title'] ) {
+		return; // The layout already shows the title.
+	}
+	if ( is_array( $state['kicker'] ) ) {
+		$state['kicker']['settings'] = is_array( $state['kicker']['settings'] ) ? $state['kicker']['settings'] : array();
+		$state['kicker']['settings']['show_title'] = 'yes';
+	} else {
+		$px  = array( 'unit' => 'px', 'size' => 640, 'sizes' => array() );
+		$sec = tourbook_el_section(
+			array( tourbook_el_widget( 'tourbook-header', array( 'show_image' => '', 'show_title' => 'yes', 'show_kicker' => '', 'show_sub' => '' ) ) ),
+			array( 'content_width' => $px, 'padding' => array( 'unit' => 'px', 'top' => '16', 'right' => '12', 'bottom' => '16', 'left' => '12', 'isLinked' => false ) )
+		);
+		$sec = json_decode( wp_json_encode( $sec ), true );
+		$at  = null === $state['logo'] ? 0 : (int) $state['logo'] + 1;
+		array_splice( $data, $at, 0, array( $sec ) );
+	}
+	$new = wp_json_encode( $data );
+	if ( ! is_string( $new ) || '' === $new ) {
+		return;
+	}
+	update_post_meta( $id, '_tb_clean_backup', wp_slash( $raw ) );
+	update_post_meta( $id, '_elementor_data', wp_slash( $new ) );
+	update_post_meta( $id, '_tb_clean_mod', md5( $new ) );
+	if ( function_exists( 'tourbook_el_clear_cache' ) ) {
+		tourbook_el_clear_cache( $id );
+	}
+}
+
 /* ---------- Clean page for an existing tour: link in the tour list (one tour at a time, can be undone) ---------- */
 
 add_filter(
@@ -181,11 +269,7 @@ add_action(
 		if ( ! $id || 'tour' !== get_post_type( $id ) || ! current_user_can( 'edit_post', $id ) || ! check_admin_referer( 'tourbook_clean_' . $id ) ) {
 			wp_die( esc_html__( 'Not allowed.', 'tourbook' ) );
 		}
-		if ( ! empty( $_GET['on'] ) ) {
-			update_post_meta( $id, '_tb_clean', 1 );
-		} else {
-			delete_post_meta( $id, '_tb_clean' );
-		}
+		tourbook_clean_set( $id, ! empty( $_GET['on'] ) );
 		wp_safe_redirect( admin_url( 'edit.php?post_type=tour' ) );
 		exit;
 	}
@@ -237,11 +321,7 @@ add_filter(
 		}
 		foreach ( (array) $ids as $id ) {
 			if ( current_user_can( 'edit_post', (int) $id ) ) {
-				if ( 'tb_clean_on' === $action ) {
-					update_post_meta( (int) $id, '_tb_clean', 1 );
-				} else {
-					delete_post_meta( (int) $id, '_tb_clean' );
-				}
+				tourbook_clean_set( (int) $id, 'tb_clean_on' === $action );
 			}
 		}
 		return $redirect;
@@ -260,10 +340,9 @@ add_action(
 		if ( ! isset( $_POST['tourbook_nonce'], $_POST['tb_clean_present'] ) || ! wp_verify_nonce( sanitize_key( $_POST['tourbook_nonce'] ), 'tourbook_save' ) || ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) || ! current_user_can( 'edit_post', $post_id ) ) {
 			return;
 		}
-		if ( ! empty( $_POST['tb_clean_page'] ) ) {
-			update_post_meta( $post_id, '_tb_clean', 1 );
-		} else {
-			delete_post_meta( $post_id, '_tb_clean' );
+		$want = ! empty( $_POST['tb_clean_page'] );
+		if ( $want !== tourbook_is_clean_page( $post_id ) ) {
+			tourbook_clean_set( $post_id, $want );
 		}
 	}
 );
