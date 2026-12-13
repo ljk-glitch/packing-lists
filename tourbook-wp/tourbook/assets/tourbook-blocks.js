@@ -69,6 +69,11 @@
 			var msg = 'Tour Book ' + ver + ' editor check: template lock ' + ( found.templateLock ? 'FOUND and removed' : 'none' ) + ', locked blocks ' + found.lockedBlocks + ' (removed), invalid blocks ' + found.invalidBlocks + ', blocks ' + found.blocks + '.';
 			if ( errors.length ) { msg += ' Script errors: ' + errors.join(' | '); }
 			notice( msg, errors.length || found.invalidBlocks ? 'warning' : 'info' );
+			var st = document.getElementById( 'tb-editor-status' );
+			if ( st ) { st.textContent = 'editor check ran: ' + msg.replace( /^Tour Book [^ ]+ editor check: /, '' ); }
+			if ( window.tourbookEditor && window.tourbookEditor.noReport ) {
+				notice( 'This tour page is built with Elementor and has no "Tour report" widget, so text written here is not shown on the page. Edit it with Elementor, or add the Tour report widget there.', 'warning' );
+			}
 		}, 500 );
 	} );
 } )();

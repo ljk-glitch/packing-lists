@@ -12,11 +12,22 @@ add_action(
 	}
 );
 
+/** The Elementor layout of this tour contains the Tour report widget. */
+function tourbook_has_report_widget( $post_id ) {
+	return false !== strpos( (string) get_post_meta( $post_id, '_elementor_data', true ), 'tourbook-report' );
+}
+
 function tourbook_details_box( $post ) {
 	wp_nonce_field( 'tourbook_save', 'tourbook_nonce' );
 	$v = function ( $k ) use ( $post ) {
 		return get_post_meta( $post->ID, '_tb_' . $k, true );
 	};
+	// Visible status (no console needed): plugin version, whether the editor script ran, and a warning for Elementor-built tours
+	// whose page does not contain the Tour report widget (text written in the block editor is then not shown on the page).
+	echo '<p class="description"><strong>' . esc_html( sprintf( /* translators: %s: version */ __( 'Tour Book %s', 'tourbook' ), TOURBOOK_VERSION ) ) . '</strong> · <span id="tb-editor-status">' . esc_html__( 'editor check: not run (the editor script is not loaded or still starting)', 'tourbook' ) . '</span></p>';
+	if ( tourbook_is_elementor_built( $post->ID ) && ! tourbook_has_report_widget( $post->ID ) ) {
+		echo '<div class="notice notice-warning inline"><p>' . esc_html__( 'This tour page is laid out with Elementor and does not contain the "Tour report" widget, so text written in the block editor is not shown on the page. Edit the text with Elementor, or open Elementor and add the "Tour report" widget (category Tour book) where the text should appear.', 'tourbook' ) . '</p></div>';
+	}
 	echo '<p class="description">' . esc_html__( 'Everything in this box is shown on the public tour page. Partners, group, decisions and safety notes are never imported from the debrief app; keep them out of the report too.', 'tourbook' ) . '</p>';
 	if ( get_post_meta( $post->ID, '_tb_debrief_id', true ) ) {
 		echo '<p class="description">' . ( get_post_meta( $post->ID, '_tb_edited', true )
