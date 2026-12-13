@@ -52,7 +52,7 @@ News Cycle is not used for the day label: the original heading used Roboto.
 |---|---|---|
 | Image captions | News Cycle 400, 14 px, centred, colour rgba(58,58,58,.7) | Confirmed (Loris), colour from code |
 | Tour facts and conditions | Roboto 16 px, semibold (unchanged) | Confirmed (Loris: keep original) |
-| Multi-day stage overview (day list, plugin 1.3.66, Open PR) | Replaces the stage table: mockup A chosen by Loris. Day number Roboto 26 px 700, km Roboto 22 px 700 (20 px on phones), climb / time / high point and the evening-run line in the mono caps of the header strip (11 px, 10 px), date 11 px | Confirmed layout (mockup A); the sizes are from the mockup, not yet re-confirmed |
+| Multi-day stage overview (day list, plugin 1.3.67, Open PR) | Replaces the stage table: mockup A chosen by Loris. Day number Roboto 26 px 700, km Roboto 22 px 700 (20 px on phones), climb / time / high point and the evening-run line in the mono caps of the header strip (11 px, 10 px), date 11 px | Confirmed layout (mockup A); the sizes are from the mockup, not yet re-confirmed |
 | Stats numbers | scale 14 to 32 px, bold (unchanged) | Existing design |
 | Links | colour inherits, underlined | Existing |
 
