@@ -578,7 +578,9 @@ body.single-tour { overflow-x: clip; }
 .tb-report .tb-date, .tb-report .is-style-tb-date, .tb-report p.has-xs-font-size { font-family: var(--tb-font-head); font-size: var(--tb-fs-xs, 11px); font-weight: 500; line-height: 1.4; letter-spacing: 2px; text-transform: uppercase; text-align: center; color: #6e6e6e; margin: 60px 0 10px; }
 .tb-report :is(h2, h3, h4):empty { display: none; }
 /* Clean tour page (new tours, body class tb-clean): the page starts with the logo, nothing of the theme above it. */
-body.tb-clean :is(#masthead, #site-header, header.site-header, header.page-header, .site-header, .elementor-location-header, header[data-elementor-type="header"], .entry-header, .page-header, .post-header, .entry-meta, .posted-on, .byline, .post-meta) { display: none !important; }
+body.tb-clean :is(.wp-site-blocks > header, header.wp-block-template-part, .wp-block-post-title, .wp-block-post-date, .wp-block-post-author, .wp-block-post-terms, #masthead, #site-header, header.site-header, header.page-header, .site-header, .elementor-location-header, header[data-elementor-type="header"], .entry-header, .page-header, .post-header, .entry-meta, .posted-on, .byline, .post-meta) { display: none !important; }
+body.tb-clean .wp-site-blocks { padding-top: 0 !important; }
+body.tb-clean .wp-site-blocks > main, body.tb-clean .wp-site-blocks > .wp-block-group:first-of-type { margin-top: 0 !important; padding-top: 0 !important; }
 body.tb-clean :is(.site-main, #content, #primary, main, article.tour, .entry-content, .page-content) { padding-top: 0 !important; margin-top: 0 !important; }
 .tb-clean-own .tb-logo { margin: 0; padding: 17px 0 16px; }
 .tb-clean-own .tb-logo img { width: 130px; max-width: 130px; }
