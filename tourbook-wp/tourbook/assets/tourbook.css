@@ -580,6 +580,7 @@ body.single-tour { overflow-x: clip; }
 /* Clean tour page (new tours, body class tb-clean): the page starts with the logo, nothing of the theme above it. */
 body.tb-clean :is(.wp-site-blocks > header, header.wp-block-template-part, .wp-block-post-title, .wp-block-post-date, .wp-block-post-author, .wp-block-post-terms, #masthead, #site-header, header.site-header, header.page-header, .site-header, .elementor-location-header, header[data-elementor-type="header"], .entry-header, .page-header, .post-header, .entry-meta, .posted-on, .byline, .post-meta) { display: none !important; }
 body.tb-clean .wp-site-blocks { padding-top: 0 !important; }
+body.tb-clean :is(.wp-site-blocks > *, .wp-site-blocks > main > *, .wp-block-post-content, .wp-block-post-content > *):not(footer) { margin-block-start: 0 !important; }
 body.tb-clean .wp-site-blocks > main, body.tb-clean .wp-site-blocks > .wp-block-group:first-of-type { margin-top: 0 !important; padding-top: 0 !important; }
 body.tb-clean :is(.site-main, #content, #primary, main, article.tour, .entry-content, .page-content) { padding-top: 0 !important; margin-top: 0 !important; }
 .tb-clean-own .tb-logo { margin: 0; padding: 17px 0 16px; }

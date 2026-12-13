@@ -326,11 +326,29 @@ function tourbook_clean_set( $id, $on ) {
 		}
 		delete_post_meta( $id, '_tb_clean_backup' );
 		delete_post_meta( $id, '_tb_clean_mod' );
+		$tpl = get_post_meta( $id, '_tb_clean_tpl', true );
+		if ( false !== $tpl && '' !== (string) get_post_meta( $id, '_tb_clean_tpl_set', true ) ) {
+			if ( '' === (string) $tpl ) {
+				delete_post_meta( $id, '_wp_page_template' );
+			} else {
+				update_post_meta( $id, '_wp_page_template', $tpl );
+			}
+		}
+		delete_post_meta( $id, '_tb_clean_tpl' );
+		delete_post_meta( $id, '_tb_clean_tpl_set' );
 		return;
 	}
 	update_post_meta( $id, '_tb_clean', 1 );
 	if ( ! function_exists( 'tourbook_is_elementor_built' ) || ! tourbook_is_elementor_built( $id ) ) {
 		return;
+	}
+	// An old tour often has no page template, so the theme's single-post template (header, title, date, spacing) wraps it.
+	// New tours get the Elementor page layout of Tour book → Tour pages; give this one the same (the old value is kept).
+	$cur = (string) get_post_meta( $id, '_wp_page_template', true );
+	if ( 0 !== strpos( $cur, 'elementor_' ) && function_exists( 'tourbook_layout_template' ) && '' === (string) get_post_meta( $id, '_tb_clean_tpl_set', true ) ) {
+		update_post_meta( $id, '_tb_clean_tpl', $cur );
+		update_post_meta( $id, '_tb_clean_tpl_set', 1 );
+		update_post_meta( $id, '_wp_page_template', tourbook_layout_template() );
 	}
 	$raw  = (string) get_post_meta( $id, '_elementor_data', true );
 	$data = json_decode( $raw, true );
