@@ -63,4 +63,9 @@ ok( 'profile map points: trimmed start is null, public part has coordinates', 21
 ok( 'profile map points: no public line means no points at all', array() === tourbook_profile_map_points( array( 'profile' => $profile, 'pll' => $pll, 'line' => array() ) ) );
 ok( 'profile map points: mismatched arrays are ignored', array() === tourbook_profile_map_points( array( 'profile' => $profile, 'pll' => array_slice( $pll, 1 ), 'line' => $line ) ) );
 
+/* every file of includes/ is loaded: by tourbook.php, or (elementor-widgets.php) by another include. A lost require line once left the clean-page code unloaded. */
+$main = file_get_contents( __DIR__ . '/../tourbook/tourbook.php' ); $inc = glob( __DIR__ . '/../tourbook/includes/*.php' ); $all_src = $main; foreach ( $inc as $f ) { $all_src .= file_get_contents( $f ); }
+foreach ( $inc as $f ) { $b = basename( $f ); ok( "loaded: includes/$b", false !== strpos( $all_src, "includes/$b" ) && ( false !== strpos( $main, "includes/$b" ) || false !== strpos( str_replace( file_get_contents( $f ), '', $all_src ), $b ) ), 'no require line' ); }
+ok( 'version in tourbook.php, TOURBOOK_VERSION and readme.txt agree', preg_match( '/Version:\s+(\S+)/', $main, $a ) && preg_match( "/TOURBOOK_VERSION', '([^']+)/", $main, $b ) && preg_match( '/Stable tag: (\S+)/', file_get_contents( __DIR__ . '/../tourbook/readme.txt' ), $c ) && $a[1] === $b[1] && $b[1] === $c[1] );
+
 echo $fails ? "\n$fails FAILED\n" : "\nall passed\n"; exit( $fails ? 1 : 0 );
