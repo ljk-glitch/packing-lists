@@ -125,10 +125,12 @@ add_action(
 	'enqueue_block_editor_assets',
 	function () {
 		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
-		if ( ! $screen || 'tour' !== $screen->post_type ) {
+		$type   = $screen && ! empty( $screen->post_type ) ? $screen->post_type : (string) get_post_type();
+		if ( 'tour' !== $type ) {
 			return;
 		}
-		wp_enqueue_script( 'tourbook-blocks', TOURBOOK_URL . 'assets/tourbook-blocks.js', array( 'wp-blocks', 'wp-dom-ready' ), TOURBOOK_VERSION, true );
+		wp_enqueue_script( 'tourbook-blocks', TOURBOOK_URL . 'assets/tourbook-blocks.js', array( 'wp-blocks', 'wp-data', 'wp-dom-ready', 'wp-notices' ), TOURBOOK_VERSION, true );
+		wp_add_inline_script( 'tourbook-blocks', 'window.tourbookEditor=' . wp_json_encode( array( 'version' => TOURBOOK_VERSION ) ) . ';', 'before' );
 	}
 );
 
