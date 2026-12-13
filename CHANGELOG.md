@@ -4,6 +4,8 @@ Newest first. Update in the same PR as every change (project rule). Plugin histo
 
 ## 2026-12-14
 
+- **Switch for the tour editor extras (Open PR)**: plugin 1.3.69. Tour book → Tour pages → *Tour editor extras* (on by default). Off = the plain WordPress editor in tours: no size presets, no editor look, no Day label style, no lock check or notice. For finding out whether one of these gets in the way of writing (the paragraph problem on old tours is **still unexplained**: text exists, the block editor canvas looked empty and typing did not work).
+
 - **Tour report widget: link to the text editor (Open PR)**: plugin 1.3.68. The widget only shows the text of the tour; it cannot be typed into in Elementor, by design since 1.3.49 (Elementor's own Text Editor widget can). In the Elementor preview the widget now shows a link "Edit this text in the WordPress editor". Not visible to visitors.
 
 - **Editor status in the Tour details box, warning for Elementor tours without the report widget (Open PR)**: plugin 1.3.67. The box now shows the plugin version and whether the editor script ran, even where the editor notice is not seen. An Elementor-built tour whose page has no *Tour report* widget shows a warning (also in the editor): text written in the block editor is not shown on such a page, because its text lives in Elementor widgets. Reported again on an old tour (Andorra Coronallacs); the cause there is **Unverified**: candidates are this missing widget, an Elementor overlay over the editor, or the one-time repair of 1.3.51 (see runbook), which replaced the content of Elementor-built tours without block markup by the empty layout.
