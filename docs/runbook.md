@@ -114,6 +114,7 @@ A tour page must start with the logo: no theme header or menu, no second title, 
 2. **Day label:** a paragraph with the *Day label* style (Styles panel), the class `tb-date`, or the XS size; all look the same.
 3. **Sizes** XS to XXL are the same in the block sidebar (Typography) and as Elementor CSS classes `tb-t-xs` ... `tb-t-xxl`; see [../STYLE_GUIDE.md](../STYLE_GUIDE.md).
 4. **Elementor is optional:** use it only for advanced gallery arrangements and final visual tweaks. The *Tour report* widget shows the Gutenberg text with the same typography; Elementor saves never overwrite the Gutenberg content.
+5. **One editor at a time.** The WordPress editor saves the text (post content), Elementor saves the layout (its own data); each tab works from the copy it loaded. With both open, a later save or autosave from the older tab can overwrite what the other saved. Rule: finish in one editor, press Update, close that tab, then open the other (or reload it) before continuing. The plugin already stops an Elementor save from replacing the written text (since 1.3.49), but not a stale block-editor tab from replacing text, and not a stale Elementor tab from replacing the layout. WordPress's "someone is editing" lock does not warn when it is the same user in two tabs, so the plugin cannot cheaply detect this (**Planned** only if it keeps happening: a notice when the tour was saved by the other editor after this tab loaded).
 
 ## Tour editor: cannot type, or the canvas is tiny (Open PR, plugin 1.3.72)
 
