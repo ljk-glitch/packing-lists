@@ -190,3 +190,80 @@ add_action(
 		exit;
 	}
 );
+
+/* ---------- Where to switch it: column in the tour list, bulk action, checkbox in the Tour details box ---------- */
+
+function tourbook_clean_toggle_url( $id, $on ) {
+	return wp_nonce_url( admin_url( 'admin-post.php?action=tourbook_clean_toggle&post=' . (int) $id . '&on=' . ( $on ? 1 : 0 ) ), 'tourbook_clean_' . (int) $id );
+}
+
+add_filter(
+	'manage_tour_posts_columns',
+	function ( $c ) {
+		$c['tb_clean'] = __( 'Page', 'tourbook' );
+		return $c;
+	}
+);
+add_action(
+	'manage_tour_posts_custom_column',
+	function ( $col, $id ) {
+		if ( 'tb_clean' !== $col ) {
+			return;
+		}
+		$on = tourbook_is_clean_page( $id );
+		if ( ! current_user_can( 'edit_post', $id ) ) {
+			echo esc_html( $on ? __( 'clean', 'tourbook' ) : __( 'old', 'tourbook' ) );
+			return;
+		}
+		echo esc_html( $on ? __( 'clean', 'tourbook' ) : __( 'old', 'tourbook' ) ) . ' · <a href="' . esc_url( tourbook_clean_toggle_url( $id, ! $on ) ) . '">' . esc_html( $on ? __( 'use old page', 'tourbook' ) : __( 'use clean page', 'tourbook' ) ) . '</a>'; // phpcs:ignore WordPress.Security.EscapeOutput
+	},
+	10,
+	2
+);
+
+add_filter(
+	'bulk_actions-edit-tour',
+	function ( $a ) {
+		$a['tb_clean_on']  = __( 'Use clean page', 'tourbook' );
+		$a['tb_clean_off'] = __( 'Use old page', 'tourbook' );
+		return $a;
+	}
+);
+add_filter(
+	'handle_bulk_actions-edit-tour',
+	function ( $redirect, $action, $ids ) {
+		if ( ! in_array( $action, array( 'tb_clean_on', 'tb_clean_off' ), true ) ) {
+			return $redirect;
+		}
+		foreach ( (array) $ids as $id ) {
+			if ( current_user_can( 'edit_post', (int) $id ) ) {
+				if ( 'tb_clean_on' === $action ) {
+					update_post_meta( (int) $id, '_tb_clean', 1 );
+				} else {
+					delete_post_meta( (int) $id, '_tb_clean' );
+				}
+			}
+		}
+		return $redirect;
+	},
+	10,
+	3
+);
+
+/* The checkbox in the Tour details box (printed by tourbook_details_box, saved here). */
+function tourbook_clean_checkbox( $post_id ) {
+	echo '<p><input type="hidden" name="tb_clean_present" value="1"><label><input type="checkbox" name="tb_clean_page" value="1"' . checked( tourbook_is_clean_page( $post_id ), true, false ) . '> <strong>' . esc_html__( 'Clean page', 'tourbook' ) . '</strong> ' . esc_html__( '(no theme header, menu, title or date above the tour; the page starts with the logo)', 'tourbook' ) . '</label></p>';
+}
+add_action(
+	'save_post_tour',
+	function ( $post_id ) {
+		if ( ! isset( $_POST['tourbook_nonce'], $_POST['tb_clean_present'] ) || ! wp_verify_nonce( sanitize_key( $_POST['tourbook_nonce'] ), 'tourbook_save' ) || ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) || ! current_user_can( 'edit_post', $post_id ) ) {
+			return;
+		}
+		if ( ! empty( $_POST['tb_clean_page'] ) ) {
+			update_post_meta( $post_id, '_tb_clean', 1 );
+		} else {
+			delete_post_meta( $post_id, '_tb_clean' );
+		}
+	}
+);
