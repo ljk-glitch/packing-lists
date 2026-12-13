@@ -130,7 +130,10 @@ add_action(
 			return;
 		}
 		wp_enqueue_script( 'tourbook-blocks', TOURBOOK_URL . 'assets/tourbook-blocks.js', array( 'wp-blocks', 'wp-data', 'wp-dom-ready', 'wp-notices' ), TOURBOOK_VERSION, true );
-		wp_add_inline_script( 'tourbook-blocks', 'window.tourbookEditor=' . wp_json_encode( array( 'version' => TOURBOOK_VERSION ) ) . ';', 'before' );
+		wp_add_inline_script( 'tourbook-blocks', 'window.tourbookEditor=' . wp_json_encode( array(
+				'version'    => TOURBOOK_VERSION,
+				'noReport'   => (bool) ( ( $pid = (int) get_the_ID() ) && tourbook_is_elementor_built( $pid ) && ! tourbook_has_report_widget( $pid ) ),
+			) ) . ';', 'before' );
 	}
 );
 
