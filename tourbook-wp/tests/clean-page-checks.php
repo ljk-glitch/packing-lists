@@ -18,7 +18,7 @@ function titles( $json ) { return substr_count( $json, '"show_title":"yes"' ); }
 $old = json_encode( array( sec( wd( 'tourbook-logo' ) ), sec( wd( 'tourbook-header', array( 'show_title' => '', 'show_kicker' => 'yes' ) ) ), sec( wd( 'tourbook-stats' ) ) ) );
 $store[1]['_elementor_data'] = $old; tourbook_clean_set( 1, true );
 ok( 'clean flag set', 1 === $store[1]['_tb_clean'] );
-ok( 'title switched on in the existing header widget, no extra section', 1 === titles( $store[1]['_elementor_data'] ) && 3 === count( json_decode( $store[1]['_elementor_data'], true ) ), $store[1]['_elementor_data'] );
+ok( 'title switched on in the existing header widget, which moves into the logo section', 1 === titles( $store[1]['_elementor_data'] ) && 2 === count( json_decode( $store[1]['_elementor_data'], true ) ), $store[1]['_elementor_data'] );
 ok( 'other widgets untouched', false !== strpos( $store[1]['_elementor_data'], 'tourbook-stats' ) && false !== strpos( $store[1]['_elementor_data'], 'tourbook-logo' ) );
 tourbook_clean_set( 1, false );
 ok( 'turning off restores the layout exactly', $store[1]['_elementor_data'] === $old && ! isset( $store[1]['_tb_clean'] ) );
@@ -39,10 +39,10 @@ ok( 'layout with a title is left alone', $store[3]['_elementor_data'] === $ok &&
 $big = array( 'padding' => array( 'unit' => 'px', 'top' => '120', 'right' => '0', 'bottom' => '60', 'left' => '0' ), 'height' => 'min-height', 'custom_height' => array( 'size' => 300 ) );
 $s0 = sec( wd( 'spacer' ) ); $s1 = sec( wd( 'tourbook-logo' ) ); $s1['settings'] = $big; $s2 = sec( wd( 'tourbook-header', array( 'show_title' => '', 'show_kicker' => 'yes' ) ) ); $s2['settings'] = $big;
 $store[4]['_elementor_data'] = json_encode( array( $s0, $s1, $s2, sec( wd( 'tourbook-stats' ) ) ) ); tourbook_clean_set( 4, true ); $d = json_decode( $store[4]['_elementor_data'], true );
-ok( 'stray empty section above the logo is removed', 3 === count( $d ) && 'tourbook-logo' === $d[0]['elements'][0]['elements'][0]['widgetType'] );
+ok( 'stray empty section above the logo is removed', 2 === count( $d ) && 'tourbook-logo' === $d[0]['elements'][0]['elements'][0]['widgetType'] );
 ok( 'logo section spaced like the template', '17' === $d[0]['settings']['padding']['top'] && ! isset( $d[0]['settings']['custom_height'] ) );
-ok( 'title section spaced like the template', '16' === $d[1]['settings']['padding']['top'] && ! isset( $d[1]['settings']['height'] ) );
-ok( 'sections after the header are not touched', 'tourbook-stats' === $d[2]['elements'][0]['elements'][0]['widgetType'] && array() === $d[2]['settings'] );
+ok( 'logo section (now with the title) has no fixed height', ! isset( $d[0]['settings']['height'] ) && ! isset( $d[0]['settings']['custom_height'] ) );
+ok( 'sections after the header are not touched', 'tourbook-stats' === $d[1]['elements'][0]['elements'][0]['widgetType'] && array() === $d[1]['settings'] );
 tourbook_clean_set( 4, false );
 ok( 'turning off restores the old layout', $store[4]['_elementor_data'] === json_encode( array( $s0, $s1, $s2, sec( wd( 'tourbook-stats' ) ) ) ) );
 ok( 'layout report lists sections', false !== strpos( tourbook_layout_report( 4 ), '1: padding' ) );
@@ -54,4 +54,16 @@ tourbook_clean_set( 5, false );
 ok( 'turning off removes it again (there was none)', ! isset( $store[5]['_wp_page_template'] ) );
 $store[6]['_elementor_data'] = $ok; $store[6]['_wp_page_template'] = 'elementor_canvas'; tourbook_clean_set( 6, true ); tourbook_clean_set( 6, false );
 ok( 'an Elementor template already set is left as it is', 'elementor_canvas' === $store[6]['_wp_page_template'] );
+
+// 6. Andorra Coronallacs layout (overview pasted by Loris, shape only): logo section, separate header section (strip), lead text, hero header, stats, report, ...
+$h2 = sec( wd( 'tourbook-header', array( 'show_title' => '', 'show_kicker' => 'yes' ) ) ); $h2['settings'] = array( 'padding' => array( 'top' => '16', 'right' => '12', 'bottom' => '16', 'left' => '12' ) );
+$l1 = sec( wd( 'tourbook-logo' ) ); $l1['settings'] = array( 'padding' => array( 'top' => '17', 'right' => '16', 'bottom' => '0', 'left' => '16' ) );
+$andorra = array( $l1, $h2, sec( wd( 'text-editor', array( 'editor' => '<p>lead</p>' ) ) ), sec( wd( 'tourbook-header', array( 'show_image' => 'yes', 'show_title' => '', 'show_kicker' => '', 'show_sub' => '' ) ) ), sec( wd( 'tourbook-stats' ) ), sec( wd( 'tourbook-report' ) ), sec( wd( 'heading', array( 'title' => 'x' ) ) ) );
+$store[7]['_elementor_data'] = json_encode( $andorra ); tourbook_clean_set( 7, true ); $d = json_decode( $store[7]['_elementor_data'], true );
+ok( 'Andorra: title header merged into the logo section, section count minus one', 6 === count( $d ) && 'tourbook-logo' === $d[0]['elements'][0]['elements'][0]['widgetType'] && 'tourbook-header' === $d[0]['elements'][0]['elements'][1]['widgetType'] );
+ok( 'Andorra: that header shows the title and the strip', 'yes' === $d[0]['elements'][0]['elements'][1]['settings']['show_title'] && 'yes' === $d[0]['elements'][0]['elements'][1]['settings']['show_kicker'] );
+ok( 'Andorra: logo section has the template spacing', '17' === $d[0]['settings']['padding']['top'] && '0' === $d[0]['settings']['padding']['bottom'] );
+ok( 'Andorra: lead text, hero header, stats, report follow in order', array( 'text-editor', 'tourbook-header', 'tourbook-stats', 'tourbook-report' ) === array_map( function ( $x ) { return $x['elements'][0]['elements'][0]['widgetType']; }, array_slice( $d, 1, 4 ) ) );
+tourbook_clean_set( 7, false );
+ok( 'Andorra: turning off restores it exactly', $store[7]['_elementor_data'] === json_encode( $andorra ) );
 exit( $fails ? 1 : 0 );
