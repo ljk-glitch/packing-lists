@@ -258,13 +258,13 @@ function tourbook_clean_normalise( array $data ) {
 		$data = array_values( $data );
 	}
 	foreach ( $data as $i => $sec ) {
-		if ( is_array( $sec ) && tourbook_clean_has_widget( $sec, 'tourbook-logo' ) && ! tourbook_clean_has_widget( $sec, 'tourbook-header' ) ) {
+		if ( is_array( $sec ) && tourbook_clean_has_widget( $sec, 'tourbook-logo' ) ) {
 			$data[ $i ] = tourbook_clean_section_spacing( $sec, 17, 16, 0, 16 );
 			break;
 		}
 	}
 	foreach ( $data as $i => $sec ) {
-		if ( is_array( $sec ) && tourbook_clean_has_widget( $sec, 'tourbook-header', true ) ) {
+		if ( is_array( $sec ) && tourbook_clean_has_widget( $sec, 'tourbook-header', true ) && ! tourbook_clean_has_widget( $sec, 'tourbook-logo' ) ) {
 			$data[ $i ] = tourbook_clean_section_spacing( $sec, 16, 12, 16, 12 );
 			break;
 		}
@@ -389,14 +389,23 @@ function tourbook_clean_set( $id, $on ) {
 		$state['kicker']['settings'] = is_array( $state['kicker']['settings'] ) ? $state['kicker']['settings'] : array();
 		$state['kicker']['settings']['show_title'] = 'yes';
 	} else {
+		$hdr = tourbook_el_widget( 'tourbook-header', array( 'show_image' => '', 'show_title' => 'yes', 'show_kicker' => '', 'show_sub' => '' ) );
+		$hdr = json_decode( wp_json_encode( $hdr ), true );
+		if ( null !== $state['logo'] && isset( $data[ $state['logo'] ]['elements'][0]['elements'] ) && is_array( $data[ $state['logo'] ]['elements'][0]['elements'] ) ) {
+			// Like the finished tours: logo and title in the same section (no extra gap between them).
+			$data[ $state['logo'] ]['elements'][0]['elements'][] = $hdr;
+			$state['kicker'] = false;
+		}
 		$px  = array( 'unit' => 'px', 'size' => 640, 'sizes' => array() );
 		$sec = tourbook_el_section(
 			array( tourbook_el_widget( 'tourbook-header', array( 'show_image' => '', 'show_title' => 'yes', 'show_kicker' => '', 'show_sub' => '' ) ) ),
 			array( 'content_width' => $px, 'padding' => array( 'unit' => 'px', 'top' => '16', 'right' => '12', 'bottom' => '16', 'left' => '12', 'isLinked' => false ) )
 		);
 		$sec = json_decode( wp_json_encode( $sec ), true );
-		$at  = null === $state['logo'] ? 0 : (int) $state['logo'] + 1;
-		array_splice( $data, $at, 0, array( $sec ) );
+		if ( false !== $state['kicker'] ) {
+			$at = null === $state['logo'] ? 0 : (int) $state['logo'] + 1;
+			array_splice( $data, $at, 0, array( $sec ) );
+		}
 	}
 	$data = tourbook_clean_normalise( $data );
 	$new  = wp_json_encode( $data );

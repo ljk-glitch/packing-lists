@@ -26,8 +26,8 @@ ok( 'turning off restores the layout exactly', $store[1]['_elementor_data'] === 
 // 2. layout without any header widget: a title section is added after the logo
 $bare = json_encode( array( sec( wd( 'tourbook-logo' ) ), sec( wd( 'tourbook-stats' ) ) ) );
 $store[2]['_elementor_data'] = $bare; tourbook_clean_set( 2, true ); $d = json_decode( $store[2]['_elementor_data'], true );
-ok( 'section added right after the logo', 3 === count( $d ) && 'tourbook-header' === $d[1]['elements'][0]['elements'][0]['widgetType'] && 'tourbook-stats' === $d[2]['elements'][0]['elements'][0]['widgetType'] );
-$d[2]['settings']['x'] = 1; $store[2]['_elementor_data'] = json_encode( $d ); tourbook_clean_set( 2, false );
+ok( 'title header goes into the logo section (like the finished tours), no extra section', 2 === count( $d ) && 'tourbook-logo' === $d[0]['elements'][0]['elements'][0]['widgetType'] && 'tourbook-header' === $d[0]['elements'][0]['elements'][1]['widgetType'] && 'tourbook-stats' === $d[1]['elements'][0]['elements'][0]['widgetType'] );
+$d[1]['settings']['x'] = 1; $store[2]['_elementor_data'] = json_encode( $d ); tourbook_clean_set( 2, false );
 ok( 'edited since: turning off does not overwrite the new layout', false !== strpos( $store[2]['_elementor_data'], '"x":1' ) );
 
 // 3. layout that already shows the title: unchanged
