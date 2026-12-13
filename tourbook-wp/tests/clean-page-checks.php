@@ -5,7 +5,7 @@ define( 'ABSPATH', '/tmp/' ); define( 'TOURBOOK_DIR', __DIR__ . '/../tourbook/' 
 $fails = 0; function ok( $n, $c, $x = '' ) { global $fails; echo ( $c ? 'PASS ' : 'FAIL ' ) . $n . ( $c || '' === $x ? '' : '  -> ' . $x ) . "\n"; if ( ! $c ) { $fails++; } }
 function add_action() {} function add_filter() {} function __( $s ) { return $s; } function wp_json_encode( $v, $f = 0 ) { return json_encode( $v, $f ); } function wp_slash( $v ) { return $v; }
 $store = array(); function update_post_meta( $i, $k, $v ) { global $store; $store[ $i ][ $k ] = $v; } function delete_post_meta( $i, $k ) { global $store; unset( $store[ $i ][ $k ] ); } function get_post_meta( $i, $k ) { global $store; return $store[ $i ][ $k ] ?? ''; }
-function tourbook_is_elementor_built( $id ) { return true; } function tourbook_el_clear_cache() {}
+function tourbook_is_elementor_built( $id ) { return true; } function tourbook_el_clear_cache() {} function tourbook_layout_template() { return 'elementor_header_footer'; }
 function tourbook_el_id() { static $n = 0; return 'x' . ++$n; }
 function tourbook_el_widget( $t, $s = array() ) { return array( 'id' => tourbook_el_id(), 'elType' => 'widget', 'widgetType' => $t, 'settings' => (object) $s, 'elements' => array() ); }
 function tourbook_el_section( $w, $s = array() ) { return array( 'id' => tourbook_el_id(), 'elType' => 'section', 'settings' => (object) $s, 'elements' => array( array( 'id' => tourbook_el_id(), 'elType' => 'column', 'settings' => array(), 'elements' => $w ) ) ); }
@@ -46,4 +46,12 @@ ok( 'sections after the header are not touched', 'tourbook-stats' === $d[2]['ele
 tourbook_clean_set( 4, false );
 ok( 'turning off restores the old layout', $store[4]['_elementor_data'] === json_encode( array( $s0, $s1, $s2, sec( wd( 'tourbook-stats' ) ) ) ) );
 ok( 'layout report lists sections', false !== strpos( tourbook_layout_report( 4 ), '1: padding' ) );
+
+// 5. old tour without a page template gets the Elementor layout of new tours; turning off puts the old value back
+$store[5]['_elementor_data'] = $ok; tourbook_clean_set( 5, true );
+ok( 'old tour gets the Elementor page template', 'elementor_header_footer' === $store[5]['_wp_page_template'] );
+tourbook_clean_set( 5, false );
+ok( 'turning off removes it again (there was none)', ! isset( $store[5]['_wp_page_template'] ) );
+$store[6]['_elementor_data'] = $ok; $store[6]['_wp_page_template'] = 'elementor_canvas'; tourbook_clean_set( 6, true ); tourbook_clean_set( 6, false );
+ok( 'an Elementor template already set is left as it is', 'elementor_canvas' === $store[6]['_wp_page_template'] );
 exit( $fails ? 1 : 0 );
