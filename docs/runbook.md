@@ -119,5 +119,5 @@ A tour page must start with the logo: no theme header or menu, no second title, 
 
 1. Collapse the *Tour details* box (since 1.3.70 it starts collapsed): its panel can take most of the editor height, and the console or a small window leave almost no canvas.
 2. The plugin version is in the title of that box. A red-flag badge in the bottom-left corner appears only if the editor script did not run or a lock was found; add `&tbdebug=1` to the editor address to always show the check.
-3. Elementor's Angie plugin hooks into the block editor and logs errors; if typing still fails, deactivate it as a test (**Unverified** as cause).
+3. Angie (Elementor AI) hooks into the block editor and logs errors. On 2026-12-13 typing in an old tour's editor worked again after Angie was deactivated, at the same time as the Tour details box was collapsed (1.3.70): the cause is one of the two, **Unverified** which. If typing fails, deactivate Angie as a test.
 4. Tour book → Tour pages → *Tour editor extras* off gives the plain WordPress editor in tours.
