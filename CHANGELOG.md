@@ -4,6 +4,8 @@ Newest first. Update in the same PR as every change (project rule). Plugin histo
 
 ## 2026-12-14
 
+- **Runbook: one editor at a time (docs only)**: work in either Elementor or the WordPress editor, Update, close, reload before switching; both open at once can overwrite each other.
+
 <<<<<<< HEAD
 =======
 - **Clean page keeps the tour title on old Elementor tours (Open PR, untested in a real WordPress)**: plugin 1.3.75. Loris: after *use clean page* on Andorra Coronallacs the topo-line title block was missing. The theme's own title is hidden on a clean page, and that old layout has no Tour header widget that shows the title (its title came from the theme). Turning the clean page on now checks the Elementor layout: if no Tour header widget shows the title, the title is switched on in the first Tour header widget that shows the date strip, or a title-only Tour header section is added after the logo. Nothing else is touched. The original layout is saved (`_tb_clean_backup`) and put back by *use old page*, unless the layout was edited in the meantime. New test `tests/clean-page-checks.php`. The Andorra layout itself could not be read from here (**Unverified** that this is its cause).
