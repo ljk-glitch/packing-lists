@@ -1,6 +1,6 @@
 # Style guide (Tour Book)
 
-Single place for exact styling values. **Status: expanded in plugin 1.3.61 (Open PR); only values read from code or confirmed by Loris, no new styling decisions;** the design principles stay in [docs/design-system.md](docs/design-system.md). Values live in code in `tourbook-wp/tourbook/assets/tourbook-tokens.css` (tokens) and `tourbook.css`; change them there, then update this file.
+Single place for exact styling values. **Status: expanded in plugin 1.3.62 (Open PR); only values read from code or confirmed by Loris, no new styling decisions;** the design principles stay in [docs/design-system.md](docs/design-system.md). Values live in code in `tourbook-wp/tourbook/assets/tourbook-tokens.css` (tokens) and `tourbook.css`; change them there, then update this file.
 
 Legend: **Confirmed** = read from Loris's Elementor panel or from the plugin's saved template. **Measured** = derived from screenshots (assumes a 2x display, 3024 px = 1512 CSS px); close, not exact. **Unresolved** = not known; needs a value from Loris's Elementor (Typography panel of the widget or Inspect in the browser). The live site cannot be read from here.
 
@@ -69,7 +69,7 @@ News Cycle is not used for the day label: the original heading used Roboto.
 
 WordPress's own default sizes are hidden in tour editors. Typography set on a widget in Elementor's panel wins over the class.
 
-## Stage pattern ("Tour Book – Stage", plugin 1.3.61, Open PR)
+## Stage pattern ("Tour Book – Stage", plugin 1.3.62, Open PR)
 
 Unsynced block pattern and the starting content of NEW tours. Order and spacing (Loris's acceptance criteria 2 and 3):
 

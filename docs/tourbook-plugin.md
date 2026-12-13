@@ -55,7 +55,7 @@ Admin pages (Tour book menu): Start here (`tourbook-start`), Settings (`tourbook
 
 `includes/typography.php`, `assets/tourbook-tokens.css` (tokens, bundled fonts, preset and `tb-t-*` classes) and `assets/tourbook-editor.css` (narrative look in the editor). The tokens file is a dependency of the `tourbook` stylesheet and is injected into the tour editor with the editor CSS via `block_editor_settings_all` (tours only), together with the font size presets XS..XXL. Scope: tour pages (`.single-tour`), Tour book widgets and the tour editor; nothing else on the site. Details and values: [design-system.md](design-system.md). Untested in a real block editor and Elementor (**Unverified**), in particular that the presets replace WordPress's default sizes.
 
-## Clean tour page and stage pattern (Open PR, 1.3.61)
+## Clean tour page and stage pattern (Open PR, 1.3.62)
 
 `includes/clean-page.php`. **Implemented, unverified in a live WordPress.**
 

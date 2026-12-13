@@ -131,3 +131,36 @@ add_action(
 		wp_enqueue_script( 'tourbook-blocks', TOURBOOK_URL . 'assets/tourbook-blocks.js', array( 'wp-blocks', 'wp-dom-ready' ), TOURBOOK_VERSION, true );
 	}
 );
+
+/* ---------- Clean page for an existing tour: link in the tour list (one tour at a time, can be undone) ---------- */
+
+add_filter(
+	'post_row_actions',
+	function ( $actions, $post ) {
+		if ( 'tour' === $post->post_type && current_user_can( 'edit_post', $post->ID ) ) {
+			$on                     = tourbook_is_clean_page( $post->ID );
+			$url                    = wp_nonce_url( admin_url( 'admin-post.php?action=tourbook_clean_toggle&post=' . $post->ID . '&on=' . ( $on ? 0 : 1 ) ), 'tourbook_clean_' . $post->ID );
+			$actions['tb_clean']    = '<a href="' . esc_url( $url ) . '">' . esc_html( $on ? __( 'Back to the old page', 'tourbook' ) : __( 'Use clean page', 'tourbook' ) ) . '</a>';
+		}
+		return $actions;
+	},
+	10,
+	2
+);
+
+add_action(
+	'admin_post_tourbook_clean_toggle',
+	function () {
+		$id = isset( $_GET['post'] ) ? absint( $_GET['post'] ) : 0;
+		if ( ! $id || 'tour' !== get_post_type( $id ) || ! current_user_can( 'edit_post', $id ) || ! check_admin_referer( 'tourbook_clean_' . $id ) ) {
+			wp_die( esc_html__( 'Not allowed.', 'tourbook' ) );
+		}
+		if ( ! empty( $_GET['on'] ) ) {
+			update_post_meta( $id, '_tb_clean', 1 );
+		} else {
+			delete_post_meta( $id, '_tb_clean' );
+		}
+		wp_safe_redirect( admin_url( 'edit.php?post_type=tour' ) );
+		exit;
+	}
+);
