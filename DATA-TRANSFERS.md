@@ -11,7 +11,7 @@ features you turned on. All apps share one browser origin, so they share one loc
 | Your tour book site (default `loriskaufmann.ch`) | After a photo upload | The random ids of photos you uploaded, asking "did you receive these?" | Per id: a fingerprint of the file it imported. The site never lists its photos. |
 | `www.nolio.io` (+ the file host Nolio names in `file_url`) | A Nolio key is saved on the device | The key (header), workout ids and date range. Downloads your workouts' GPS (.fit) files. | Workout list and track, stored in your tours. |
 | `api3.geo.admin.ch` (swisstopo) | Summit detection for a tour with a GPS track in Switzerland | A simplified outline of the track and the ids of nearby named features | Peak names and heights |
-| `overpass-api.de`, `overpass.private.coffee`, `maps.mail.ru`, `overpass.kumi.systems` (OpenStreetMap Overpass mirrors) | Summit detection outside Switzerland or when swisstopo fails | The bounding box (corner coordinates) of the track | Peaks in that box |
+| `overpass-api.de`, `maps.mail.ru` (OpenStreetMap Overpass mirrors; `overpass.private.coffee` and `overpass.kumi.systems` dropped in `debrief-v35`, both answered with a database error) | Summit detection outside Switzerland or when swisstopo fails | The bounding box (corner coordinates) of the track | Peaks in that box |
 | Dropbox (`api.dropboxapi.com`, `content.dropboxapi.com`) | Race Notes Dropbox backup turned on | Recordings and notes, with your Dropbox authorisation | Files in your Dropbox |
 
 Credentials stay on the device: the sync token (`sync.cfg`), the Nolio key (`nolio.key`) and the Dropbox sign-in

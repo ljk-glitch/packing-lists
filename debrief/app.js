@@ -6,7 +6,7 @@ const SLF_REGIONS=[["Waadtland & Freiburg", ["Préalpes vaudoises", "Pays-d'Enha
 const REGION_RENAMED={"Vaud Prealps": "Préalpes vaudoises", "Pays d'Enhaut": "Pays-d'Enhaut", "Western Bernese Prealps": "Westliche Berner Voralpen", "Eastern Bernese Prealps": "Östliche Berner Voralpen", "Grimsel Pass": "Grimselpass", "Northern Urseren": "Nördliches Urseren", "Southern Urseren": "Südliches Urseren", "Northern Glarus": "Glarus Nord", "Southern Glarus-Grosstal": "Glarus Süd-Grosstal", "Southern Glarus-Sernftal": "Glarus Süd-Sernftal", "Central Glarus": "Glarus Mitte", "Appenzell Alps": "Appenzeller Alpen", "Konkordia region": "Konkordiagebiet", "Lower Visp valleys": "Untere Vispertäler", "Northern Simplon region": "Nördliches Simplongebiet", "Southern Simplon region": "Südliches Simplongebiet", "Northern Obergoms": "Nördliches Obergoms", "Southern Obergoms": "Südliches Obergoms", "Northern Prättigau": "Nördliches Prättigau", "Southern Prättigau": "Südliches Prättigau", "Western Silvretta": "Westliche Silvretta", "Eastern Silvretta": "Östliche Silvretta", "Northern Tujetsch": "Nördliches Tujetsch", "Southern Tujetsch": "Südliches Tujetsch", "Obersaxen - Safien Valley": "Obersaxen - Safiental", "Upper Valle Leventina": "Alta Leventina", "Lower Valle Leventina": "Bassa Leventina", "Upper Valle Maggia": "Alta Valle Maggia", "Lower Valle Maggia": "Bassa Valle Maggia", "Lugano area": "Luganese", "Upper Val Poschiavo": "Alta Valposchiavo", "Lower Val Poschiavo": "Bassa Valposchiavo"};
 
 /* ---------- storage ---------- */
-const APP_VER="debrief-v34"; // keep equal to the cache name in sw.js (tests/schema.test.js checks it); shown in the Data tab
+const APP_VER="debrief-v35"; // keep equal to the cache name in sw.js (tests/schema.test.js checks it); shown in the Data tab
 const KEY=S.KEYS.tours, TOMBS=S.KEYS.tombs, DRAFT="avy.draft.v1", META=S.KEYS.meta, HIST="debrief.hist.v1", REJECT="debrief.rejected.v1";
 /* Where a failure is shown: a toast, and a bar at the top of the Tours tab that stays until dismissed. */
 const notes={};
@@ -974,7 +974,7 @@ window.addEventListener("online",()=>checkNolio());
 /* ---------- Summits: peaks along the GPS track ---------- */
 // Swiss tours: swisstopo's official names (swissNAMES3D) and heights. Elsewhere, or if swisstopo fails: OpenStreetMap via Overpass,
 // trying several public servers, each with a time limit (the main Overpass server is often overloaded or refuses requests).
-const OVERPASS=["https://overpass-api.de/api/interpreter","https://overpass.private.coffee/api/interpreter","https://maps.mail.ru/osm/tools/overpass/api/interpreter","https://overpass.kumi.systems/api/interpreter"];
+const OVERPASS=["https://overpass-api.de/api/interpreter","https://maps.mail.ru/osm/tools/overpass/api/interpreter"]; // private.coffee and kumi.systems dropped 2026-12-14: both answered with a database error
 const SUMMIT_M=80, NEAR_M=400, PASS_M=120; // passes: the track must come within 120 m of the pass point (a pass is a saddle, the road or trail may cross it a little off the mapped point) // reached when the track passes within 80 m; a "near miss" within 400 m
 const GEO="https://api3.geo.admin.ch/rest/services";
 // Every answer from swisstopo / Overpass is cached for this visit (same track, same question: no second request),
@@ -1058,7 +1058,7 @@ const TRKNOTE={}; // stage Nolio id -> why its track could not be loaded (shown 
 const retry=async f=>{ try{ return await f() }catch(e){ await new Promise(r=>setTimeout(r,1200)); return await f() } }; // one automatic second try: the first call often fails on a slow phone connection
 const PASS_RISE=100, PASS_WIN_M=3000; // a top = climbed and dropped at least 100 m; look-up window = 3 km each way
 async function passesNear(P,saddle){
-  LOOK={parts:0,tops:0,sOk:0,sFail:0,sNames:0,oOk:0,oFail:0,oNodes:0,err:"",cap:0,noOffset:0};
+  LOOK={parts:0,tops:0,sOk:0,sFail:0,sNames:0,oOk:0,oFail:0,oNodes:0,err:"",cap:0,noOffset:0,lost:0}; // lost: windows no source answered in full
   const all=new Map(), add=(arr_,pre)=>arr_.forEach(p=>{const k=pre+(p.id!=null?p.id:p.lat+","+p.lon); if(!all.has(k)) all.set(k,p)});
   let ws=S.passWindows(P,PASS_RISE,PASS_WIN_M);
   if(ws===null){ ws=trackChunks(P,20); LOOK.err="no elevation, whole track checked"; } // no usable elevation: the old way, in ~20 km parts
@@ -1070,11 +1070,11 @@ async function passesNear(P,saddle){
       try{ const r=await retry(()=>swissPeaks(sub,saddle?SADDLE_RE:PASS_RE,PASS_M)); LOOK.sOk++; names+=r.length; LOOK.sNames+=r.length; add(r,"s"); }
       catch(e){ failed++; LOOK.sFail++; LOOK.err=String(e&&e.message||e).slice(0,30); }
     }
-    if(!names) need.push(c); // swisstopo named nothing (or failed) for this window: ask OpenStreetMap
+    if(!names||failed) need.push(c); // swisstopo named nothing, or a piece failed: ask OpenStreetMap too
   }
   for(const c of need){ // windows that swisstopo did not answer for, or outside Switzerland
     try{ const o=await retry(()=>osmPeaks(c,true)); LOOK.oOk++; LOOK.oNodes+=o.length; add(o,"o"); }
-    catch(e){ LOOK.oFail++; LOOK.err=String(e&&e.message||e).slice(0,30); }
+    catch(e){ LOOK.oFail++; LOOK.lost++; LOOK.err=String(e&&e.message||e).slice(0,30); }
   }
   if(ws.length&&!LOOK.sOk&&!LOOK.oOk) throw new Error("No pass source answered");
   return [...all.values()];
@@ -1105,7 +1105,7 @@ async function findSummits(trk,pass){
   const top=peaks.reduce((m,p)=>Math.max(m,p.e||0),0);
   const near=miss&&(!peaks.length||(miss.e||0)>top)?{n:miss.n,e:miss.e,d:miss.d}:null;
   const note=pass?passNote(res,peaks.length):null;
-  return {peaks:peaks.slice(0,S.LIM.peaks),near,note};
+  return {peaks:peaks.slice(0,S.LIM.peaks),near,note,look:pass?Object.assign({},LOOK):null};
 }
 const passLine=t=>arr(t.passes).map(p=>p.n+(p.e?` (${p.e} m)`:"")).join(" · ");
 const summitLine=t=>arr(t.peaks).map(p=>p.n+(p.e?` (${p.e} m)`:"")).join(" · ");
@@ -1121,20 +1121,24 @@ async function detectSummits(target){ // target: "form" (working copy) or a save
 const rideStageIdx=T=>arr(T.stages).map((s,i)=>s.trk&&kindOf(s.sport)==="ride"?i:-1).filter(i=>i>=0);
 const passStageIdx=T=>T.kind==="ride"?rideStageIdx(T):arr(T.stages).map((s,i)=>s.trk&&!s.sup?i:-1).filter(i=>i>=0); // other kinds: opt-in, primary stages
 const failNote=e=>S.oneLine(`Pass look-up failed: ${String(e&&e.message||e).slice(0,40)}; ${LOOK.parts||0} window(s); swisstopo ${LOOK.sOk||0} ok/${LOOK.sFail||0} failed; OSM ${LOOK.oOk||0} ok/${LOOK.oFail||0} failed${LOOK.err?"; last error "+LOOK.err:""}`,400);
-async function detectStagePasses(T,target){ // multi-day: every ride stage with a track is looked up on its own
+const keepOld=(now,old)=>{ const seen=new Set(arr(now).map(p=>p.n)); return arr(now).concat(arr(old).filter(p=>!seen.has(p.n))).slice(0,S.LIM.peaks); }; // a look-up part failed: earlier passes stay
+const lookSum=ls=>{ const z={parts:0,sOk:0,sFail:0,oOk:0,oFail:0,lost:0}; ls.forEach(l=>{ if(l) for(const k in z) z[k]+=l[k]||0 }); return z; };
+async function detectStagePasses(T,target){ // multi-day: every stage with a track is looked up on its own (rides; other kinds opt-in)
   const idx=passStageIdx(T), how=T.kind==="ride"||"saddle"; if(!idx.length){toast("No stage with a GPS track");return}
-  const st=arr(T.stages).map(x=>Object.assign({},x)), counts=[]; let first="", lastFail="";
+  const st=arr(T.stages).map(x=>Object.assign({},x)), counts=[], looks=[]; let lastFail="";
   for(let k=0;k<idx.length;k++){
     toast(`Looking for passes… stage ${k+1} of ${idx.length}`);
-    try{ const r=await findSummits(st[idx[k]].trk,how); st[idx[k]].passes=r.peaks; counts.push(r.peaks.length); if(!first) first=r.note||""; }
-    catch(e){ counts.push("fail"); lastFail=failNote(e); }
+    const s=st[idx[k]];
+    try{ const r=await findSummits(s.trk,how); looks.push(r.look); s.passes=r.look&&r.look.lost?keepOld(r.peaks,s.passes):r.peaks; counts.push(r.look&&r.look.lost?arr(s.passes).length+"*":r.peaks.length); }
+    catch(e){ counts.push("fail"); looks.push(LOOK); lastFail=failNote(e); }
   }
   if(counts.every(c=>c==="fail")){ T.passesNote=lastFail; if(target==="form"){persistDraft();view.keep=true;render();view.keep=false} else {T.updated=Date.now();save();render()} toast(navigator.onLine?"Could not reach the pass databases. See the note under Passes.":"You're offline. Try again with a connection."); return }
   T.stages=S.cleanStages(st); applyStages(T);
-  T.passesNote=S.oneLine(`${idx.length} ${T.kind==="ride"?"ride ":""}stage(s), passes per stage ${counts.join("/")}; ${first.replace(/^Looked up /,"")}`,400);
+  const z=lookSum(looks), bad=z.lost+counts.filter(c=>c==="fail").length;
+  T.passesNote=S.oneLine(`Looked up ${new Date().toISOString().slice(0,16).replace("T"," ")}: ${idx.length} stage(s), passes per stage ${counts.join("/")}${bad?" (* = a part failed, earlier passes kept)":""}; all stages: ${z.parts} high-point window(s); swisstopo ${z.sOk} ok/${z.sFail} failed; OSM ${z.oOk} ok/${z.oFail} failed; ${bad} window(s) or stage(s) without an answer; limit ${PASS_M} m`,400);
   if(target==="form"){persistDraft();view.keep=true;render();view.keep=false}
   else {T.updated=Date.now();save();render()}
-  toast(arr(T.passes).length?`${T.passes.length} pass${T.passes.length>1?"es":""} found`:"No pass on these tracks");
+  toast(bad?`${arr(T.passes).length} passes. Some look-ups failed, press again.`:arr(T.passes).length?`${T.passes.length} pass${T.passes.length>1?"es":""} found`:"No pass on these tracks");
 }
 async function detectPasses(target){
   const T=target==="form"?F:tours.find(x=>x.id===target); if(!T) return;
@@ -1142,10 +1146,10 @@ async function detectPasses(target){
   if(!T.trk) return;
   toast("Looking for passes…");
   let r; try{r=await findSummits(T.trk,T.kind==="ride"||"saddle")}catch(e){ T.passesNote=failNote(e); if(target==="form"){persistDraft();view.keep=true;render();view.keep=false} else {T.updated=Date.now();save();render()} toast(navigator.onLine?"Could not reach the pass databases. See the note under Passes.":"You're offline. Try again with a connection.");return}
-  T.passes=r.peaks; T.passesChecked=1; T.passesNote=r.note;
+  const lost=r.look&&r.look.lost; T.passes=lost?keepOld(r.peaks,T.passes):r.peaks; T.passesChecked=1; T.passesNote=r.note+(lost?"; "+lost+" window(s) without an answer, earlier passes kept":"");
   if(target==="form"){persistDraft();view.keep=true;render();view.keep=false}
   else {T.updated=Date.now();save();render()}
-  toast(r.peaks.length?`${r.peaks.length} pass${r.peaks.length>1?"es":""} found`:"No pass on this track");
+  toast(lost?`${arr(T.passes).length} passes. Some look-ups failed, press again.`:r.peaks.length?`${r.peaks.length} pass${r.peaks.length>1?"es":""} found`:"No pass on this track");
 }
 function dropPass(i){F.passes=arr(F.passes).filter((_,j)=>j!==i);persistDraft();view.keep=true;render();view.keep=false}
 function addPass(){const inp=$("#passIn"),n=S.oneLine(inp&&inp.value||"",100).trim();if(!n||arr(F.passes).length>=S.LIM.peaks)return;const e0=parseInt(($("#passEle")||{}).value),e=e0>0&&e0<9000?e0:null;
