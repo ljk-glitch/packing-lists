@@ -348,7 +348,7 @@ function tourbook_strip( $t ) {
 	}
 	$plan    = tourbook_plan_label( $t );
 	$cells[] = array( __( 'plan', 'tourbook' ), esc_html( $plan ? $plan : __( 'as planned', 'tourbook' ) ) );
-	$h       = '<div class="tb-strip tb-' . ( tourbook_is_winter( $t['activity'] ) ? 'winter' : 'summer' ) . '"><dl>';
+	$h       = '<div class="tb-strip tb-' . ( tourbook_is_winter( $t['activity'] ) ? 'winter' : 'summer' ) . ' tb-act-' . sanitize_html_class( (string) $t['activity'] ) . '"><dl>'; // tb-act-<activity>: lines follow the topo colour (1.3.86)
 	foreach ( $cells as $c ) {
 		$h .= '<div><dt>' . esc_html( $c[0] ) . '</dt><dd><span>' . $c[1] . '</span></dd></div>';
 	}
