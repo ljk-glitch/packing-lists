@@ -21,17 +21,17 @@ Status of the match with the original Elementor reports (plugin 1.3.58, Open PR,
 |---|---|---|
 | Font | News Cycle 400, 18 px, 15 px on phones | Confirmed |
 | Width | width of the parent column (Style tab: 640 / 850 px / custom) | Confirmed (Loris: width and wrapping correct in 1.3.57) |
-| Line height | 1.75 (31.5 px at 18 px) | Measured: about 31 px in the screenshot, Loris: "approximately 32 px"; the original Elementor value is **Unresolved** |
-| Paragraph spacing | 0.6 em (10.8 px at 18 px) | Measured (original extra gap about 11 px); **Unresolved** exact Elementor value |
+| Line height | 1.75 (31.5 px at 18 px) | Measured: about 31 px in the screenshot, Loris: "approximately 32 px"; the original Elementor widget sets **no** line height (read from `post-125.css`), so the original comes from the kit (`post-3.css`) or the theme: **Unresolved** until `post-3.css` or a computed value is sent |
+| Paragraph spacing | 0.6 em (10.8 px at 18 px) | The original Elementor rule is `p{margin-block-end:10px}` (read from `post-125.css`, a rule, not a computed value). The plugin's 0.6 em is 0.8 px more; **Open: Loris decides** whether to change it to 10 px |
 | Spacing set in the editor | always wins: block gap, per-block margin and padding override the defaults above (the plugin sets only the bottom paragraph margin; photo and gallery defaults are zero-specificity) | Implemented in 1.3.59 |
-| Letter spacing, colour | inherited from Elementor kit, colour #3a3a3a | Colour as in the saved template; kit letter spacing **Unresolved** |
+| Letter spacing, colour | inherited from Elementor kit, colour #3a3a3a | Colour as in the saved template; the widget sets no letter spacing (`post-125.css`); kit or theme value **Unresolved** |
 
 ## Section headings (stage headings)
 
 | Property | Value | Status |
 |---|---|---|
 | Font | Roboto 700, 24 px, lowercase, centred, line height 1.2 | Confirmed (Loris's table); line height not read |
-| Space before / after | 60 px before, 37 px before the narrative | Measured from the original (about 84 and 67 px centre to centre); **Unresolved** exact Elementor padding |
+| Space before / after | 60 px before, 37 px before the narrative | Measured from the original (about 84 and 67 px centre to centre); `post-125.css` sets 16 / 12 / 16 / 12 px padding on every section and 24 px Roboto 700 `#3a3a3a` centred on the heading; the 60 / 37 px does **not** come from this file (probably the kit's widget spacing or the theme): **Unresolved** |
 | With a day label above | no space between label and heading beyond 10 px (grouped) | Measured |
 
 ## Day label (date above a stage heading)
@@ -41,7 +41,7 @@ How to write it in the editor: a centred paragraph with the class `tb-date`, or 
 | Property | Value | Status |
 |---|---|---|
 | Font | Roboto 500, 11 px, uppercase, letter spacing 2 px, line height 1.4 | **Confirmed**: read from the original Elementor Heading widget's Typography panel (Roboto, size 11, weight 500, uppercase, line height 1.4 em, letter spacing 2 px) |
-| Colour | #6e6e6e | **Unresolved**: grey in the screenshot, exact value not read |
+| Colour | decided: kit grey `#6B6B6B` (Loris, 2026-12-14); **the plugin CSS still uses #6e6e6e** (`tourbook.css`, `tourbook-editor.css`), aligning it is a plugin change (not done) | **Confirmed** decision, **Planned** change |
 | Space | 60 px above, 10 px below | Measured |
 
 News Cycle is not used for the day label: the original heading used Roboto.
@@ -50,7 +50,7 @@ News Cycle is not used for the day label: the original heading used Roboto.
 
 | Element | Value | Status |
 |---|---|---|
-| Image captions | News Cycle 400, 14 px, centred, colour rgba(58,58,58,.7) | Confirmed (Loris), colour from code |
+| Image captions | News Cycle 400, 14 px, centred, colour rgba(58,58,58,.7) | Confirmed (Loris), colour from code. The original page has custom CSS on its photos widget: News Cycle 14 px, 400, line height 1.5, letter spacing 0, colour `#666` (`post-125.css`, a rule). Differs from the plugin colour and line height: **Open: Loris decides** |
 | Tour facts and conditions | Roboto 16 px, semibold (unchanged) | Confirmed (Loris: keep original) |
 | Multi-day stage overview (day list, plugin 1.3.74, Open PR) | Replaces the stage table: mockup A chosen by Loris. Day number Roboto 26 px 700, km Roboto 22 px 700 (20 px on phones), climb / time / high point and the evening-run line in the mono caps of the header strip (11 px, 10 px), date 11 px | Confirmed layout (mockup A); the sizes are from the mockup, not yet re-confirmed |
 | Stats numbers | scale 14 to 32 px, bold (unchanged) | Existing design |
@@ -60,7 +60,7 @@ News Cycle is not used for the day label: the original heading used Roboto.
 
 | Preset | Size | Gutenberg (slug / class) | Elementor (CSS class on the widget) | Status |
 |---|---|---|---|---|
-| XS | 11 px | `xs` / `has-xs-font-size` | `tb-t-xs` | Confirmed sizes. XS in the Gutenberg picker did not show for Loris in 1.3.59; 1.3.60 adds pixel fallbacks in the editor and the *Day label* block style. **Unverified** in a real editor, cause not reproduced |
+| XS | 11 px | `xs` / `has-xs-font-size` | `tb-t-xs` | Confirmed sizes. **Observed by Loris on the live site, plugin 1.3.79 (2026-12-14): there is no XS in the Gutenberg size picker; it lists S to XXL only.** Not fixed. The plugin does register XS (`includes/typography.php`), so the picker is probably not showing the plugin's list at all: S, M, L, XL, XXL are also the labels of WordPress's own default sizes. That is a guess, **Unverified**. Workaround: the *Day label* block style or the class `tb-date` (block), `tb-t-xs` (Elementor). Whether to fix the plugin is Loris's decision |
 | S | 14 px | `s` | `tb-t-s` | Confirmed |
 | M | 16 px | `m` | `tb-t-m` | Confirmed |
 | L | 18 px, 15 px on phones (max 767 px) | `l` | `tb-t-l` | Confirmed |
@@ -136,18 +136,47 @@ Existing Elementor-based reports keep working: the Tour report widget and all `t
 4. Heading margin 60/37 px vs -5 px in the pattern: intentional (pattern only), existing reports keep 60/37 with a 0 px title gap.
 5. The Unresolved items in the tables above.
 
-## Unresolved values (needed from Loris, as of plugin 1.3.79)
+## Read from the original page (`post-125.css`, Pizzo Lucendro, 2026-12-14)
 
-No styling decision is taken in this file. Each row needs the number from Elementor (Text Editor widget: Style tab, Typography; Advanced tab for margin and padding; Site Settings → Typography for the kit):
+Source: the Elementor CSS file of the tour page, pasted by Loris. These are **rules**, not browser-computed values, and the file is the old Elementor layout, not the Tour report widget.
 
-| Value | Currently in CSS | Needed |
+| Element | Rule |
+|---|---|
+| Intro text | News Cycle 700, 21 px (16 px up to 767 px), centred, `#3a3a3a` |
+| Narrative text | News Cycle 400, 18 px (15 px up to 767 px), left, `#3a3a3a`; `p{margin-block-end:10px}`; no line height, no letter spacing |
+| Section headings | Roboto 700, 24 px, centred, `#3a3a3a` |
+| Section padding | 16 / 12 / 16 / 12 px (top, right, bottom, left); logo section 17 / 16 / 0 / 16 px; margins 0 |
+| Column widths | 640 px (text), 800 px (one section), 850 px (photos), 540 px (one column) |
+| Photo mosaic columns | 3 columns (2 up to 767 px) and 1 (2 up to 1024 px, 1 up to 767 px) |
+| Captions | News Cycle 400, 14 px, line height 1.5, letter spacing 0, `#666` (custom CSS on the photos widget) |
+
+## Read from the Elementor kit (`post-3.css`) and the footer template (`post-331.css`)
+
+Rules as pasted by Loris on 2026-12-14, not computed values.
+
+| Item | Rule |
+|---|---|
+| Kit colours | primary `#111111`, secondary `#6B6B6B`, text `#3A3A3A`, accent `#111111`, `#C733D5` (id 1f74ca1), `#FFFFFF` (id 8eb6b9d, page background) |
+| Kit fonts | primary Roboto 600, secondary Roboto Slab 400, text Roboto 400, accent Roboto 500 |
+| Letter spacing, line height | the kit sets **none**: so the narrative line height and letter spacing do not come from Elementor; they come from the theme (`ipsum`) or the browser default (**Unresolved**, needs a computed value) |
+| Widget spacing | `.elementor-widget:not(:last-child){margin-block-end:20px}`, `--widgets-spacing:20px` |
+| Boxed width | 1140 px (1024 px up to 1024, 767 px up to 767) |
+| `post-331.css` | the site footer text ("Impressum und Datenschutz"): Roboto Condensed 400, 11 px, centred, kit secondary `#6B6B6B`, link hover kit accent, white background. Not tour styling |
+
+The 20 px widget gap plus the 16 px section padding explain part, not all, of the measured 60 / 37 px around headings; the rest is **Unresolved**.
+
+## Unresolved values (still needed, as of plugin 1.3.79)
+
+No styling decision is taken in this file.
+
+| Value | Status | Needed |
 |---|---|---|
-| Narrative line height | 1.75 (measured) | Elementor line-height value |
-| Narrative paragraph spacing | 0.6 em (measured) | Elementor paragraph spacing |
-| Kit letter spacing | inherited, unread | Elementor kit letter spacing |
-| Heading space before / after | 60 / 37 px (measured) | Elementor padding of the heading section |
-| Day label colour | #6e6e6e (screenshot) | exact grey |
-| XS preset missing in the Gutenberg picker | editor fallbacks added in 1.3.60 | screenshot of the picker on 1.3.79, cause unknown |
+| Narrative line height | not in `post-125.css` or `post-3.css` | computed `line-height` of a narrative paragraph (Safari inspector), or the theme CSS |
+| Letter spacing | none in `post-125.css` or `post-3.css`, so none is set by Elementor (settled: no Elementor value to copy) | computed value only if it looks wrong |
+| Heading space 60 / 37 px | not fully explained: sections 16 px padding + 20 px widget gap | computed margin and padding of the heading and its parent (Safari inspector) |
+| Day label colour | **settled**: Loris chose the kit grey `#6B6B6B` (2026-12-14); the plugin still renders `#6e6e6e` | a plugin CSS change and a new zip, only if Loris wants it |
+| XS preset missing in the Gutenberg picker | confirmed missing on 1.3.79 (Loris); **decided: keep the workaround** (`tb-date` / *Day label* style / `tb-t-xs`), no investigation | nothing |
+| Paragraph spacing 10.8 px vs original 10 px; caption colour and line height | differences found, no decision | Loris decides |
 
 ## How to settle the Unresolved values
 
