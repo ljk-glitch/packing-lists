@@ -137,6 +137,28 @@ Existing Elementor-based reports keep working: the Tour report widget and all `t
 4. Heading margin 60/37 px vs -5 px in the pattern: intentional (pattern only), existing reports keep 60/37 with a 0 px title gap.
 5. The Unresolved items in the tables above.
 
+## Loris's own block patterns (source of truth for the Gutenberg workflow, 2026-12-14)
+
+Source: `patterns-export.zip` from Loris's WordPress editor (two unsynced patterns, `stage` and `section`). **Confirmed by Loris as the values to use.** Read from the exported block markup, not from a rendered page.
+
+| Part | Loris's pattern |
+|---|---|
+| Separation | spacer block 25 px at the top |
+| Wrapper | four nested constrained groups, block gap 0 |
+| Day label (`stage` only) | paragraph, class `tb-date`, centred, inline font size 11 px, all four margins 0; text `DAY 01 · dd.mm.yyyy` |
+| Title | a **paragraph** (not a heading block), centred, `<strong>`, inline font size 24 px, padding top and bottom 0 (the `section` pattern uses the same with the text "the day") |
+| Under the title | spacer block 5 px |
+| Narrative | plain paragraph (no inline values), placeholder text "text" |
+
+Differences from what the plugin ships (read from `includes/clean-page.php` and `tourbook.css`; the rendering is **Unverified**, not seen in a browser):
+1. **Title element.** The plugin's *Tour Book – Stage* pattern uses an `h2` heading block (Roboto 700 via the heading styles, margin-top -5 px). Loris's title is a bold paragraph: it renders in the narrative font (News Cycle) and with the narrative line height (`.tb-report p` gets 1.75, so a 24 px title has a 42 px line). It is also not a heading for search engines and screen readers.
+2. **Space between day label and title / under the title.** The plugin uses a -5 px title margin; Loris uses 0 margins and a 5 px spacer under the title.
+3. **Day label size** is set inline (11 px) in Loris's pattern; the plugin takes 11 px from the class.
+4. **No `section` pattern** (title without day label) in the plugin.
+5. Day label colour: the plugin renders `#6e6e6e`, decided `#6B6B6B` (see below).
+
+New tours start from the plugin's pattern, so they differ from Loris's saved patterns until the plugin pattern is changed (**Planned**, only if Loris asks; a plugin release with a named zip).
+
 ## Read from the original page (`post-125.css`, Pizzo Lucendro, 2026-12-14)
 
 Source: the Elementor CSS file of the tour page, pasted by Loris. These are **rules**, not browser-computed values, and the file is the old Elementor layout, not the Tour report widget.
