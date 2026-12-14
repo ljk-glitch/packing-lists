@@ -1,4 +1,4 @@
-Audit package version: 1.3.79-85f0f1d (debrief-v36, plugin 1.3.79)
-Audited commit: 85f0f1deb53dcfc2e99026d5e6484523861848e2 (main, 2026-12-14, merge of PR 57)
-Documentation PR on top of it changes only .md files (docs/, CLAUDE.md, CHANGELOG.md, STYLE_GUIDE.md, security-audit/*.md).
+Audit package version: 1.3.80-5ccdbc8 (debrief-v36, plugin 1.3.80)
+Code under review: commit 5ccdbc8 on branch claude/project-thread-j3gyof (PR 60, not merged), on top of main 85f0f1deb53dcfc2e99026d5e6484523861848e2 (PR 57).
+Later commits on that branch change only .md files under security-audit/ (this brief and test results).
 Earlier audit: ecf9db1 (plugin 1.3.44, debrief-v19). Kept as history only.

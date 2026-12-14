@@ -11,7 +11,7 @@ Private GitHub data repository  (debrief.json, packing.json, gel-lab.json, race-
       branch photo-inbox: inbox/<debriefId>/<sort>-<id>.webp|jpg
       │ read-only token, WP-cron hourly + after import
       ▼
-WordPress (the tour book website), plugin Tour Book 1.3.79 (installed live version unverified)
+WordPress (the tour book website), plugin Tour Book 1.3.80 (1.3.79 is confirmed installed on the live site; 1.3.80 is in PR 60)
       import → tours as DRAFT → photos added to draft → human publishes
       public: tour pages, GPX (published only), GET /photo-ack?ids=… (fingerprints for asked ids)
 Nolio API (www.nolio.io/api/v2) ← browser, PAT of the user; FIT file host (unknown, https)
@@ -28,6 +28,8 @@ swisstopo (api3.geo.admin.ch), Overpass mirrors (overpass-api.de, maps.mail.ru) 
 - Debrief: multi-day `stages[]`, ride type, pass look-up (swisstopo + OpenStreetMap, `passesNote` is debrief-only), `regions[]`, Nolio competitions, app version line (`APP_VER` = cache name), merge tie-break (equal `updated`: the copy with more data wins).
 - Plugin: stage and ride import, passes for every activity, Tour report widget (renders post content with `do_blocks`, shortcodes and image tags filtered), clean tour page (`includes/clean-page.php`, `templates/tour-clean.php`, admin-post toggle with capability and nonce checks), editor script `assets/tourbook-blocks.js`, shared typography tokens, Elementor layout edits by the plugin on explicit admin action (`elementor.php`, `clean-page.php`; original saved and restorable).
 - No new public endpoint: the only REST route is still the photo acknowledgement (`photo-inbox.php`). New admin-post actions: `tourbook_clean_toggle`, `tourbook_el_apply`, `tourbook_el_export` (each capability and nonce checked in code; not dynamically tested, see SECURITY-LIMITATIONS).
+
+- Plugin 1.3.80: block patterns for reports registered with `register_block_pattern` (static markup, no user input), extra CSS for the plugin's own template. No new endpoint, no new option.
 
 ## Credentials
 | Credential | Where | Why | Scope |
