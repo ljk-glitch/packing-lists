@@ -6,7 +6,7 @@ const SLF_REGIONS=[["Waadtland & Freiburg", ["Préalpes vaudoises", "Pays-d'Enha
 const REGION_RENAMED={"Vaud Prealps": "Préalpes vaudoises", "Pays d'Enhaut": "Pays-d'Enhaut", "Western Bernese Prealps": "Westliche Berner Voralpen", "Eastern Bernese Prealps": "Östliche Berner Voralpen", "Grimsel Pass": "Grimselpass", "Northern Urseren": "Nördliches Urseren", "Southern Urseren": "Südliches Urseren", "Northern Glarus": "Glarus Nord", "Southern Glarus-Grosstal": "Glarus Süd-Grosstal", "Southern Glarus-Sernftal": "Glarus Süd-Sernftal", "Central Glarus": "Glarus Mitte", "Appenzell Alps": "Appenzeller Alpen", "Konkordia region": "Konkordiagebiet", "Lower Visp valleys": "Untere Vispertäler", "Northern Simplon region": "Nördliches Simplongebiet", "Southern Simplon region": "Südliches Simplongebiet", "Northern Obergoms": "Nördliches Obergoms", "Southern Obergoms": "Südliches Obergoms", "Northern Prättigau": "Nördliches Prättigau", "Southern Prättigau": "Südliches Prättigau", "Western Silvretta": "Westliche Silvretta", "Eastern Silvretta": "Östliche Silvretta", "Northern Tujetsch": "Nördliches Tujetsch", "Southern Tujetsch": "Südliches Tujetsch", "Obersaxen - Safien Valley": "Obersaxen - Safiental", "Upper Valle Leventina": "Alta Leventina", "Lower Valle Leventina": "Bassa Leventina", "Upper Valle Maggia": "Alta Valle Maggia", "Lower Valle Maggia": "Bassa Valle Maggia", "Lugano area": "Luganese", "Upper Val Poschiavo": "Alta Valposchiavo", "Lower Val Poschiavo": "Bassa Valposchiavo"};
 
 /* ---------- storage ---------- */
-const APP_VER="debrief-v35"; // keep equal to the cache name in sw.js (tests/schema.test.js checks it); shown in the Data tab
+const APP_VER="debrief-v36"; // keep equal to the cache name in sw.js (tests/schema.test.js checks it); shown in the Data tab
 const KEY=S.KEYS.tours, TOMBS=S.KEYS.tombs, DRAFT="avy.draft.v1", META=S.KEYS.meta, HIST="debrief.hist.v1", REJECT="debrief.rejected.v1";
 /* Where a failure is shown: a toast, and a bar at the top of the Tours tab that stays until dismissed. */
 const notes={};
@@ -1040,6 +1040,14 @@ async function osmPeaks(P,pass){
   }
   throw new Error("Peak lookup failed");
 }
+async function osmPassesIn(ws){ // named mountain_pass nodes in the boxes of all windows, one Overpass request
+  const bb=ws.slice(0,60).map(bboxOf).map(b=>`node["mountain_pass"="yes"]["name"](${(b.s-.005).toFixed(4)},${(b.w-.007).toFixed(4)},${(b.n+.005).toFixed(4)},${(b.e+.007).toFixed(4)});`).join("");
+  const q=`[out:json][timeout:25];(${bb});out;`;
+  for(const url of OVERPASS){
+    try{const j=await getJSON(url,{method:"POST",body:"data="+encodeURIComponent(q),headers:{"Content-Type":"application/x-www-form-urlencoded"}},30000); if(j&&Array.isArray(j.elements)) return j.elements}catch(e){}
+  }
+  throw new Error("Pass lookup failed");
+}
 async function peaksNear(P){
   let ch=null;
   if(inCH(bboxOf(P))){ try{ch=await swissPeaks(P); if(ch.length) return ch}catch(e){} }
@@ -1056,7 +1064,7 @@ const TRKNOTE={}; // stage Nolio id -> why its track could not be loaded (shown 
    where swisstopo gave nothing or failed. One failing piece does not stop the others; the look-up only fails when nothing at all
    could be asked. LOOK counts what happened so the note shows it, also after a failure. */
 const retry=async f=>{ try{ return await f() }catch(e){ await new Promise(r=>setTimeout(r,1200)); return await f() } }; // one automatic second try: the first call often fails on a slow phone connection
-const PASS_RISE=100, PASS_WIN_M=3000; // a top = climbed and dropped at least 100 m; look-up window = 3 km each way
+const PASS_RISE=100, PASS_WIN_M=3000, PASS_DUP_M=300; // a top = climbed and dropped at least 100 m; look-up window = 3 km each way
 async function passesNear(P,saddle){
   LOOK={parts:0,tops:0,sOk:0,sFail:0,sNames:0,oOk:0,oFail:0,oNodes:0,err:"",cap:0,noOffset:0,lost:0}; // lost: windows no source answered in full
   const all=new Map(), add=(arr_,pre)=>arr_.forEach(p=>{const k=pre+(p.id!=null?p.id:p.lat+","+p.lon); if(!all.has(k)) all.set(k,p)});
@@ -1072,9 +1080,13 @@ async function passesNear(P,saddle){
     }
     if(!names||failed) need.push(c); // swisstopo named nothing, or a piece failed: ask OpenStreetMap too
   }
-  for(const c of need){ // windows that swisstopo did not answer for, or outside Switzerland
-    try{ const o=await retry(()=>osmPeaks(c,true)); LOOK.oOk++; LOOK.oNodes+=o.length; add(o,"o"); }
-    catch(e){ LOOK.oFail++; LOOK.lost++; LOOK.err=String(e&&e.message||e).slice(0,30); }
+  // OpenStreetMap for every window, in one request per track: swisstopo has no names outside Switzerland, and near the border
+  // (Stelvio next to Umbrail) a window counts as Swiss although part of it is not. If it fails, the look-up counts as incomplete and earlier passes stay.
+  if(ws.length){
+    try{ const o=await retry(()=>osmPassesIn(ws)); LOOK.oOk++; LOOK.oNodes+=o.length;
+      const sw=[...all.values()], k=111320; // the same pass from both sources (within 300 m): swisstopo's name wins
+      add(o.filter(n=>!sw.some(p=>Math.hypot((p.lat-n.lat)*k,(p.lon-n.lon)*k*Math.cos(n.lat*Math.PI/180))<=PASS_DUP_M)),"o"); }
+    catch(e){ LOOK.oFail++; LOOK.lost+=Math.max(1,need.length); LOOK.err=String(e&&e.message||e).slice(0,30); }
   }
   if(ws.length&&!LOOK.sOk&&!LOOK.oOk) throw new Error("No pass source answered");
   return [...all.values()];
