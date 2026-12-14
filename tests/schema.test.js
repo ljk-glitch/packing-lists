@@ -151,5 +151,5 @@ ok("ids that are prototype keys are rejected (__proto__, constructor, prototype)
 }
 
 
-ok("passesNote kept short, one line",(()=>{const t=(S.cleanTour(T({kind:"ride",passesNote:"line1\nline2 "+"x".repeat(300)}))||{}).tour;return !!t&&!!t.passesNote&&t.passesNote.length<=200&&!/\n/.test(t.passesNote)})());
+ok("passesNote kept short, one line",(()=>{const t=(S.cleanTour(T({kind:"ride",passesNote:"line1\nline2 "+"x".repeat(300)}))||{}).tour;return !!t&&!!t.passesNote&&t.passesNote.length<=400&&!/\n/.test(t.passesNote)})());
 console.log(fails?"\n"+fails+" FAILED":"\nall passed"); process.exit(fails?1:0);

@@ -162,7 +162,7 @@ function cleanTour(t){
   const rg=cleanRegions(t.regions); if(rg.length){ o.regions=rg; o.region=oneLine(rg.join(", "),200); } // region = the regions joined, for everything that reads one string
   const ps=cleanPeaks(t.passes); if(ps.length) o.passes=ps;
   if(t.passesChecked) o.passesChecked=1;
-  if(typeof t.passesNote==='string'&&t.passesNote) o.passesNote=oneLine(t.passesNote,200); // diagnostics of the pass look-up, never public
+  if(typeof t.passesNote==='string'&&t.passesNote) o.passesNote=oneLine(t.passesNote,400); // diagnostics of the pass look-up, never public
   const el=hm(t.el), mv=hm(t.mv); if(el) o.el=el; if(mv) o.mv=mv;
   const st=cleanStages(t.stages);
   if(st.length){ o.stages=st; o.dateEnd=date(t.dateEnd); if(o.dateEnd&&o.date&&o.dateEnd<o.date) o.dateEnd=""; }
