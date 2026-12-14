@@ -6,7 +6,7 @@ const SLF_REGIONS=[["Waadtland & Freiburg", ["Préalpes vaudoises", "Pays-d'Enha
 const REGION_RENAMED={"Vaud Prealps": "Préalpes vaudoises", "Pays d'Enhaut": "Pays-d'Enhaut", "Western Bernese Prealps": "Westliche Berner Voralpen", "Eastern Bernese Prealps": "Östliche Berner Voralpen", "Grimsel Pass": "Grimselpass", "Northern Urseren": "Nördliches Urseren", "Southern Urseren": "Südliches Urseren", "Northern Glarus": "Glarus Nord", "Southern Glarus-Grosstal": "Glarus Süd-Grosstal", "Southern Glarus-Sernftal": "Glarus Süd-Sernftal", "Central Glarus": "Glarus Mitte", "Appenzell Alps": "Appenzeller Alpen", "Konkordia region": "Konkordiagebiet", "Lower Visp valleys": "Untere Vispertäler", "Northern Simplon region": "Nördliches Simplongebiet", "Southern Simplon region": "Südliches Simplongebiet", "Northern Obergoms": "Nördliches Obergoms", "Southern Obergoms": "Südliches Obergoms", "Northern Prättigau": "Nördliches Prättigau", "Southern Prättigau": "Südliches Prättigau", "Western Silvretta": "Westliche Silvretta", "Eastern Silvretta": "Östliche Silvretta", "Northern Tujetsch": "Nördliches Tujetsch", "Southern Tujetsch": "Südliches Tujetsch", "Obersaxen - Safien Valley": "Obersaxen - Safiental", "Upper Valle Leventina": "Alta Leventina", "Lower Valle Leventina": "Bassa Leventina", "Upper Valle Maggia": "Alta Valle Maggia", "Lower Valle Maggia": "Bassa Valle Maggia", "Lugano area": "Luganese", "Upper Val Poschiavo": "Alta Valposchiavo", "Lower Val Poschiavo": "Bassa Valposchiavo"};
 
 /* ---------- storage ---------- */
-const APP_VER="debrief-v33"; // keep equal to the cache name in sw.js (tests/schema.test.js checks it); shown in the Data tab
+const APP_VER="debrief-v34"; // keep equal to the cache name in sw.js (tests/schema.test.js checks it); shown in the Data tab
 const KEY=S.KEYS.tours, TOMBS=S.KEYS.tombs, DRAFT="avy.draft.v1", META=S.KEYS.meta, HIST="debrief.hist.v1", REJECT="debrief.rejected.v1";
 /* Where a failure is shown: a toast, and a bar at the top of the Tours tab that stays until dismissed. */
 const notes={};
@@ -188,7 +188,7 @@ function viewForm(id,keep){
      <div class="grow">${fld("Elevation gain",`<input type="number" inputmode="numeric" name="gain" placeholder="m" value="${esc(F.gain)}">`,"m")}</div></div>`+
     `<div class="row" style="gap:10px"><div class="grow">${fld("Highest point",`<input type="number" inputmode="numeric" name="maxElev" placeholder="e.g. 2822" value="${esc(F.maxElev)}">`,"m")}</div>
      <div class="grow">${fld("Duration",`<input type="text" inputmode="numeric" name="dur" placeholder="h:mm" value="${esc(F.dur)}">`+durToggle(F,"form"),"h:mm")}</div></div>`+
-    `<div id="fPeaks" class="${F.kind==="ride"?"hidden":""}">`+fld("Summits",peaksField(),"from the GPS track")+`</div><div id="fPass" class="${F.kind==="ride"?"":"hidden"}">`+fld("Passes",passesField(),"crossed, from the GPS track")+`</div>`+
+    `<div id="fPeaks" class="${F.kind==="ride"?"hidden":""}">`+fld("Summits",peaksField(),"from the GPS track")+`</div><div id="fPass">`+fld("Passes",passesField(),"crossed, from the GPS track")+`</div>`+
     (F.trk&&!arr(F.stages).length?`<div class="note row" style="margin-bottom:14px"><span class="grow">📍 GPS track attached${F.nolio?" from Nolio":""}</span><button type="button" class="btn ghost small" data-act="dropTrack">Remove</button></div>`:"")+
     `<div class="ski">${fld("Steepest slope",chips("steep",STEEP,false))+fld("Terrain traps",chips("traps",TRAPS,true))}</div>`)}
   ${sec(6,"Decisions",
@@ -254,7 +254,7 @@ function bindForm(){
           if(k==="danger") c.style.background=on?DANGER[c.dataset.v].c:""});
       }
       if(k==="plan") syncPlan();
-      if(k==="kind"){ f.classList.toggle("summer",F.kind==="run"||F.kind==="ride"); $("#fPeaks").classList.toggle("hidden",F.kind==="ride"); $("#fPass").classList.toggle("hidden",F.kind!=="ride"); }
+      if(k==="kind"){ f.classList.toggle("summer",F.kind==="run"||F.kind==="ride"); $("#fPeaks").classList.toggle("hidden",F.kind==="ride"); view.keep=true; render(); view.keep=false; }
       persistDraft();return;
     }
     const wedge=e.target.closest(".rose path");
@@ -294,7 +294,7 @@ function viewDetail(id){
     ["Core zone",[arr(t.coreAspects).join(" "),t.coreElev?`above ${t.coreElev} m`:""].filter(Boolean).join(", ")],
     ["Wind",L(WIND,t.wind)],["Visibility",L(VIS,t.vis)],["Temperature",L(TEMP,t.temp)],["New snow",L(NEWSNOW,t.newsnow)],
     ["Signs",M(SIGNS,t.signs)],
-    ["Aspects",arr(t.aspects).join(" ")],["Distance",num(t.dist)?fmtKm(num(t.dist))+" km":""],["Gain",num(t.gain)?fmtM(num(t.gain))+" m":""],["Summits",summitLine(t)],["Passes",passLine(t)],["Pass look-up",t.kind==="ride"?t.passesNote:""],["Avg speed",t.kind==="ride"&&S.avgSpeed(t.dist,t.dur)?S.avgSpeed(t.dist,t.dur)+" km/h":""],["Not reached",t.peakNear?`${t.peakNear.n}${t.peakNear.e?" ("+t.peakNear.e+" m)":""}, ${t.peakNear.d} m from track`:""],["Highest",t.maxElev?t.maxElev+" m":""],["Duration",t.dur?t.dur+(timeMode(t)?" ("+timeMode(t)+")":""):""],["Start",t.startCity?String(t.startCity).replace(/, CH$/,""):""],["Steepest",L(STEEP,t.steep)],["Traps",M(TRAPS,t.traps)],
+    ["Aspects",arr(t.aspects).join(" ")],["Distance",num(t.dist)?fmtKm(num(t.dist))+" km":""],["Gain",num(t.gain)?fmtM(num(t.gain))+" m":""],["Summits",summitLine(t)],["Passes",passLine(t)],["Pass look-up",t.passesNote||""],["Avg speed",t.kind==="ride"&&S.avgSpeed(t.dist,t.dur)?S.avgSpeed(t.dist,t.dur)+" km/h":""],["Not reached",t.peakNear?`${t.peakNear.n}${t.peakNear.e?" ("+t.peakNear.e+" m)":""}, ${t.peakNear.d} m from track`:""],["Highest",t.maxElev?t.maxElev+" m":""],["Duration",t.dur?t.dur+(timeMode(t)?" ("+timeMode(t)+")":""):""],["Start",t.startCity?String(t.startCity).replace(/, CH$/,""):""],["Steepest",L(STEEP,t.steep)],["Traps",M(TRAPS,t.traps)],
     ["Plan",L(PLAN,t.plan)+((t.plan==="turned"||t.plan==="safer")&&arr(t.peaks).length?` (after reaching ${arr(t.peaks).map(p=>p.n).join(", ")})`:"")],["Felt",L(GUT,t.gut)],["Voiced",L(VOICED,t.voiced)],["Turned because",M(TURN,t.turnReasons)],["Reasons",M(REASONS,t.reasons)],["Pulled by",M(HUMAN,t.human)],
     ["Outcome",L(OUTCOME,t.outcome)],["Same again?",L(HINDSIGHT,t.hindsight)]
   ].filter(r=>r[1]);
@@ -846,7 +846,7 @@ function applyStages(T){
   const pr=primaryStages(T), seen=new Set(); T.peaks=pr.flatMap(s=>arr(s.peaks)).filter(p=>!seen.has(p.n)&&seen.add(p.n)); // headline = primary stages only
   T.peaksChecked=1; T.peakNear=null;
   const ks=[...new Set(pr.map(s=>kindOf(s.sport)))]; T.kind=ks.length===1?ks[0]:""; // all runs → run, all rides → ride, mixed → ski/other
-  const seenP=new Set(); T.passes=T.kind==="ride"?pr.flatMap(s=>arr(s.passes)).filter(p=>!seenP.has(p.n)&&seenP.add(p.n)):[]; T.passesChecked=T.kind==="ride"?1:0;
+  const seenP=new Set(); T.passes=pr.flatMap(s=>arr(s.passes)).filter(p=>!seenP.has(p.n)&&seenP.add(p.n)); T.passesChecked=T.kind==="ride"||T.passes.length?1:0;
   return T;
 }
 async function nbBuild(){
@@ -1010,7 +1010,7 @@ async function swissPeaks(P,re,tolM){
   let pageFirst=null; const collect=async base=>{ let seen=0;
     for(let off=0;off<2000;off+=200){
       const j=await getJSON(base+"&offset="+off,null,20000), R=arr(j.results); if(off===0&&R.length>=200) LOOK.cap=(LOOK.cap||0)+1; if(off>0&&R.length&&R[0]&&R[0].featureId!=null&&pageFirst===R[0].featureId) LOOK.noOffset=(LOOK.noOffset||0)+1; if(off===0) pageFirst=R[0]&&R[0].featureId;
-      R.forEach(f=>{const a=f.attributes||f.properties||{}; if(re.test(a.objektart||"")&&typeof a.name==="string"&&/^\d{1,12}$/.test(String(f.featureId))&&!ids.has(f.featureId)) ids.set(f.featureId,{name:a.name,off:a.status==="offiziell"})});
+      R.forEach(f=>{const a=f.attributes||f.properties||{}; if(re.test(a.objektart||"")&&typeof a.name==="string"&&/^\d{1,12}$/.test(String(f.featureId))&&!ids.has(f.featureId)) ids.set(f.featureId,{name:a.name,off:a.status==="offiziell",road:/^strassen/i.test(a.objektart||"")})});
       seen+=R.length; if(R.length<200) break;
     }
     return seen;
@@ -1018,15 +1018,15 @@ async function swissPeaks(P,re,tolM){
   let seen=0; try{seen=await collect(along)}catch(e){}
   if(!seen){ids.clear();await collect(box)} // names near the track; else every name in the track's box
   const out=[];
-  await pool([...ids].slice(0,150),LOOKUP_PARALLEL,async([id,{name,off}])=>{
+  await pool([...ids].slice(0,150),LOOKUP_PARALLEL,async([id,{name,off,road}])=>{
     try{
       const j=await getJSON(`${GEO}/api/MapServer/ch.swisstopo.swissnames3d/${id}?geometryFormat=geojson&sr=4326`,null,15000);
       const g=(j.feature||j).geometry; let co=g&&g.coordinates; if(!co) return; while(Array.isArray(co[0])) co=co[0];
-      out.push({lat:co[1],lon:co[0],tags:{name},id,off});
+      out.push({lat:co[1],lon:co[0],tags:{name},id,off,road});
     }catch(e){}
   });
   // one peak can carry names in several languages: keep one name per spot
-  const uniq=[]; out.sort((a,b)=>(b.off-a.off)||(a.id-b.id)).forEach(p=>{if(!uniq.some(q=>Math.hypot((q.lat-p.lat)*k,(q.lon-p.lon)*k*c)<30)) uniq.push(p)});
+  const uniq=[]; out.sort((a,b)=>(b.off-a.off)||(a.id-b.id)).forEach(p=>{if(!uniq.some(q=>!!q.road===!!p.road&&Math.hypot((q.lat-p.lat)*k,(q.lon-p.lon)*k*c)<30)) uniq.push(p)});
   await pool(uniq,LOOKUP_PARALLEL,async p=>{
     try{const [E,N]=toLV95(p.lat,p.lon); const h=await getJSON(`${GEO}/height?easting=${E.toFixed(1)}&northing=${N.toFixed(1)}&sr=2056`,null,10000); if(h.height) p.tags.ele=String(h.height)}catch(e){}
   });
@@ -1048,7 +1048,7 @@ async function peaksNear(P){
 /* Passes (rides): only the places where a pass can be are looked up: windows of 3 km around every high point of the track (see S.passTops). swisstopo's "Pass" names for Swiss tracks, OpenStreetMap mountain_pass nodes elsewhere or if swisstopo fails.
    A long ride is looked up in pieces of about 20 km, because swisstopo answers at most 2000 names per question. Limits: only named
    passes are found, and a pass is "crossed" when the track comes within PASS_M of the mapped point. */
-const PASS_RE=/^pass$/i;
+const PASS_RE=/^(strassen)?pass$/i, SADDLE_RE=/^pass$/i; // rides: both; run/hike/ski tour (opt-in): saddles only. // swisstopo names a road pass twice: "Pass" on the saddle and "Strassenpass" where the road crosses (Susten, Furka: the saddle point is 120-150 m off the road)
 function trackChunks(P,km){ const out=[]; let cur=[P[0]], d=0; for(let i=1;i<P.length;i++){ d+=Math.hypot((P[i][0]-P[i-1][0])*111.32,(P[i][1]-P[i-1][1])*111.32*Math.cos(P[i][0]*Math.PI/180)); cur.push(P[i]); if(d>=km&&i<P.length-1){ out.push(cur); cur=[P[i]]; d=0; } } if(cur.length>1||!out.length) out.push(cur); return out; }
 let LOOK={};
 const TRKNOTE={}; // stage Nolio id -> why its track could not be loaded (shown in the stage list, not stored)
@@ -1057,7 +1057,7 @@ const TRKNOTE={}; // stage Nolio id -> why its track could not be loaded (shown 
    could be asked. LOOK counts what happened so the note shows it, also after a failure. */
 const retry=async f=>{ try{ return await f() }catch(e){ await new Promise(r=>setTimeout(r,1200)); return await f() } }; // one automatic second try: the first call often fails on a slow phone connection
 const PASS_RISE=100, PASS_WIN_M=3000; // a top = climbed and dropped at least 100 m; look-up window = 3 km each way
-async function passesNear(P){
+async function passesNear(P,saddle){
   LOOK={parts:0,tops:0,sOk:0,sFail:0,sNames:0,oOk:0,oFail:0,oNodes:0,err:"",cap:0,noOffset:0};
   const all=new Map(), add=(arr_,pre)=>arr_.forEach(p=>{const k=pre+(p.id!=null?p.id:p.lat+","+p.lon); if(!all.has(k)) all.set(k,p)});
   let ws=S.passWindows(P,PASS_RISE,PASS_WIN_M);
@@ -1067,7 +1067,7 @@ async function passesNear(P){
     if(!inCH(bboxOf(c))){ need.push(c); continue; }
     let names=0, failed=0; // asked in pieces of at most ~6 km, so one answer stays far below swisstopo's 200-name page
     for(const sub of trackChunks(c,6)){
-      try{ const r=await retry(()=>swissPeaks(sub,PASS_RE,PASS_M)); LOOK.sOk++; names+=r.length; LOOK.sNames+=r.length; add(r,"s"); }
+      try{ const r=await retry(()=>swissPeaks(sub,saddle?SADDLE_RE:PASS_RE,PASS_M)); LOOK.sOk++; names+=r.length; LOOK.sNames+=r.length; add(r,"s"); }
       catch(e){ failed++; LOOK.sFail++; LOOK.err=String(e&&e.message||e).slice(0,30); }
     }
     if(!names) need.push(c); // swisstopo named nothing (or failed) for this window: ask OpenStreetMap
@@ -1082,7 +1082,7 @@ async function passesNear(P){
 const passNote=(res,n)=>S.oneLine(`Looked up ${new Date().toISOString().slice(0,16).replace("T"," ")}: ${LOOK.parts} high-point window(s); swisstopo ${LOOK.sOk} ok/${LOOK.sFail} failed (${LOOK.sNames} names); OSM ${LOOK.oOk} ok/${LOOK.oFail} failed (${LOOK.oNodes} nodes)${LOOK.err?"; last error "+LOOK.err:""}${LOOK.cap?"; "+LOOK.cap+" part(s) hit the 200-name page cap":""}${LOOK.noOffset?"; paging ignored in "+LOOK.noOffset:""}; ${res.length} candidate(s), nearest ${res.length?Math.round(Math.min(...res.map(p=>p.d)))+" m ("+res.reduce((a,b)=>b.d<a.d?b:a).n+")":"-"}; limit ${PASS_M} m; ${n} crossed`,400);
 async function findSummits(trk,pass){
   const P=decTrack(trk); if(P.length<2) return {peaks:[],near:null};
-  const els=await (pass?passesNear(P):peaksNear(P)), k=111320;
+  const els=await (pass?passesNear(P,pass==="saddle"):peaksNear(P)), k=111320;
   const res=[];
   for(const el of els.slice(0,300)){
     if(!el||!el.tags||typeof el.tags.name!=="string"||!isFinite(el.lat)||!isFinite(el.lon)||Math.abs(el.lat)>90||Math.abs(el.lon)>180) continue; // external data: skip anything malformed
@@ -1095,9 +1095,11 @@ async function findSummits(trk,pass){
       const d=Math.hypot(ax+t*dx,ay+t*dy); if(d<best){best=d;bi=i}
     }
     const ele=parseFloat(String(el.tags.ele||"").replace(",","."))||null;
-    res.push({n:S.oneLine(el.tags.name,100).trim(),e:ele&&ele>0&&ele<9000?Math.round(ele):null,lat:+el.lat.toFixed(5),lon:+el.lon.toFixed(5),d:Math.round(best),i:bi});
+    res.push({road:!!el.road,n:S.oneLine(el.tags.name,100).trim(),e:ele&&ele>0&&ele<9000?Math.round(ele):null,lat:+el.lat.toFixed(5),lon:+el.lon.toFixed(5),d:Math.round(best),i:bi});
   }
-  const peaks=res.filter(p=>p.n&&p.d<=(pass?PASS_M:SUMMIT_M)).sort((a,b)=>a.i-b.i).map(({n,e,lat,lon})=>({n,e,lat,lon}));
+  let hit=res.filter(p=>p.n&&p.d<=(pass?PASS_M:SUMMIT_M));
+  if(pass){ const best=new Map(); hit.forEach(p=>{const q=best.get(p.n); if(!q||(p.road!==q.road?p.road:p.d<q.d)) best.set(p.n,p)}); hit=[...best.values()]; } // one pass, one entry: rides prefer the road point (Strassenpass), else the nearest
+  const peaks=hit.sort((a,b)=>a.i-b.i).map(({n,e,lat,lon})=>({n,e,lat,lon}));
   // closest summit not reached, e.g. after turning back or leaving skis at a depot
   const miss=pass?null:res.filter(p=>p.n&&p.d>SUMMIT_M&&p.d<=NEAR_M).sort((a,b)=>(b.e||0)-(a.e||0)||a.d-b.d)[0];
   const top=peaks.reduce((m,p)=>Math.max(m,p.e||0),0);
@@ -1117,18 +1119,19 @@ async function detectSummits(target){ // target: "form" (working copy) or a save
   toast(r.peaks.length?`${r.peaks.length} summit${r.peaks.length>1?"s":""} found`:"No summit on this track");
 }
 const rideStageIdx=T=>arr(T.stages).map((s,i)=>s.trk&&kindOf(s.sport)==="ride"?i:-1).filter(i=>i>=0);
+const passStageIdx=T=>T.kind==="ride"?rideStageIdx(T):arr(T.stages).map((s,i)=>s.trk&&!s.sup?i:-1).filter(i=>i>=0); // other kinds: opt-in, primary stages
 const failNote=e=>S.oneLine(`Pass look-up failed: ${String(e&&e.message||e).slice(0,40)}; ${LOOK.parts||0} window(s); swisstopo ${LOOK.sOk||0} ok/${LOOK.sFail||0} failed; OSM ${LOOK.oOk||0} ok/${LOOK.oFail||0} failed${LOOK.err?"; last error "+LOOK.err:""}`,400);
 async function detectStagePasses(T,target){ // multi-day: every ride stage with a track is looked up on its own
-  const idx=rideStageIdx(T); if(!idx.length){toast("No ride stage with a GPS track");return}
+  const idx=passStageIdx(T), how=T.kind==="ride"||"saddle"; if(!idx.length){toast("No stage with a GPS track");return}
   const st=arr(T.stages).map(x=>Object.assign({},x)), counts=[]; let first="", lastFail="";
   for(let k=0;k<idx.length;k++){
     toast(`Looking for passes… stage ${k+1} of ${idx.length}`);
-    try{ const r=await findSummits(st[idx[k]].trk,true); st[idx[k]].passes=r.peaks; counts.push(r.peaks.length); if(!first) first=r.note||""; }
+    try{ const r=await findSummits(st[idx[k]].trk,how); st[idx[k]].passes=r.peaks; counts.push(r.peaks.length); if(!first) first=r.note||""; }
     catch(e){ counts.push("fail"); lastFail=failNote(e); }
   }
   if(counts.every(c=>c==="fail")){ T.passesNote=lastFail; if(target==="form"){persistDraft();view.keep=true;render();view.keep=false} else {T.updated=Date.now();save();render()} toast(navigator.onLine?"Could not reach the pass databases. See the note under Passes.":"You're offline. Try again with a connection."); return }
   T.stages=S.cleanStages(st); applyStages(T);
-  T.passesNote=S.oneLine(`${idx.length} ride stage(s), passes per stage ${counts.join("/")}; ${first.replace(/^Looked up /,"")}`,400);
+  T.passesNote=S.oneLine(`${idx.length} ${T.kind==="ride"?"ride ":""}stage(s), passes per stage ${counts.join("/")}; ${first.replace(/^Looked up /,"")}`,400);
   if(target==="form"){persistDraft();view.keep=true;render();view.keep=false}
   else {T.updated=Date.now();save();render()}
   toast(arr(T.passes).length?`${T.passes.length} pass${T.passes.length>1?"es":""} found`:"No pass on these tracks");
@@ -1138,7 +1141,7 @@ async function detectPasses(target){
   if(arr(T.stages).length) return detectStagePasses(T,target);
   if(!T.trk) return;
   toast("Looking for passes…");
-  let r; try{r=await findSummits(T.trk,true)}catch(e){ T.passesNote=failNote(e); if(target==="form"){persistDraft();view.keep=true;render();view.keep=false} else {T.updated=Date.now();save();render()} toast(navigator.onLine?"Could not reach the pass databases. See the note under Passes.":"You're offline. Try again with a connection.");return}
+  let r; try{r=await findSummits(T.trk,T.kind==="ride"||"saddle")}catch(e){ T.passesNote=failNote(e); if(target==="form"){persistDraft();view.keep=true;render();view.keep=false} else {T.updated=Date.now();save();render()} toast(navigator.onLine?"Could not reach the pass databases. See the note under Passes.":"You're offline. Try again with a connection.");return}
   T.passes=r.peaks; T.passesChecked=1; T.passesNote=r.note;
   if(target==="form"){persistDraft();view.keep=true;render();view.keep=false}
   else {T.updated=Date.now();save();render()}
@@ -1152,7 +1155,7 @@ function passesField(){
   let h=`<div class="chips">`+arr(F.passes).map((p,i)=>`<button type="button" class="chip on" data-act="dropPass" data-arg="${i}">⛰ ${esc(p.n)}${p.e?` <small style="display:inline">${esc(p.e)} m</small>`:""} ✕</button>`).join("")+`</div>`;
   h+=`<div class="row" style="margin-top:8px"><input type="text" id="passIn" placeholder="Add a pass" class="grow" style="${inp};min-width:0"><input type="number" id="passEle" inputmode="numeric" placeholder="m" style="width:80px;${inp}"><button type="button" class="btn" data-act="addPass">Add</button></div>`;
   if(F.passesNote) h+=`<p class="muted" style="font-size:12px;margin:6px 0 0">${esc(F.passesNote)}</p>`;
-  if(F.trk||rideStageIdx(F).length) h+=`<button type="button" class="btn ghost small" style="margin-top:6px" data-act="detectPass" data-arg="form">${F.passesChecked?"↻ Detect again from track":"Detect from track"}</button>`;
+  if(F.trk||passStageIdx(F).length) h+=`<button type="button" class="btn ghost small" style="margin-top:6px" data-act="detectPass" data-arg="form">${F.passesChecked?"↻ Detect again from track":F.kind==="ride"?"Detect from track":"Find passes (saddles) on the track"}</button>`;
   return h;
 }
 // Summits for saved tours that have a track but were never checked (e.g. saved before summit detection).
