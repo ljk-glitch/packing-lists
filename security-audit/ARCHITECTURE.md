@@ -11,7 +11,7 @@ Private GitHub data repository  (debrief.json, packing.json, gel-lab.json, race-
       branch photo-inbox: inbox/<debriefId>/<sort>-<id>.webp|jpg
       │ read-only token, WP-cron hourly + after import
       ▼
-WordPress (the tour book website), plugin Tour Book 1.3.80 (1.3.79 is confirmed installed on the live site; 1.3.80 is in PR 60)
+WordPress (the tour book website), plugin Tour Book 1.3.80 (1.3.80 is installed on the live site, owner-confirmed 2026-12-14; 1.3.81 is merged but not installed)
       import → tours as DRAFT → photos added to draft → human publishes
       public: tour pages, GPX (published only), GET /photo-ack?ids=… (fingerprints for asked ids)
 Nolio API (www.nolio.io/api/v2) ← browser, PAT of the user; FIT file host (unknown, https)
