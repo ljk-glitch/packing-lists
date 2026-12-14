@@ -2,6 +2,12 @@
 
 Newest first. Update in the same PR as every change (project rule). Plugin history before 2026-12-09 is in `tourbook-wp/README.md`.
 
+## 2026-12-14 · Plugin 1.3.82: tour title on the clean page of non-Elementor tours; title block styling (approved by Loris 2026-12-14, merged, not yet installed)
+
+- **Styling, requested and approved by Loris 2026-12-14 (battleship grey `#848482` accepted):** (1) topo line colour **per activity type**, changeable in Tour book → Tour pages (colour picker, validated hex, no per-tour override); defaults: ski blue `#2f5d9e`, rides battleship grey `#848482` (new), all others summer red `#b4532a`; title markup gets class `tb-act-<activity>`; (2) every tour title block is as high as a two-line title (`min-height: 2.1em` on the h1, centred; the overview page title keeps its own size). Tests: `node tourbook-wp/tests/title.test.js` (Chromium, height; fails before, passes after) and `php tourbook-wp/tests/clean-title-checks.php` (defaults, overridden colour, bad input). **Unverified** on the live site. STYLE_GUIDE updated.
+
+- Cause (reproduced with `tourbook-wp/tests/clean-title-checks.php`, WordPress stubbed): since 1.3.60 the plugin's own clean template (`templates/tour-clean.php`, used for clean tours that are not built with Elementor) printed no title at all, so such a page had no `h1`. Found on the live tour Andorra Coronallacs (owner screenshot, `View Page Source` had no `<h1`), not caused by 1.3.81. Fix: `tourbook_tour_head()` prints the existing topo-line title (`tourbook_title_html`, existing CSS, no new styling) for clean tours. Tours that are not clean are unchanged (the theme prints their title). **Unverified** in a real WordPress; Loris to check Andorra after installing `tourbook-1.3.82.zip`. Rollback: `tourbook-1.3.81.zip`.
+
 ## 2026-12-14 · Owner confirmations (docs only)
 
 - Loris confirmed 2026-12-14: plugin 1.3.80 is installed on the live site; all old devices are updated (stripped-copy issue closed); Lighthouse is optional and not measured; photo credits are a manual process. Rollback pair for 1.3.81: 1.3.80 live, 1.3.79 previous.
