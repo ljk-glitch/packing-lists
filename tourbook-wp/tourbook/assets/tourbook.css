@@ -262,8 +262,10 @@ select.tb-pill { padding-right: 34px; appearance: none; -webkit-appearance: none
 @font-face { font-family: "Tourbook Grotesk"; font-weight: 700; font-style: normal; font-display: swap; src: url(fonts/space-grotesk-700.woff2) format("woff2"); }
 .tb-title { --tb-rule: #b4532a; position: relative; padding: 30px 0 22px; text-align: center; overflow: hidden; }
 .tb-title.tb-winter { --tb-rule: #2f5d9e; }
+.tb-title.tb-ride { --tb-rule: #848482; } /* battleship grey for rides (1.3.82, Loris) */
 .tb-title .tb-topo { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: var(--tb-rule); stroke-opacity: .18; stroke-width: 1; pointer-events: none; }
 .elementor-widget[class*="elementor-widget-tourbook-"] .tb-title h1.tb-el-title, .tb-title h1.tb-el-title { position: relative; margin: 0; font-family: "Tourbook Grotesk", "Space Grotesk", Roboto, sans-serif; font-weight: 300; font-size: 34px; line-height: 1.05; letter-spacing: -.02em; color: #2b2b2b; }
+.tb-title:not(.tb-book-title) h1.tb-el-title { display: flex; flex-direction: column; justify-content: center; min-height: 2.1em; } /* every tour title is as high as a two-line one (1.3.82, Loris) */
 .tb-title h1 b { display: block; font-weight: 700; }
 .tb-title h1 span { display: block; font-weight: 300; }
 @media (min-width: 700px) { .elementor-widget[class*="elementor-widget-tourbook-"] .tb-title h1.tb-el-title, .tb-title h1.tb-el-title { font-size: 44px; } }

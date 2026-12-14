@@ -14,4 +14,5 @@ ok( 'clean tour: one h1 with the tour title', 1 === substr_count( $h, '<h1' ) &&
 ok( 'clean tour: title comes before the facts strip', false !== strpos( $h, '<h1' ) && strpos( $h, '<h1' ) < strpos( $h, 'tb-strip' ) );
 $clean[5] = false; $h = tourbook_tour_head( $t );
 ok( 'tour that is not clean: no plugin title (the theme prints its own)', false === strpos( $h, '<h1' ) );
+$r = $t; $r['activity'] = 'ride'; ok( 'ride title carries tb-ride (battleship grey lines)', false !== strpos( tourbook_title_html( $r ), 'tb-ride' ) && false === strpos( tourbook_title_html( $t ), 'tb-ride' ) );
 exit( $fails ? 1 : 0 );

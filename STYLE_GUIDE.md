@@ -159,6 +159,14 @@ Differences from what the plugin ships (read from `includes/clean-page.php` and 
 
 **Decided 2026-12-14 and built in plugin 1.3.80** (tests with stubs and a Chromium layout check of the markup with the plugin CSS; not run in a real WordPress or editor, **Unverified**): the title becomes a real `h2` heading; day label and title have margins 0, the title has line height 1.75 (the same 42 px line as the bold paragraph, so the measured positions 25 / 44 / 107 px are identical); a 5 px spacer under the title; one group with block gap 0 replaces the four nested groups. A heading follows the site rule (Roboto 700 24 px, lowercase, centred), so the title now renders in Roboto and lowercase instead of News Cycle as typed; the theme's `h2` letter spacing (-0.32 px) still applies. The plugin registers *Tour Book – Stage* and *Tour Book – Section*; new tours start from the stage pattern. Day label and caption colour are now `#6B6B6B` (Loris, kit grey).
 
+## Tour title block (plugin 1.3.82, Open PR, requested by Loris 2026-12-14, awaiting his approval)
+
+| Item | Value | Status |
+|---|---|---|
+| Topo line colour, summer / winter | `#b4532a` / `#2f5d9e` at 18 % opacity | existing, unchanged |
+| Topo line colour, rides (`activity` ride) | `#848482` (battleship grey) at 18 % opacity | decided by Loris 2026-12-14, hex chosen by Claude as the standard battleship grey, **confirm** |
+| Title block height | min-height 2.1 em on the h1 (two lines at line height 1.05: 92 px desktop, 71 px mobile), content centred vertically, padding 30/22 px | decided by Loris 2026-12-14 (one-line titles as high as Pizzo Lucendro's two lines); the tour book overview title is excluded |
+
 ## Read from the original page (`post-125.css`, Pizzo Lucendro, 2026-12-14)
 
 Source: the Elementor CSS file of the tour page, pasted by Loris. These are **rules**, not browser-computed values, and the file is the old Elementor layout, not the Tour report widget.

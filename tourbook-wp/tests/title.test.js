@@ -1,0 +1,24 @@
+// Tour title block (plugin 1.3.82): every tour title is as high as a two-line one; rides get battleship grey topo lines.
+// Synthetic markup with the plugin's real CSS in headless Chromium. Run: node tourbook-wp/tests/title.test.js
+const { chromium } = require('playwright');
+const fs = require('fs');
+const css = fs.readFileSync(__dirname + '/../tourbook/assets/tourbook.css', 'utf8');
+const t = (cls, b, span) => `<div class="tb-title ${cls}"><svg class="tb-topo" viewBox="0 0 390 140"><polygon points="0,0 10,10 0,10"/></svg><h1 class="tb-el-title"><b>${b}</b>${span ? `<span>${span}</span>` : ''}</h1></div>`;
+const html = `<!doctype html><style>${css}</style><body style="margin:0;width:100%">`
+  + t('tb-summer', 'Andorra Coronallacs') + t('tb-winter', 'Pizzo Lucendro', '+ Couloirs') + t('tb-summer tb-ride', 'Bikepack Joel')
+  + `<div class="tb-title tb-book-title tb-winter"><svg class="tb-topo" viewBox="0 0 390 140"><polygon points="0,0 10,10 0,10"/></svg><h1 class="tb-el-title"><b>tour book</b></h1></div></body>`;
+let fails = 0; const ok = (n, c, x = '') => { console.log((c ? 'PASS ' : 'FAIL ') + n + (c ? '' : '  -> ' + x)); if (!c) fails++; };
+(async () => {
+  const b = await chromium.launch();
+  for (const w of [1000, 390]) {
+    const p = await b.newPage({ viewport: { width: w, height: 800 } });
+    await p.setContent(html);
+    const r = await p.evaluate(() => [...document.querySelectorAll('.tb-title')].map(e => ({ h: Math.round(e.getBoundingClientRect().height * 10) / 10, c: getComputedStyle(e.querySelector('.tb-topo')).stroke })));
+    ok(`${w}px: one-line, two-line and ride titles are equally high`, r[0].h === r[1].h && r[1].h === r[2].h, JSON.stringify(r));
+    ok(`${w}px: the overview title keeps its own size`, r[3].h < r[1].h, JSON.stringify(r));
+    ok(`${w}px: ride topo lines are battleship grey #848482`, r[2].c === 'rgb(132, 132, 130)', r[2].c);
+    ok(`${w}px: summer and winter colours unchanged`, r[0].c === 'rgb(180, 83, 42)' && r[1].c === 'rgb(47, 93, 158)', r[0].c + ' ' + r[1].c);
+    await p.close();
+  }
+  await b.close(); process.exit(fails ? 1 : 0);
+})();

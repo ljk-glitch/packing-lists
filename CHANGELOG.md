@@ -2,7 +2,9 @@
 
 Newest first. Update in the same PR as every change (project rule). Plugin history before 2026-12-09 is in `tourbook-wp/README.md`.
 
-## 2026-12-14 · Plugin 1.3.82: tour title on the clean page of non-Elementor tours (Open PR)
+## 2026-12-14 · Plugin 1.3.82: tour title on the clean page of non-Elementor tours; title block styling (Open PR)
+
+- **Styling, requested by Loris 2026-12-14 (needs his approval before merge):** (1) topo lines of ride tours (`activity` ride) are battleship grey `#848482` (class `tb-ride`; summer red `#b4532a` and winter blue `#2f5d9e` unchanged); (2) every tour title block is as high as a two-line title (`min-height: 2.1em` on the h1, centred; the overview page title keeps its own size). Test: `node tourbook-wp/tests/title.test.js` (Chromium, synthetic markup with the real CSS; fails before, passes after). **Unverified** on the live site. STYLE_GUIDE updated.
 
 - Cause (reproduced with `tourbook-wp/tests/clean-title-checks.php`, WordPress stubbed): since 1.3.60 the plugin's own clean template (`templates/tour-clean.php`, used for clean tours that are not built with Elementor) printed no title at all, so such a page had no `h1`. Found on the live tour Andorra Coronallacs (owner screenshot, `View Page Source` had no `<h1`), not caused by 1.3.81. Fix: `tourbook_tour_head()` prints the existing topo-line title (`tourbook_title_html`, existing CSS, no new styling) for clean tours. Tours that are not clean are unchanged (the theme prints their title). **Unverified** in a real WordPress; Loris to check Andorra after installing `tourbook-1.3.82.zip`. Rollback: `tourbook-1.3.81.zip`.
 
