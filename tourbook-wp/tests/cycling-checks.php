@@ -32,7 +32,7 @@ ok( 'ride: passes arrive as one comma list, commas and tags removed from names',
 ok( 'ride: region string is the joined regions', 'Uri, Switzerland' === $t['region'] );
 foreach ( array( 'PRIVATE_PARTNER_CANARY', 'PRIVATE_STORY_CANARY', 'PRIVATE_STAGE_NAME_CANARY' ) as $c ) { ok( "ride: $c is not in the public data", false === strpos( $dump, $c ) ); }
 ok( 'stage label: kept (30 chars, no tags) for a supplementary stage only', 30 >= strlen( $t['stages'][2]['label'] ) && 0 === strpos( $t['stages'][2]['label'], 'evening run' ) && false === strpos( $t['stages'][2]['label'], '<' ) && '' === $t['stages'][1]['label'], json_encode( array_column( $t['stages'], 'label' ) ) );
-ok( 'non-ride tours have no passes', '' === tourbook_debrief_public( array( 'id' => 's2', 'name' => 'Ski', 'date' => '2026-02-01', 'passes' => array( array( 'n' => 'X' ) ) ) )['passes'] );
+ok( 'non-ride tours keep looked-up passes (list under the summits)', 'Fuorcla X (2800 m)' === tourbook_debrief_public( array( 'id' => 's2', 'name' => 'Ski', 'date' => '2026-02-01', 'passes' => array( array( 'n' => 'Fuorcla X', 'e' => 2800 ) ) ) )['passes'] );
 
 /* numbers */
 ok( 'average speed = distance / time shown', 19.0 === tourbook_avg_speed( 95, '5:00' ) && 0 === tourbook_avg_speed( 0, '5:00' ) && 0 === tourbook_avg_speed( 50, '' ) );

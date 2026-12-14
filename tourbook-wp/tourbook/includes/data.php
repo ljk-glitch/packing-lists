@@ -21,7 +21,7 @@ function tourbook_activities() {
 	);
 }
 
-/** The passes of a ride as a list of display strings ("Grimselpass (2,164 m)"), [] for anything else. */
+/** The passes of a tour as a list of display strings ("Grimselpass (2,164 m)"), [] when there are none. */
 function tourbook_passes_list( $t ) {
 	if ( empty( $t['passes'] ) || ! is_string( $t['passes'] ) ) {
 		return array();
@@ -88,7 +88,7 @@ function tourbook_fields() {
 		'activity'   => array( 'label' => __( 'Activity', 'tourbook' ), 'type' => 'select' ),
 		'subtitle'   => array( 'label' => __( 'Subtitle', 'tourbook' ), 'type' => 'text', 'help' => __( 'One line under the title, e.g. "First turns of the season above Maloja".', 'tourbook' ) ),
 		'region'     => array( 'label' => __( 'Region', 'tourbook' ), 'type' => 'text', 'help' => __( 'SLF warning region, e.g. "Oberengadin".', 'tourbook' ) ),
-		'passes'     => array( 'label' => __( 'Passes crossed', 'tourbook' ), 'type' => 'text', 'help' => __( 'Rides only: passes the route crosses, separated by commas, e.g. "Grimselpass (2164 m), Furka (2429 m)". Filled from the debrief app.', 'tourbook' ) ),
+		'passes'     => array( 'label' => __( 'Passes crossed', 'tourbook' ), 'type' => 'text', 'help' => __( 'Passes the route crosses (rides: in the stats strip; other activities: a list under the summits), separated by commas, e.g. "Grimselpass (2164 m), Furka (2429 m)". Filled from the debrief app.', 'tourbook' ) ),
 		'start'      => array( 'label' => __( 'Start', 'tourbook' ), 'type' => 'text', 'help' => __( 'e.g. "Maloja, 1815 m".', 'tourbook' ) ),
 		'distance'   => array( 'label' => __( 'Distance (km)', 'tourbook' ), 'type' => 'number' ),
 		'vert'       => array( 'label' => __( 'Vertical (m)', 'tourbook' ), 'type' => 'int' ),
