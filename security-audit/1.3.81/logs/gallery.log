@@ -1,0 +1,4 @@
+PASS A18 desktop ["15.4px","\"News Cycle\", Roboto, \"Tourbook Roboto\", system-ui, sans-serif","18px","rgb(107, 107, 107)","rgb(107, 107, 107)"]
+PASS A19 desktop Enter, label, focus, two-way Tab, arrows, Escape, pointer close, opener restored
+PASS A18 mobile ["15.4px","\"News Cycle\", Roboto, \"Tourbook Roboto\", system-ui, sans-serif","15px","rgb(107, 107, 107)","rgb(107, 107, 107)"]
+PASS A19 touch and simulated swipe Enter, label, focus, two-way Tab, arrows, Escape, pointer close, opener restored

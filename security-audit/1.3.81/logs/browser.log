@@ -1,0 +1,84 @@
+PASS XSS: nothing executed on the tour list
+PASS XSS: unsafe ids and proto records were not accepted
+PASS XSS: rejected records kept aside as text, user told
+PASS XSS: detail view executes nothing
+PASS XSS: patterns and data views execute nothing
+PASS XSS: no inline event handler attributes anywhere in the DOM
+PASS XSS: no page errors / CSP violations on a normal load
+PASS XSS: hostile import executes nothing and reports skipped record
+PASS CSP: inline script is blocked
+PASS CSP: restrictive policy present (no unsafe-inline for scripts)
+PASS Credentials: key moved to device-only storage
+PASS Credentials: cloud copy no longer contains the key
+PASS Credentials: sync token never in the cloud copy
+PASS Credentials: synced data has both tours
+PASS Credentials: generated backup JSON has no credentials
+PASS Credentials: a planted key in the cloud copy is ignored
+PASS Credentials: no key in the synced tour data keys
+PASS Malformed remote (not JSON): sync stops with a message
+PASS Malformed remote (not JSON): remote file untouched, local data kept
+PASS Malformed remote (wrong app): sync stops with a message
+PASS Malformed remote (wrong app): remote file untouched, local data kept
+PASS Malformed remote (array): sync stops with a message
+PASS Malformed remote (array): remote file untouched, local data kept
+PASS Malformed remote (huge): sync stops with a message
+PASS Malformed remote (huge): remote file untouched, local data kept
+PASS Malformed records inside a valid remote copy are dropped
+PASS …and prototype was not polluted
+PASS Two devices: second device receives the tours
+PASS Two devices: both converge to the same tours
+PASS Two devices: both added tours kept (no whole-collection overwrite)
+PASS Two devices: newest edit of the shared tour wins
+PASS Two devices: deletion propagated (tombstone)
+PASS Two devices: the replaced older edit is recoverable on the device that lost it
+PASS Two devices: cloud history keeps earlier versions (commits)
+PASS Recently removed list shows entries
+PASS Restore consumes the selected version and preserves the displaced one
+PASS Interrupted sync: error is recorded
+PASS Interrupted sync: local data untouched when the save failed
+PASS Interrupted sync: edits after a failure are still tracked
+PASS Interrupted sync: next run recovers and merges everything
+PASS Interrupted sync (read failure): tracking restored
+PASS Visibility: repo turned public → sync refuses with a clear message
+PASS Visibility: nothing was written while public
+PASS Visibility: back to private → sync resumes
+PASS Visibility: stale check triggers a fresh repo lookup
+PASS Token expiry is learned from GitHub
+PASS Photos: two devices uploading at once, both photos arrive
+PASS Photos: confirmed photo removed, unconfirmed and concurrent photos kept
+PASS Photos: inbox branch was never force-reset
+PASS Photos: acknowledgement with a different fingerprint does not remove the file
+PASS Photos: all confirmed → inbox empty (README only)
+PASS Photos: confirmed states recorded
+PASS Photos: failed inbox removal leaves the file, photo is marked onsite
+PASS Photos: removal is retried on the next run with no new photo
+PASS Photos: a 422 that is NOT 'already uploaded' is an error and stays queued
+PASS Photos: identical existing file → success; different file with same name → error
+PASS Photos: repo public → upload refused
+PASS Image test: fixture really has GPS + camera metadata (ExifTool)
+PASS Image test: out.webp has no EXIF/GPS/XMP/IPTC/maker/comment tags (ExifTool)
+PASS Image test: out.webp tag groups are only file structure + colour profile
+     groups in out.webp: SourceFile, ExifTool, System, File, RIFF, ICC-header, ICC_Profile, Composite
+PASS Image test: thumb.jpg has no EXIF/GPS/XMP/IPTC/maker/comment tags (ExifTool)
+PASS Image test: thumb.jpg tag groups are only file structure + colour profile
+     groups in thumb.jpg: SourceFile, ExifTool, System, File, JFIF, ICC-header, ICC_Profile, Composite
+PASS Image test: re-encoded image is a real image (orientation already applied)
+PASS Image test: oversized photo refused
+PASS Offline: service worker installs (all listed files cached)
+PASS Offline: cache name bumped and includes schema.js + app.js
+PASS Offline: app opens and shows tours without network
+PASS Offline: tour detail works offline
+PASS CSP: Packing loads without script errors or CSP violations
+PASS CSP: Packing has a policy
+PASS CSP: Launcher loads without script errors or CSP violations
+PASS CSP: Launcher has a policy
+PASS CSP: Gel Lab loads without script errors or CSP violations
+PASS CSP: Gel Lab has a policy
+PASS CSP: Race Notes loads without script errors or CSP violations
+PASS CSP: Race Notes has a policy
+PASS CSP: Sync settings loads without script errors or CSP violations
+PASS CSP: Sync settings has a policy
+PASS CSP: Debrief loads without script errors or CSP violations
+PASS CSP: Debrief has a policy
+
+all passed

@@ -1,14 +1,16 @@
 # Documentation index: loriskaufmann.ch ecosystem
 
+**1.3.81 candidate** · [Changes, data contracts and recovery](stabilization.md). Historical handover material, planned work and observations do not establish the deployed version or source commit.
+
 Audience: the owner (Loris), future AI coding agents, and a human developer who has to maintain or migrate the system.
-Written 2026-12-09 and reconciled with the released state of `main` of `ljk-glitch/packing-lists`: security hardening (PR 32, merge `3d05387`) and safety disclaimer (PR 33, merge `f5aa20d`), plugin **1.3.45**, debrief service worker `debrief-v21`. The tour import and the photo import to WordPress were confirmed working end to end by the owner on 2026-12-09.
+Historical overview written 2026-12-09 from the author's account of `main` of `ljk-glitch/packing-lists`: security hardening (PR 32, merge `3d05387`) and safety disclaimer (PR 33, merge `f5aa20d`), plugin **1.3.45**, debrief service worker `debrief-v21`. The tour import and the photo import to WordPress were confirmed working end to end by the owner on 2026-12-09.
 
 ## Status legend (used in every document)
 
 | Tag | Meaning |
 |---|---|
 | **Implemented** | Found in the code on `main` and read during this documentation pass. |
-| **Open PR** | Exists in an unmerged pull request. Not live. (None is open for code as of 2026-12-14.) |
+| **Open PR** | Exists in an unmerged pull request. Not live. (Open as of 2026-12-14: the Codex 1.3.81 integration PR, code and docs.) |
 | **merged** | In `main`. For the apps that means published (GitHub Pages); for the plugin it means built into the zip, whether Loris installed it on the live site is **Unverified** unless stated. |
 | **Planned** | Wished for (roadmap, memory notes) but not found in code. |
 | **Unverified** | Cannot be inspected from the repositories (hosting, DNS, live settings). Needs a manual check. See [hosting.md](hosting.md#manual-verification-checklist). |

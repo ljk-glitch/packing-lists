@@ -338,7 +338,26 @@ const del  = (s,id) => tx(s,"readwrite", st=>st.delete(id)).then(r=>{ window.Syn
 /* cloud sync (../sync.js): text data only, audio recordings stay on this device */
 window.Sync?.adapter({
   export: async () => ({ races: await all("races"), notes: await all("notes"), lessons: await all("lessons") }),
-  import: async d => { for(const s of ["races","notes","lessons"]) await tx(s,"readwrite", st=>{ st.clear(); for(const v of d[s]||[]) st.put(v); }); }
+  // Check the snapshot and replace all text stores in one transaction. Audio stays local.
+  import: async (data,expected) => {
+    const d=await db(), stores=["races","notes","lessons"];
+    await new Promise((resolve,reject)=>{
+      const t=d.transaction(stores,"readwrite");
+      let reason;
+      t.oncomplete=resolve;
+      t.onabort=()=>reject(reason||t.error||new Error("Race Notes sync aborted"));
+      for(const name of stores){
+        const store=t.objectStore(name), req=store.getAll();
+        req.onsuccess=()=>{
+          try{
+            if(JSON.stringify(req.result)!==JSON.stringify(expected[name])) throw new Error("Race Notes changed during sync. Retry.");
+            store.clear();
+            for(const item of data[name]) store.put(item);
+          }catch(e){reason=e;t.abort()}
+        };
+      }
+    });
+  }
 });
 
 /* ---------- state ---------- */
@@ -820,17 +839,49 @@ $("#expMd").onclick = () => {
     md += `## ${r.name}${r.date?` (${fmtDate(r.date)})`:""}\n\n` + N.map(n=>`**${PHASES.find(p=>p.id===n.phase)?.label}, ${new Date(n.created).toLocaleString("en-GB")}**\n\n${n.text||"(audio only)"}\n`).join("\n") + "\n"; }
   download(`lessons-book-${todayISO()}.md`, md, "text/markdown");
 };
+// FileReader produced these data URLs. Decode locally without a network request.
+function audioBlob(url){
+  if(typeof url!=="string") throw new Error("Missing recording");
+  const comma=url.indexOf(","), header=url.slice(0,comma);
+  const match=/^data:((?:audio\/[\w.+-]+|application\/octet-stream)?(?:;[^,\r\n]*)?);base64$/i.exec(header);
+  if(!match || comma<0) throw new Error("Invalid recording format");
+  const bytes=Uint8Array.from(atob(url.slice(comma+1)),c=>c.charCodeAt(0));
+  if(!bytes.length) throw new Error("Empty recording");
+  return new Blob([bytes],{type:match[1]});
+}
+async function restoreBackup(d){
+  if(d?.app!=="race-notes" || (d.version!=null&&d.version!==1)) throw new Error("Unsupported backup");
+  const names=["races","notes","lessons","audio"], rows={};
+  for(const name of names){
+    const list=d[name]??[];
+    if(!Array.isArray(list)||list.some(v=>!v||typeof v.id!=="string"||!/^[a-zA-Z0-9_-]{1,64}$/.test(v.id)) ||
+       new Set(list.map(v=>v.id)).size!==list.length) throw new Error("Invalid "+name);
+    rows[name]=list;
+  }
+  const ids=new Set(rows.notes.map(n=>n.id));
+  rows.audio=rows.audio.map(a=>{
+    if(!ids.has(a.id)) throw new Error("Recording has no matching note");
+    return {id:a.id,blob:audioBlob(a.data)};
+  });
+  const database=await db();
+  await new Promise((resolve,reject)=>{
+    const t=database.transaction(names,"readwrite");
+    t.oncomplete=resolve;
+    t.onabort=()=>reject(t.error||new Error("Restore aborted"));
+    try{
+      for(const name of names) for(const row of rows[name]) t.objectStore(name).put(row);
+    }catch(e){ t.abort();reject(e); }
+  });
+  for(const name of names) if(name!=="audio") for(const row of rows[name]) window.Sync?.idbChanged(name,row.id);
+  return rows.notes.length;
+}
 $("#impBtn").onclick = () => $("#impFile").click();
 $("#impFile").onchange = async e => {
   const f = e.target.files[0]; if(!f) return;
   try{
     const d = JSON.parse(await f.text());
-    if(d.app!=="race-notes") throw new Error("not a Race Notes backup");
-    for(const r of d.races||[]) await put("races", r);
-    for(const n of d.notes||[]) await put("notes", n);
-    for(const l of d.lessons||[]) await put("lessons", l);
-    for(const a of d.audio||[]){ const blob = await (await fetch(a.data)).blob(); await put("audio",{id:a.id, blob}); }
-    await load(); renderAll(); dbxSync(); toast(`Imported ${d.notes?.length||0} notes, ${d.lessons?.length||0} lessons`);
+    const count=await restoreBackup(d);
+    await load(); renderAll(); dbxSync(); toast(`Imported ${count} notes, ${S.lessons.length} lessons`);
   }catch(err){ toast("Import failed: "+err.message); }
   e.target.value="";
 };

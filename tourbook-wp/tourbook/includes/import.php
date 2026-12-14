@@ -70,6 +70,37 @@ function tourbook_debrief_public( $d ) {
 
 	$run  = 'run' === $s( 'kind' );
 	$ride = 'ride' === $s( 'kind' );
+	// Older mixed adventures used a blank kind. Never infer winter from an ambiguous journey.
+	if ( ! empty( $d['stages'] ) && is_array( $d['stages'] ) ) {
+		if ( count( $d['stages'] ) > 30 || $num( $s( 'gain' ) ) > 50000 || $num( $s( 'dist' ) ) > 5000 ) {
+			return null;
+		}
+		$winter = array( 'spt_FtGBUhCPwm4igvW', 'spt_60FFcXVtSoasCgj', 'spt_8Wkfia7SvLrqmHc', 'spt_R2d5EkFA0al5mZB' );
+		$has_primary = false;
+		$total_dist = $total_gain = $total_minutes = 0;
+		$seen = array();
+		foreach ( $d['stages'] as $stage ) {
+			if ( ! is_array( $stage ) ) return null;
+			if ( ! empty( $stage['nolio'] ) && is_string( $stage['nolio'] ) ) {
+				if ( isset( $seen[ $stage['nolio'] ] ) ) return null;
+				$seen[ $stage['nolio'] ] = true; // In-memory duplicate check only.
+			}
+			$km = isset( $stage['dist'] ) && is_scalar( $stage['dist'] ) ? $num( $stage['dist'] ) : 0;
+			$up = isset( $stage['gain'] ) && is_scalar( $stage['gain'] ) ? $num( $stage['gain'] ) : 0;
+			if ( $km > 5000 || $up > 50000 ) return null;
+			if ( ! empty( $stage['sup'] ) ) continue;
+			$total_dist += $km;
+			$total_gain += round( $up );
+			if ( isset( $stage['dur'] ) && is_string( $stage['dur'] ) && preg_match( '/^(\d+):(\d{2})$/', $stage['dur'], $duration ) ) {
+				$total_minutes += 60 * (int) $duration[1] + (int) $duration[2];
+			}
+			$has_primary = true;
+			if ( ! $ride && ( empty( $stage['sport'] ) || ! in_array( $stage['sport'], $winter, true ) ) ) {
+				$run = true; // Existing non-winter multi-day category.
+			}
+		}
+		if ( ! $has_primary || round( $total_dist, 1 ) > 5000 || $total_gain > 50000 || $total_minutes >= 60000 ) return null;
+	}
 	$cond = array();
 	$w    = array();
 	foreach ( array( array( $newsnow, 'newsnow' ), array( $wind, 'wind' ), array( $temp, 'temp' ), array( $vis, 'vis' ) ) as $pair ) {
@@ -127,10 +158,10 @@ function tourbook_debrief_public( $d ) {
 			$stages[] = array(
 				'date'  => $sd,
 				'sport' => isset( $st['sport'] ) && is_string( $st['sport'] ) && preg_match( '/^[\w-]{1,40}$/', $st['sport'] ) ? $st['sport'] : '',
-				'dist'  => $sn( 'dist' ) > 0 && $sn( 'dist' ) <= 1000 ? round( $sn( 'dist' ), 1 ) : 0,
-				'gain'  => $sn( 'gain' ) > 0 && $sn( 'gain' ) <= 20000 ? (int) round( $sn( 'gain' ) ) : 0,
+				'dist'  => $sn( 'dist' ) > 0 && $sn( 'dist' ) <= 5000 ? round( $sn( 'dist' ), 1 ) : 0,
+				'gain'  => $sn( 'gain' ) > 0 && $sn( 'gain' ) <= 50000 ? (int) round( $sn( 'gain' ) ) : 0,
 				'time'  => isset( $st['dur'] ) && is_string( $st['dur'] ) && preg_match( '/^\d{1,3}:\d{2}$/', $st['dur'] ) ? $st['dur'] : '',
-				'high'  => $sn( 'maxElev' ) > 0 && $sn( 'maxElev' ) < 9000 ? (int) round( $sn( 'maxElev' ) ) : 0,
+				'high'  => $sn( 'maxElev' ) > 0 && $sn( 'maxElev' ) <= 9000 ? (int) round( $sn( 'maxElev' ) ) : 0,
 				'trk'   => $stk,
 				'sup'   => ! empty( $st['sup'] ) ? 1 : 0, // Supplementary training (e.g. an evening run): not part of the journey route or headline numbers.
 				'label' => ! empty( $st['sup'] ) && isset( $st['label'] ) && is_scalar( $st['label'] ) ? trim( sanitize_text_field( function_exists( 'mb_substr' ) ? mb_substr( (string) $st['label'], 0, 30 ) : substr( (string) $st['label'], 0, 30 ) ) ) : '', // Public label of a supplementary stage ("evening run"); the stage name itself is never imported.
@@ -188,9 +219,9 @@ function tourbook_debrief_public( $d ) {
 		'region'     => sanitize_text_field( $s( 'region' ) ),
 		'danger'     => ( ! $run && ! $ride && $danger >= 1 && $danger <= 5 ) ? $danger : '',
 		'danger_sub' => ( ! $run && ! $ride && $danger >= 1 && in_array( $s( 'dangerSub' ), array( '-', '=', '+' ), true ) ) ? $s( 'dangerSub' ) : '',
-		'high'       => $high > 0 && $high < 9000 ? $high : '',
+		'high'       => $high > 0 && $high <= 9000 ? $high : '',
 		'distance'   => $num( $s( 'dist' ) ) > 0 && $num( $s( 'dist' ) ) <= ( $stages ? 5000 : 1000 ) ? round( $num( $s( 'dist' ) ), 1 ) : '',
-		'vert'       => $num( $s( 'gain' ) ) > 0 && $num( $s( 'gain' ) ) <= 20000 ? (int) round( $num( $s( 'gain' ) ) ) : '',
+		'vert'       => $num( $s( 'gain' ) ) > 0 && $num( $s( 'gain' ) ) <= ( $stages ? 50000 : 20000 ) ? (int) round( $num( $s( 'gain' ) ) ) : '',
 		'turned'     => $turned ? 1 : '',
 		'conditions' => implode( ' ', $cond ),
 	);
@@ -264,7 +295,8 @@ function tourbook_debrief_source( $data ) {
 }
 
 /** Public tour list (newest first) from decoded debrief JSON, or null if the format is unknown. */
-function tourbook_debrief_list( $data ) {
+function tourbook_debrief_list( $data, &$skipped_stages = null ) {
+	$skipped_stages = 0;
 	$src = tourbook_debrief_source( $data );
 	if ( null === $src ) {
 		return null;
@@ -274,6 +306,8 @@ function tourbook_debrief_list( $data ) {
 		$p = tourbook_debrief_public( $d );
 		if ( $p ) {
 			$list[] = $p;
+		} elseif ( ! empty( $d['stages'] ) ) {
+			++$skipped_stages;
 		}
 	}
 	usort(
@@ -338,11 +372,13 @@ function tourbook_attach_track( $post_id, $trk, $title = '' ) {
 function tourbook_attach_stages( $post_id, $stages ) {
 	$pub  = array();
 	$segs = array();
+	$tracks = array();
 	foreach ( $stages as $st ) {
 		// Only primary stages make the route; supplementary ones keep their numbers (the tracks stay in the private debrief data).
 		$pts = ! empty( $st['trk'] ) && empty( $st['sup'] ) ? tourbook_decode_track( $st['trk'] ) : array();
 		if ( count( $pts ) >= 2 ) {
 			$segs[] = $pts;
+			$tracks[ count( $pub ) ] = hash( 'sha256', wp_json_encode( $st['trk'] ) );
 		}
 		$pub[] = array( 'date' => $st['date'], 'sport' => $st['sport'], 'dist' => $st['dist'], 'gain' => $st['gain'], 'time' => $st['time'], 'high' => $st['high'], 'sup' => empty( $st['sup'] ) ? 0 : 1, 'label' => isset( $st['label'] ) ? (string) $st['label'] : '' );
 	}
@@ -351,7 +387,21 @@ function tourbook_attach_stages( $post_id, $stages ) {
 		tourbook_raw_set_segments( $post_id, $segs );
 		tourbook_sync_track( $post_id );
 	}
+	$primary = array_filter( $pub, function ( $stage ) { return ! $stage['sup']; } );
+	if ( count( $segs ) < count( $primary ) ) {
+		update_post_meta( $post_id, '_tb_partial_route', array(
+			'tracks' => $tracks,
+			'raw'    => tourbook_stage_fingerprint( $post_id ),
+		) );
+	} else {
+		delete_post_meta( $post_id, '_tb_partial_route' );
+	}
 	return count( $segs );
+}
+
+/** Bind a partial import to its actual stored geometry, including segment breaks. */
+function tourbook_stage_fingerprint( $post_id ) {
+	return hash( 'sha256', get_post_meta( $post_id, '_tb_raw', true ) . '|' . get_post_meta( $post_id, '_tb_segs', true ) );
 }
 
 /** The public stage numbers of a multi-day tour (date, sport, dist km, gain m, time h:mm, high m), or []. */
@@ -369,6 +419,7 @@ function tourbook_stages( $post_id ) {
  * @return int Post id or 0.
  */
 function tourbook_create_from_debrief( $t, $activity = null, $peaks = true, $mark_seen = true ) {
+	if ( ! $t ) return 0;
 	$id = wp_insert_post(
 		array(
 			'post_type'   => 'tour',
@@ -486,13 +537,15 @@ function tourbook_import_page() {
 			$raw = wp_unslash( $_POST['paste'] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
 		}
 		$raw  = strlen( (string) $raw ) <= TOURBOOK_JSON_MAX_BYTES ? (string) $raw : '';
-		$list = tourbook_debrief_list( json_decode( $raw, true, 64 ) );
+		$list = tourbook_debrief_list( json_decode( $raw, true, 64 ), $skipped_stages );
 		unset( $raw );
 		if ( null === $list ) {
 			$error = __( 'This does not look like a Tour Debrief export. In the debrief app use Settings → Export backup (.json).', 'tourbook' );
 		} else {
 			set_transient( $key, $list, HOUR_IN_SECONDS );
-			if ( ! $list ) {
+			if ( $skipped_stages ) {
+				$error = __( 'Some staged journeys were skipped. Review dates, names, primary stages, duplicate activities and totals in Debrief.', 'tourbook' );
+			} elseif ( ! $list ) {
 				$error = __( 'No tours with a date and a name were found in the file.', 'tourbook' );
 			}
 		}

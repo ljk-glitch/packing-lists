@@ -1,0 +1,54 @@
+PASS M01 HTML named .gpx is refused
+PASS M01 GPX with DTD/entity is refused
+PASS M01 wrong root element is refused
+PASS M01 real GPX is accepted
+PASS M01/M04 uploaded GPX rewritten without times
+PASS M07 GPX over 10 MB refused
+PASS M07 out-of-range lat dropped, absurd heights ignored
+PASS M02 REST/meta subtitle sanitised
+PASS M02 REST/meta danger out of range dropped
+PASS L07 impossible date dropped
+PASS M02 excerpt escapes subtitle
+PASS M04 trimmed start is >= 200 m from the real start
+PASS M04 public points have coordinates, elevation and segment only. Export round-trips without times
+PASS M04 short route is suppressed (was shown in full)
+PASS M04 out-and-back: nothing public within 200 m of start
+PASS M04 short route: no map line, no index marker
+PASS Ski tours (trim 0) keep the whole route
+PASS M03 draft: no public GPX file
+PASS M03 published: public GPX made, no times, start cut
+PASS M03 back to draft: public GPX removed
+PASS M09 password tour: no public GPX
+PASS M09 password tour not in lists/maps/totals
+PASS Older tour migrated: private copy made, public file without times
+Image path plain PHP
+PASS M05 JPEG with GPS: position removed, upload accepted
+PASS M05 photo without GPS accepted
+PASS M05 photo whose position cannot be removed is refused (fail closed) and deleted
+PASS M05 existing unsafe photo is not shown in tour galleries
+PASS M05 tour lists the unsafe photo for a notice
+PASS M07 profile grid has at most 16 lines
+PASS M06 contributor cannot import
+PASS M02 contributor cannot write tour meta via REST auth
+PASS R2 GPX broken half way is refused
+PASS R2 atomic write replaces file
+PASS R2 atomic write fails cleanly in missing dir
+PASS R2 uploaded GPX gets a random name
+PASS R2 library GPX kept, tour made its own public file
+PASS R2 unpublish removes only the own file
+PASS R2 GPX uploaded for the tour is removed once read (private copy has it)
+PASS R2 stale route not shown after privacy change
+PASS R2 redo all tracks makes it fresh again
+PASS R2 path check needs a real folder boundary
+PASS R2 unchecked photo not processed during page view
+PASS R2 background check (author rights) marks it clean
+PASS R2 replaced file loses the clean mark
+PASS R2 other author cannot clean someone else's photo
+PASS R2 legacy clean mark is kept and upgraded
+PASS R2 Nolio refresh updates the numbers (M01)
+PASS R2 Nolio paging resumes from saved state
+PASS R2 Nolio keeps at most 12 timeframes
+PASS R2 manual import shares the lock
+PASS Token constant support present
+
+all passed

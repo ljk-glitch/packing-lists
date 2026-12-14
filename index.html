@@ -362,11 +362,30 @@ function seed(){
 }
 
 /* ---------- storage ---------- */
-let canSave = true;
-function load(k){ try{ const v=localStorage.getItem(k); return v?JSON.parse(v):null; }catch(e){ canSave=false; return null; } }
-function store(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){ canSave=false; } }
+let canSave=true, readOnly=false;
+function preservePacking(){
+  canSave=false; readOnly=true;
+  window.Sync?.pause("Packing data could not be read. Preserve the original before recovery.");
+}
+function load(k){
+  try{
+    const raw=localStorage.getItem(k);
+    if(raw===null) return null;
+    const v=JSON.parse(raw);
+    if(!v || typeof v!=="object" || Array.isArray(v) || (k==="pk.data" && !validData(v))) throw new Error();
+    return v;
+  }catch(e){ preservePacking(); return null; }
+}
+function store(k,v){
+  try{
+    if(readOnly) throw new Error();
+    window.Sync.commit({[k]:JSON.stringify(v)});
+    canSave=true;
+  }catch(e){canSave=false}
+  return canSave;
+}
 let DATA = load("pk.data");
-if(!DATA || !Array.isArray(DATA.activities) || (!DATA.edited && (DATA.seed||0) < SEED_VER)) DATA = seed();
+if(!DATA) DATA=seed();
 else if((DATA.seed||0) < SEED_VER){ const sd=seed(); sd.activities.forEach(a=>{ if(!DATA.activities.some(x=>keyOf(x.name)===keyOf(a.name))) DATA.activities.push(a); }); if((DATA.seed||0) < 7) DATA.activities.forEach(a=>a.modules.forEach(m=>m.items.forEach(i=>{ if(keyOf(i.name)==="ski crampons (harscheisen)") i.opt=true; }))); DATA.seed=SEED_VER; }
 let TRIP = load("pk.trip") || {cur:null,on:{},ticks:{},hide:false};
 const saveData = () => { DATA.edited = true; store("pk.data", DATA); };
@@ -377,6 +396,7 @@ store("pk.data", DATA);
 let undoSnap = null, toastT = null;
 function snap(){ undoSnap = JSON.stringify(DATA); }
 function toast(msg, undo){
+  if(!canSave) msg="Changes were not saved. Check device storage and the original data.";
   clearTimeout(toastT);
   const L=document.getElementById("toastL")||Object.assign(document.body.appendChild(document.createElement("div")),{id:"toastL"});
   L.innerHTML = `<div class="toast"><span>${esc(msg)}</span>${undo?'<button data-a="undo">Undo</button>':'<span style="width:10px"></span>'}</div>`;
@@ -449,7 +469,7 @@ function vHome(){
     return `<button class="act" style="background:${COLORS[i%COLORS.length]}" data-a="setup" data-id="${esc(a.id)}">${mountain}<div><div class="n">${esc(a.name)}</div><div class="m">${dt&&dt>=today?esc(fmtDate(dt))+" · ":""}${adds} add-on${adds===1?"":"s"} · ${n} items</div></div><span class="go">Set up ›</span></button>`;
   }).join("") || `<div class="empty">No activities yet. Add one in Edit lists.</div>`}</div>
   <div class="links"><button class="lk" data-a="edit">Edit lists</button><button class="lk" data-a="io">Import / export</button></div>
-  ${canSave?"":`<div class="warnb">This browser isn't keeping data on the device. Export a backup to keep your changes.</div>`}
+  ${canSave?"":`<div class="warnb">Changes are not being saved. Check storage and preserve the original data before recovery.</div>`}
   </div>`;
 }
 

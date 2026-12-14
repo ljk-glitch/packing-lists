@@ -52,8 +52,43 @@ const norm = s => { if(s==null) return null; try{ return canon(JSON.parse(s)); }
 const byId = arr => (arr||[]).slice().sort((a,b)=> String(a.id)<String(b.id) ? -1 : String(a.id)>String(b.id) ? 1 : 0);
 
 /* ---------- change tracking ---------- */
-let applying = false, timer = null;
-function markLs(k){ if(applying) return; const s=getSt(APP); (s.dirty||(s.dirty={}))[k]=Date.now(); putSt(APP,s); soon(); }
+let timer = null, paused = "", batch = null;
+function markLs(k){
+  if(batch){ batch.add(k); return; }
+  const s=getSt(APP);
+  (s.dirty||(s.dirty={}))[k]=Date.now();
+  mustSet("sync.st."+APP,JSON.stringify(s));
+  soon();
+}
+// Commit related keys synchronously. Roll back on quota errors, including a failed dirty mark.
+// App writes pass through setItem so storage errors remain observable to callers.
+function commit(values, track=true){
+  const before=[], keys=new Set();
+  if(paused || batch) throw new Error(paused || "Storage is busy");
+  batch=keys;
+  try{
+    for(const [k,v] of Object.entries(values)){
+      const old=LS.getItem(k);
+      if(old===v) continue;
+      before.push([k,old]);
+      if(v===null) LS.removeItem(k); else LS.setItem(k,v);
+      if(LS.getItem(k)!==v) throw new Error("Local save could not be verified");
+    }
+    if(track && keys.size){
+      const s=getSt(APP);
+      for(const k of keys) (s.dirty||(s.dirty={}))[k]=Date.now();
+      mustSet("sync.st."+APP,JSON.stringify(s));
+      soon();
+    }
+  }catch(e){
+    try{
+      for(const [k,v] of before.reverse()) if(LS.getItem(k)!==v){
+        if(v===null) mustDel(k); else mustSet(k,v);
+      }
+    }catch(_){ paused="Local rollback failed. Stop and preserve the device data."; }
+    throw e;
+  }finally{ batch=null; }
+}
 if(conf){
   Storage.prototype.setItem = function(k,v){
     const track = this===LS && mine(k) && rawGet(k)!==String(v);
@@ -121,44 +156,64 @@ async function readRemote(c, file){
   else { const r2 = await api(c, "/contents/"+file, {headers:{Accept:"application/vnd.github.raw"}}); if(!r2.ok) throw httpErr(r2,"Reading"); text = await r2.text(); }
   if(text.length>MAX_DOC) throw new Error("The cloud copy is too large (over 25 MB), sync paused");
   let doc; try{ doc = JSON.parse(text); }catch(e){ doc = undefined; }
+  if(doc===null || !m.sha) throw new Error("Invalid cloud file. Sync paused.");
   return {sha:m.sha, doc, text};
 }
 async function writeRemote(c, file, doc, sha){
   const when = new Date().toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
-  const body = {message:conf.name+" · "+when, content:b64enc(JSON.stringify(doc,null,1))};
+  const content=JSON.stringify(doc,null,1);
+  if(new TextEncoder().encode(content).length>MAX_DOC) throw new Error("Cloud copy exceeds 25 MB");
+  const body = {message:conf.name+" · "+when, content:b64enc(content)};
   if(sha) body.sha = sha;
   const r = await api(c, "/contents/"+file, {method:"PUT", body:JSON.stringify(body), headers:{"Content-Type":"application/json"}});
   if(r.status===409 || (r.status===422 && sha)){ const e=new Error("conflict"); e.conflict=true; throw e; }
   if(!r.ok) throw httpErr(r, "Saving");
-  return (await r.json()).content.sha;
+  const saved=(await r.json()).content;
+  if(!saved || !saved.sha) throw new Error("Cloud save was not confirmed");
+  return saved.sha;
 }
 
 /* ---------- the cloud copy is untrusted input ----------
    Whatever is in the repo file (an old version, a hand edit, something a stolen token wrote) is checked before it touches
    this device: allowed keys only, no dangerous object keys, no credentials, and the app's own schema when it registered one.
    A file that is not a valid backup is NEVER overwritten silently: sync stops with a message instead. */
-function cleanRemote(doc){
+function cleanRemote(doc,first){
   if(doc===null) return null;                                   // no file yet
   if(!doc || typeof doc!=="object" || Array.isArray(doc) || doc.app!==APP) throw new Error("The cloud copy is damaged or from another app, sync paused (nothing was changed)");
+  const object=v=>v && typeof v==="object" && !Array.isArray(v);
+  const incomplete=()=>{ throw new Error("Incomplete cloud copy. Sync paused to protect this device."); };
+  if(!object(doc.data) || (doc.t!=null&&!object(doc.t)) || (doc.raw!=null&&!object(doc.raw))) incomplete();
+  // Older first-run Debrief files can be an empty envelope without deletion history.
+  const emptyInitial=first && !Object.keys(doc.data).length && !Object.keys(doc.raw||{}).length && !Object.keys(doc.t||{}).length;
+  if(conf.strict && !emptyInitial && (!hooks || !Array.isArray(doc.data["avy.tours.v1"]) || doc.data["avy.tours.v1"].length>5000)) incomplete();
+  if(APP==="packing" && !Array.isArray(doc.data["pk.data"]?.activities)) incomplete();
+  if(APP==="gels" && (!Array.isArray(doc.data["gel.recipes"]) || !Array.isArray(doc.data["gel.ing"]))) incomplete();
   const out = {app:APP, data:{}, raw:{}, t:{}, idb:null, tomb:null};
   const dd = doc.data && typeof doc.data==="object" && !Array.isArray(doc.data) ? doc.data : {};
   for(const k of Object.keys(dd)){
     if(!mine(k)) continue;
     const v = dd[k];
-    if(!(hooks && hooks.validate) && dangerous(v,0)) continue;   // with an app schema, each record is checked (and refused) on its own
+    if(!(hooks && hooks.validate) && dangerous(v,0)) incomplete();   // with an app schema, each record is checked (and refused) on its own
     if(hooks && hooks.validate){ const c = hooks.validate(k, v); if(c===undefined) continue; out.data[k] = c; }
     else if(conf.strict) continue;
     else out.data[k] = v;
   }
   const rw = doc.raw && typeof doc.raw==="object" && !Array.isArray(doc.raw) ? doc.raw : {};
-  if(!conf.strict) for(const k of Object.keys(rw)) if(mine(k) && typeof rw[k]==="string" && rw[k].length<2e6) out.raw[k] = rw[k];
+  if(!conf.strict) for(const k of Object.keys(rw)) if(mine(k)){
+    if(k in out.data || typeof rw[k]!=="string" || rw[k].length>=2e6) incomplete();
+    out.raw[k]=rw[k];
+  }
   const tt = doc.t && typeof doc.t==="object" && !Array.isArray(doc.t) ? doc.t : {};
   for(const k of Object.keys(tt)) if(safeKey(k) && Number.isFinite(tt[k]) && tt[k]>=0) out.t[k] = tt[k];
   if(conf.idb){
+    if(!object(doc.idb) || (doc.tomb!=null&&!object(doc.tomb))) incomplete();
     out.idb = {}; out.tomb = {};
     for(const s of conf.idb){
-      const arrIn = doc.idb && Array.isArray(doc.idb[s]) ? doc.idb[s] : [];
-      out.idb[s] = arrIn.filter(x => x && typeof x==="object" && safeId(x.id) && !dangerous(x,0)).slice(0,20000);
+      const rows=doc.idb[s];
+      if(!Array.isArray(rows) || rows.length>20000 ||
+         rows.some(x=>!object(x)||typeof x.id!=="string"||!safeId(x.id)||dangerous(x,0)) ||
+         new Set(rows.map(x=>x.id)).size!==rows.length) incomplete();
+      out.idb[s]=rows;
       const tm = doc.tomb && doc.tomb[s] && typeof doc.tomb[s]==="object" ? doc.tomb[s] : {};
       out.tomb[s] = {}; for(const id of Object.keys(tm)) if(safeId(id) && Number.isFinite(tm[id])) out.tomb[s][id] = tm[id];
     }
@@ -168,9 +223,13 @@ function cleanRemote(doc){
 
 /* ---------- local snapshot, merge, apply ---------- */
 let adapter = null;
-async function snapshot(){
+function localValues(){
   const ls = {};
   for(let i=0;i<LS.length;i++){ const k=LS.key(i); if(mine(k)) ls[k]=LS.getItem(k); }
+  return ls;
+}
+async function snapshot(){
+  const ls=localValues();
   const idb = conf.idb ? await adapter.export() : {};
   return {ls, idb};
 }
@@ -184,6 +243,10 @@ function merge(local, remote, st, first){
   const out = {ls:docLs(remote), t:Object.assign({}, remote&&remote.t), idb:{}, tomb:{}};
   for(const k in out.ls) if(!mine(k)) delete out.ls[k];
   const dirty = st.dirty||{};
+  // Omission without an explicit deletion must never erase an existing local value.
+  if(!first && !conf.strict) for(const k in local.ls){
+    if(!(k in out.ls) && !out.t[k] && !dirty[k]) throw new Error("Cloud copy is missing local data. Sync paused.");
+  }
   if(first) for(const k in local.ls) if(!(k in out.ls) && !(k in out.t)){ out.ls[k]=local.ls[k]; out.t[k]=dirty[k]||now; }
   for(const k in dirty){
     if(!mine(k) || (first && k in out.ls) || (out.t[k]||0) > dirty[k]) continue;   // remote is newer
@@ -203,6 +266,8 @@ function merge(local, remote, st, first){
     const tomb = Object.assign({}, (remote&&remote.tomb||{})[s]);
     const loc = new Map((local.idb[s]||[]).map(x=>[String(x.id),x]));
     const d = (st.idirty||{})[s]||{};
+    for(const id of loc.keys()) if(!first && !rem.has(id) && !tomb[id] && !d[id])
+      throw new Error("Cloud records disappeared without a deletion. Sync paused.");
     if(first) for(const [id,x] of loc) if(!rem.has(id) && !tomb[id]) rem.set(id,x);
     for(const id in d){
       if(first && rem.has(id)) continue;
@@ -210,6 +275,7 @@ function merge(local, remote, st, first){
       else { rem.delete(id); tomb[id]=d[id]; }
     }
     for(const id in tomb) if(tomb[id] < old) delete tomb[id];
+    if(rem.size>20000) throw new Error("Too many records. Sync paused.");
     out.idb[s] = byId([...rem.values()]); out.tomb[s] = tomb;
   }
   return out;
@@ -221,15 +287,18 @@ function toDoc(m){
   return doc;
 }
 const sameDoc = (a,b) => !!b && ["data","raw","t","idb","tomb"].every(k => canon(a[k]||{})===canon(b[k]||{}));
-/* Writes the merged result into this device. Returns whether anything changed. Throws on failure; the caller restores change tracking. */
-async function applyLocal(m, local){
-  let changed = false;
-  applying = true;
-  if(m.replaced && m.replaced.length && hooks && hooks.onReplaced) try{ hooks.onReplaced(m.replaced); }catch(e){}   // keep what is about to be overwritten
-  for(const k in m.ls) if(norm(local.ls[k])!==norm(m.ls[k])){ mustSet(k, m.ls[k]); changed=true; }
-  for(const k in local.ls) if(!(k in m.ls)){ mustDel(k); changed=true; }
-  if(conf.idb && conf.idb.some(s => canon(byId(local.idb[s]))!==canon(m.idb[s]))){ await adapter.import(m.idb); changed=true; }
-  return changed;
+// Compare the actual values as well as change tracking. A slow GET/PUT may span a local save.
+const unchanged=(st,c)=>!paused && canon(cfg())===canon(c) && canon(st)===canon(getSt(APP));
+async function applyLocal(m, local, st, c){
+  const writes={};
+  for(const k in m.ls) if(norm(local.ls[k])!==norm(m.ls[k])) writes[k]=m.ls[k];
+  for(const k in local.ls) if(!(k in m.ls)) writes[k]=null;
+  const idbChanged=conf.idb && conf.idb.some(s=>canon(byId(local.idb[s]))!==canon(m.idb[s]));
+  if(idbChanged) await adapter.import(m.idb,local.idb);
+  if(!unchanged(st,c) || canon(localValues())!==canon(local.ls)) return null;
+  if(m.replaced?.length && !hooks.onReplaced(m.replaced)) throw new Error("Could not keep a recovery copy. Sync paused.");
+  commit(writes,false);
+  return !!idbChanged || Object.keys(writes).length>0;
 }
 function clearDirty(s, upTo){
   for(const k in s.dirty||{}) if(s.dirty[k] <= upTo) delete s.dirty[k];
@@ -248,36 +317,49 @@ function sync(){
 }
 async function run(){
   const c = cfg();
+  if(paused) throw new Error(paused);
   if(!c){ status("off"); return; }
   if(conf.idb && !adapter){ return; }
   if(!navigator.onLine){ status("offline"); return; }
   status("busy");
   lastCheck = Date.now();
   await checkPrivate(c);
+  let written=null, refresh=false;
   for(let attempt=0; attempt<3; attempt++){
-    const st = getSt(APP), t0 = Date.now(), first = !st.sha;
-    const {sha, doc:rawRemote} = await readRemote(c, conf.file);
-    const remote = cleanRemote(rawRemote);
-    if(!first && sha && sha===st.sha && !pending(st) && sameDoc(toDoc(remote?docMerged(remote):{ls:{},t:{},idb:{},tomb:{}}), rawRemote)){ st.at=Date.now(); delete st.err; putSt(APP,st); status("ok"); fire(); return; }
-    const local = await snapshot();
-    const m = merge(local, remote, st, first);
-    const doc = toDoc(m);
-    let newSha = sha;
-    // 1. save to the cloud first; only then change this device, so a failed save leaves local data untouched
-    if(!sameDoc(doc, rawRemote)){
-      try{ await checkPrivate(c, true); newSha = await writeRemote(c, conf.file, doc, sha); }
-      catch(e){ if(e.conflict) continue; throw e; }
+    if(paused || canon(cfg())!==canon(c)) throw new Error(paused||"Sync settings changed. Retry.");
+    const st=getSt(APP), t0=Date.now();
+    const {sha,doc:rawRemote}=await readRemote(c,conf.file);
+    if(!unchanged(st,c)) continue;
+    if(!sha && st.sha) throw new Error("Existing cloud file missing. Sync paused.");
+    const remote=cleanRemote(rawRemote,!st.sha);
+    if(!refresh && sha && sha===st.sha && !pending(st) && sameDoc(toDoc(docMerged(remote)),rawRemote)){
+      st.at=Date.now(); delete st.err; mustSet("sync.st."+APP,JSON.stringify(st)); status("ok"); fire(); return;
     }
-    // 2. apply the merged result locally. Tracking stays paused only if a reload is really coming.
-    let changed = false, reloading = false;
-    try{
-      changed = await applyLocal(m, local);
-      const s2 = getSt(APP); clearDirty(s2, t0); s2.sha=newSha; s2.at=Date.now(); delete s2.err; mustSet("sync.st."+APP, JSON.stringify(s2));   // if this cannot be stored the run fails and dirty marks stay
-      status("ok"); fire();
-      if(changed){ reloading = reloadSoon(); if(!reloading){ applying=false; try{ window.dispatchEvent(new Event("sync:applied")); }catch(e){} } }   // no reload (loop guard): the app must re-read its data
-    } finally { if(!reloading) applying = false; }
+    const local=await snapshot();
+    const current=()=>unchanged(st,c) && canon(localValues())===canon(local.ls);
+    if(!current()) continue;
+    const m=merge(local,remote,st,!st.sha && !written);
+    const doc=toDoc(m);
+    let newSha=sha;
+    if(!sameDoc(doc,rawRemote)){
+      try{
+        await checkPrivate(c,true);
+        if(!current()) continue;
+        written=newSha=await writeRemote(c,conf.file,doc,sha);
+      }catch(e){ if(e.conflict) continue; throw e; }
+    }
+    if(!current()) continue;
+    const changed=await applyLocal(m,local,st,c);
+    if(changed===null || !unchanged(st,c)){ refresh=true; continue; }
+    refresh=refresh||changed;
+    clearDirty(st,t0);
+    st.sha=newSha; st.at=Date.now(); delete st.err;
+    mustSet("sync.st."+APP,JSON.stringify(st));
+    status("ok"); fire();
+    if(refresh && !pending(getSt(APP)) && !reloadSoon()) window.dispatchEvent(new Event("sync:applied"));
     return;
   }
+  again=true;
   throw new Error("Kept clashing with another device, will retry");
 }
 // remote copy as it would look if nothing was merged (used to detect "nothing to do")
@@ -310,12 +392,16 @@ function paint(){
 /* ---------- public API (used by Race Notes and the /sync/ page) ---------- */
 window.Sync = {
   apps: APPS,
+  commit,
+  pause(reason){ paused=reason; status("err"); },
   register(h){ hooks = h; },
   checkPrivate(c){ return checkPrivate(c||cfg(), true); },   // photo uploads call this before sending anything
   adapter(a){ adapter = a; },
   idbChanged(store, id){
-    if(!conf || !conf.idb || !conf.idb.includes(store) || applying) return;
-    const s = getSt(APP); const d = (s.idirty||(s.idirty={})); (d[store]||(d[store]={}))[String(id)] = Date.now(); putSt(APP,s); soon();
+    if(!conf || !conf.idb || !conf.idb.includes(store)) return;
+    const s = getSt(APP); const d = (s.idirty||(s.idirty={})); (d[store]||(d[store]={}))[String(id)] = Date.now();
+    try{ mustSet("sync.st."+APP,JSON.stringify(s)); soon(); }
+    catch(e){ paused="Storage full. Sync paused. Back up this device."; status("err"); throw e; }
   },
   now(){ return sync(); },
 };

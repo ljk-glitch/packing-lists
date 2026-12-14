@@ -83,11 +83,11 @@ The setup page asks for a **90-day** fine-grained token, rejects classic tokens 
 
 ## 7. Token expiration and rotation
 
-- Fine-grained GitHub tokens can expire (max 1 year, or no expiry if the org allows). Choose 90 days and put the expiry in a calendar. On expiry: the phone shows "Token not accepted", the plugin shows "GitHub did not accept the token. It may have expired".
+- Record the actual expiration per token. The setup suggests 90 days. Rotate before that date even when a later general review is scheduled.
 - Rotate immediately if a device is lost, a token appeared in a log, screenshot or file, or if a credential may have been synchronised into Git history.
-- **Rotation log:** all credentials in use (Nolio key, GitHub sync token) were rotated on **9 December 2026**, after the hardened app went live, in the order revoke old, deploy hardened app, enter new. **Next rotation due about 9 June 2027** (six-month routine, owner decision; still a manual routine, not automated). Record each future rotation here by date only, never the credential.
+- The handover reports Nolio and GitHub sync token rotation on 9 December 2026. Confirm separately. Record dates and owners only.
 - Step-by-step: [runbook.md](runbook.md#rotate-tokens).
-- If a credential ever reached Git history, rotating (revoking) it is the fix; rewriting history is not needed while the repository is private (setup refuses a public repo).
+- If a credential reached Git history, revoke it promptly. Review access, repository visibility, backups and historical copies. Any history cleanup needs a separately planned recovery path.
 
 ## 7b. Visitor analytics and retention
 
@@ -95,7 +95,7 @@ Independent Analytics (WordPress plugin, owner-installed; settings **Unverified*
 
 ## 7c. Credential rotation routine
 
-**Owner decision (manual, not automated; last done 9 December 2026, next due about 9 June 2027):** every six months rotate all credentials: GitHub sync token, GitHub plugin token, Nolio token(s), Dropbox authorisation if used, WordPress admin passwords and any hosting-panel/SFTP passwords. Put a recurring calendar reminder in place, follow [runbook.md](runbook.md#rotate-tokens), revoke the old credential first, deploy any hardened app version **before** entering new credentials into it, and note the date (not the secret) in `CHANGELOG.md`.
+Review GitHub, Nolio, Dropbox, WordPress and hosting credentials at least every six months. Use an earlier deadline where expiry requires it. Verify the hardened build, replace and verify normal access before retiring a working token. Suspected exposure requires immediate revocation and incident review. See [runbook](runbook.md#rotate-tokens).
 
 ## 8. Application security controls in the plugin (Implemented)
 

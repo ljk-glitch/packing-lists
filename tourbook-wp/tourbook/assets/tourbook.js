@@ -6,7 +6,14 @@
 
 	function once(el) { if (el.dataset.tbOn) { return false; } el.dataset.tbOn = '1'; return true; }
 
+	var galleryImages = '.tb-gal img, .tb-mosaic img, .tb-photos img, .single-tour .elementor-widget-image-gallery img';
 	function init(root) {
+	$$(galleryImages, root).forEach(function (img) {
+		if (img.closest('a, button')) { return; }
+		img.setAttribute('role', 'button');
+		img.tabIndex = 0;
+		if (!img.alt && !img.hasAttribute('aria-label')) { img.setAttribute('aria-label', 'Open photo'); }
+	});
 	/* Tour list filters */
 	$$('.tb-tours', root).filter(once).forEach(function (box) {
 		var state = { activity: '', year: '' };
@@ -228,15 +235,32 @@
 		});
 		return best;
 	}
-	function lightbox(list, i) {
+	function lightbox(list, i, opener) {
+		var overflow = document.documentElement.style.overflow;
 		var box = document.createElement('div');
 		box.className = 'tb-lb-box';
 		box.setAttribute('role', 'dialog');
+		box.setAttribute('aria-modal', 'true');
+		box.setAttribute('aria-label', 'Photo gallery');
 		box.innerHTML = '<img alt=""><figcaption></figcaption><button class="tb-x" aria-label="Close">×</button><button class="tb-prev" aria-label="Previous">‹</button><button class="tb-next" aria-label="Next">›</button>';
 		var pic = box.querySelector('img'), cap = box.querySelector('figcaption');
 		function show(n) { i = (n + list.length) % list.length; pic.src = big(list[i]); pic.alt = list[i].alt || ''; var f = list[i].closest('figure'), c = f && f.querySelector('figcaption'); cap.textContent = c ? c.textContent.trim() : ''; }
-		function close() { box.remove(); document.removeEventListener('keydown', key); document.documentElement.style.overflow = ''; }
-		function key(e) { if (e.key === 'Escape') { close(); } else if (e.key === 'ArrowRight') { show(i + 1); } else if (e.key === 'ArrowLeft') { show(i - 1); } }
+		function close() {
+			box.remove();
+			document.removeEventListener('keydown', key);
+			document.documentElement.style.overflow = overflow;
+			if (opener.isConnected) { opener.focus({ preventScroll: true }); }
+		}
+		function key(e) {
+			if (e.key === 'Tab') {
+				var controls = $$('button', box).filter(function (b) { return b.getClientRects().length; });
+				var n = controls.indexOf(document.activeElement);
+				e.preventDefault();
+				controls[(n + (e.shiftKey ? -1 : 1) + controls.length) % controls.length].focus();
+			} else if (e.key === 'Escape') { close(); }
+			else if (e.key === 'ArrowRight') { show(i + 1); }
+			else if (e.key === 'ArrowLeft') { show(i - 1); }
+		}
 		box.addEventListener('click', function (e) {
 			if (e.target.classList.contains('tb-prev')) { show(i - 1); } else if (e.target.classList.contains('tb-next') || (e.target === pic && list.length > 1)) { show(i + 1); } else { close(); }
 		});
@@ -251,16 +275,25 @@
 		document.documentElement.style.overflow = 'hidden';
 		document.body.appendChild(box);
 		show(i);
+		box.querySelector('.tb-x').focus();
 	}
+	document.addEventListener('keydown', function (e) {
+		if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches(galleryImages) && !e.target.closest('a, button')) {
+			e.preventDefault();
+			e.target.click();
+		}
+	});
 	document.addEventListener('click', function (e) {
-		var img = e.target.closest && e.target.closest('.tb-gal img, .tb-mosaic img, .tb-photos img, .single-tour .elementor-widget-image-gallery img');
+		if (!e.target.closest) { return; }
+		var opener = e.target.closest('a, button');
+		var img = e.target.closest(galleryImages) || (opener && opener.querySelector(galleryImages));
 		if (!img) { return; }
 		var link = img.closest('a');
 		if (link && link.dataset.elementorOpenLightbox && link.dataset.elementorOpenLightbox !== 'no' && !img.closest('.tb-gal, .tb-mosaic')) { return; }
 		e.preventDefault();
 		var gal = img.closest('.tb-gal, .tb-mosaic, .tb-photos, .elementor-widget-image-gallery');
 		var list = $$('img', gal);
-		lightbox(list, Math.max(0, list.indexOf(img)));
+		lightbox(list, Math.max(0, list.indexOf(img)), opener || img);
 	});
 
 	/* When the map can't load (blocked script, no network, tile server down) say so instead of a grey box. */

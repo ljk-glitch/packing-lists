@@ -6,39 +6,100 @@ const SLF_REGIONS=[["Waadtland & Freiburg", ["Préalpes vaudoises", "Pays-d'Enha
 const REGION_RENAMED={"Vaud Prealps": "Préalpes vaudoises", "Pays d'Enhaut": "Pays-d'Enhaut", "Western Bernese Prealps": "Westliche Berner Voralpen", "Eastern Bernese Prealps": "Östliche Berner Voralpen", "Grimsel Pass": "Grimselpass", "Northern Urseren": "Nördliches Urseren", "Southern Urseren": "Südliches Urseren", "Northern Glarus": "Glarus Nord", "Southern Glarus-Grosstal": "Glarus Süd-Grosstal", "Southern Glarus-Sernftal": "Glarus Süd-Sernftal", "Central Glarus": "Glarus Mitte", "Appenzell Alps": "Appenzeller Alpen", "Konkordia region": "Konkordiagebiet", "Lower Visp valleys": "Untere Vispertäler", "Northern Simplon region": "Nördliches Simplongebiet", "Southern Simplon region": "Südliches Simplongebiet", "Northern Obergoms": "Nördliches Obergoms", "Southern Obergoms": "Südliches Obergoms", "Northern Prättigau": "Nördliches Prättigau", "Southern Prättigau": "Südliches Prättigau", "Western Silvretta": "Westliche Silvretta", "Eastern Silvretta": "Östliche Silvretta", "Northern Tujetsch": "Nördliches Tujetsch", "Southern Tujetsch": "Südliches Tujetsch", "Obersaxen - Safien Valley": "Obersaxen - Safiental", "Upper Valle Leventina": "Alta Leventina", "Lower Valle Leventina": "Bassa Leventina", "Upper Valle Maggia": "Alta Valle Maggia", "Lower Valle Maggia": "Bassa Valle Maggia", "Lugano area": "Luganese", "Upper Val Poschiavo": "Alta Valposchiavo", "Lower Val Poschiavo": "Bassa Valposchiavo"};
 
 /* ---------- storage ---------- */
-const APP_VER="debrief-v36"; // keep equal to the cache name in sw.js (tests/schema.test.js checks it); shown in the Data tab
+const APP_VER="debrief-v37"; // keep equal to the cache name in sw.js (tests/schema.test.js checks it); shown in the Data tab
 const KEY=S.KEYS.tours, TOMBS=S.KEYS.tombs, DRAFT="avy.draft.v1", META=S.KEYS.meta, HIST="debrief.hist.v1", REJECT="debrief.rejected.v1";
 /* Where a failure is shown: a toast, and a bar at the top of the Tours tab that stays until dismissed. */
 const notes={};
 function note(key,msg){ notes[key]=msg; try{toast(msg)}catch(e){} }
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},
-          set(k,v){try{localStorage.setItem(k,JSON.stringify(v));if(notes.storage)delete notes.storage;return true}
+          set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}
             catch(e){note("storage","This device's storage is full or blocked, so the last change was NOT saved. Export a backup and free some space.");return false}},
           del(k){try{localStorage.removeItem(k)}catch(e){}}};
-/* Everything read from storage is cleaned first. Records that cannot be read are set aside as text (never shown as HTML), not deleted. */
+// An unreadable store is never a first run. Keep its exact bytes and disable sync.
+let protectedStore=false, loadedRaw=null, loadedTombs=null;
+function protectStore(){
+  protectedStore=true;
+  const msg="Stored data could not be read. The original is unchanged. Saving and sync are paused. Preserve the local data before recovery.";
+  note("rejected",msg);
+  window.Sync?.pause(msg);
+}
 function loadTours(){
-  let raw=null; try{raw=localStorage.getItem(KEY)}catch(e){}
-  let data=[]; if(raw){ try{data=JSON.parse(raw)}catch(e){ data=null } }
-  const r=S.cleanTours(Array.isArray(data)?data:[]);
-  if(raw&&(data===null||!Array.isArray(data)||r.dropped)){
-    try{ localStorage.setItem(REJECT,raw.slice(0,400000)) }catch(e){}
-    note("rejected",data===null||!Array.isArray(data)?"The stored tours could not be read. They were set aside, not deleted.":r.dropped+" stored tour"+(r.dropped>1?"s":"")+" could not be read and "+(r.dropped>1?"were":"was")+" set aside.");
+  let data;
+  try{
+    loadedRaw=localStorage.getItem(KEY);
+    data=loadedRaw===null?[]:JSON.parse(loadedRaw);
+    if(!Array.isArray(data)) throw new Error();
+  }catch(e){protectStore();return []}
+  if(data.some(S.needsStageReview)){
+    protectStore();
+    note("stages","Review primary stages, duplicate workout IDs and journey limits in a copy of the original before recovery.");
+    return [];
+  }
+  const r=S.cleanTours(data);
+  if(r.dropped){
+    try{
+      // Only normalize partially readable lists after securing a complete copy.
+      const previous=localStorage.getItem(REJECT);
+      if(previous!==null && previous!==loadedRaw) throw new Error();
+      localStorage.setItem(REJECT,loadedRaw);
+      if(!r.list.length || localStorage.getItem(REJECT)!==loadedRaw) throw new Error();
+      note("rejected","Some stored tours could not be read. The full original was set aside on this device.");
+    }catch(e){protectStore()}
   }
   return r.list;
 }
-let tours=loadTours();
-let tombs=S.cleanTombs(ls.get(TOMBS,{}));
-(function(){let ch=0;tours.forEach(t=>{if(t.region&&REGION_RENAMED[t.region]){t.region=REGION_RENAMED[t.region];ch=1}});
-  // shrink what is stored to the cleaned form (also removes fields an older version or an import left behind)
-  try{ const cur=localStorage.getItem(KEY); if(ch||(cur!==null&&cur!==JSON.stringify(tours))) ls.set(KEY,tours); }catch(e){} })();
+function loadTombs(){
+  try{
+    loadedTombs=localStorage.getItem(TOMBS);
+    const t=loadedTombs===null?{}:JSON.parse(loadedTombs);
+    if(!t || typeof t!=="object" || Array.isArray(t)) throw new Error();
+    return S.cleanTombs(t);
+  }catch(e){protectStore(); return {}}
+}
+let tours=loadTours(), tombs=loadTombs();
+tours.forEach(t=>{if(t.region&&REGION_RENAMED[t.region])t.region=REGION_RENAMED[t.region]});
+if(!protectedStore && loadedRaw!==null && loadedRaw!==JSON.stringify(tours)){
+  try{ const raw=JSON.stringify(tours); window.Sync.commit({[KEY]:raw}); loadedRaw=raw; }
+  catch(e){protectStore()}
+}
 let meta=ls.get(META,{}); if(!meta||typeof meta!=="object"||Array.isArray(meta)) meta={};
-function save(){ return ls.set(KEY,tours); }
-function saveTombs(){ ls.set(TOMBS,tombs); }
+// The in-memory list advances only after all related writes have succeeded.
+function save(next=tours,deleted=tombs,copies=[],restoreIndex=-1,clearDraft=false){
+  try{
+    if(protectedStore) return protectStore(),false;
+    if(localStorage.getItem(KEY)!==loadedRaw || localStorage.getItem(TOMBS)!==loadedTombs){
+      note("storage","Data changed in another tab. This change was NOT saved. Keep your edits and reopen before retrying.");
+      return false;
+    }
+    if(next.length>S.LIM.tours || copies.length>S.LIM.hist){
+      note("storage","Too many records for a safe change. Back up first and work in smaller batches.");
+      return false;
+    }
+    const writes={};
+    if(copies.length || restoreIndex>=0){
+      const h=S.readHistory();
+      if(restoreIndex>=0) h.splice(restoreIndex,1);
+      const merged=h.concat(copies).slice(-S.LIM.hist);
+      writes[HIST]=JSON.stringify(merged);
+    }
+    writes[KEY]=JSON.stringify(next);
+    writes[TOMBS]=JSON.stringify(deleted);
+    if(clearDraft) writes[DRAFT]=null;
+    window.Sync.commit(writes);
+    loadedRaw=writes[KEY]; loadedTombs=writes[TOMBS];
+    tours=next; tombs=deleted;
+    delete notes.storage;
+    return true;
+  }catch(e){
+    note("storage","Changes were NOT saved. Check device storage and recovery data before retrying.");
+    return false;
+  }
+}
 function saveMeta(){ ls.set(META,meta); }
 try{ navigator.storage && navigator.storage.persist && navigator.storage.persist(); }catch(e){}
 /* Deleted or replaced tours stay recoverable on this device (Data tab → Recently removed). */
 const history=()=>S.cleanHistory(ls.get(HIST,[]));
-function keepCopy(rec,reason){ S.addHistory([{rec,reason,at:Date.now()}]); }
+const copyEntry=(rec,reason)=>({rec,reason,at:Date.now()});
 
 /* ---------- helpers ---------- */
 const $=s=>document.querySelector(s);
@@ -230,7 +291,7 @@ function regionField(used){ // chosen regions as removable chips, one picker to 
 }
 function regionAdd(v){ const r=S.oneLine(v,80).trim(); if(!r) return; setRegions(S.regionList(F).concat(r)); persistDraft(); view.keep=true; render(); view.keep=false; }
 function regionDrop(i){ setRegions(S.regionList(F).filter((_,j)=>j!==i)); persistDraft(); view.keep=true; render(); view.keep=false; }
-function persistDraft(){ if(!F.id) ls.set(DRAFT,F); }
+function persistDraft(){ if(!F.id && !protectedStore) ls.set(DRAFT,F); }
 function bindForm(){
   const f=$("#f");
   const upd=e=>{const n=e.target.name;if(n==="regionAdd"){regionAdd(e.target.value);return}if(n){F[n]=e.target.value;persistDraft()}};
@@ -270,12 +331,14 @@ function bindForm(){
     F.danger=F.danger?Number(F.danger):null;
     if(String(F.dur||"").trim()&&!/^\d{1,3}:\d{2}$/.test(String(F.dur).trim())){toast("Duration should look like 3:45");f.dur.focus();return}
     F.dur=String(F.dur||"").trim();
+    if(arr(F.stages).length && !validJourney(F.stages)) return;
     const now=Date.now(), id=F.id||uid(), c=S.cleanTour(Object.assign({},F,{id,created:F.created||now,updated:now}));
     if(!c){toast("This debrief is too large or invalid to save");return}
-    if(F.id){const i=tours.findIndex(t=>t.id===F.id);if(i>=0)tours[i]=c.tour;else tours.push(c.tour)}
-    else {tours.push(c.tour);ls.del(DRAFT)}
-    delete tombs[id];saveTombs();
-    if(save()) toast("Debrief saved"); /* on failure the "NOT saved" message stays visible */
+    const next=tours.slice(), i=next.findIndex(t=>t.id===id), deleted={...tombs};
+    if(i>=0) next[i]=c.tour; else next.push(c.tour);
+    delete deleted[id];
+    if(!save(next,deleted,[],-1,!F.id)) return;
+    toast("Debrief saved");
     go("detail",id);
   });
 }
@@ -314,8 +377,9 @@ function viewDetail(id){
 }
 function delTour(id){
   if(!confirm("Delete this debrief? You can still restore it from Data → Recently removed.")) return;
-  const t=tours.find(x=>x.id===id); if(t) keepCopy(t,"deleted here");
-  tombs[id]=Date.now(); saveTombs(); tours=tours.filter(t=>t.id!==id); save(); if(window.Photos) Photos.dropTour(id); toast("Deleted"); go("tours");
+  const t=tours.find(x=>x.id===id);
+  if(!t || !save(tours.filter(x=>x.id!==id),{...tombs,[id]:Date.now()},[copyEntry(t,"deleted here")])) return;
+  if(window.Photos) Photos.dropTour(id); toast("Deleted"); go("tours");
 }
 
 /* ---------- patterns ---------- */
@@ -547,25 +611,34 @@ function importText(txt){
   let r; try{r=S.parseBackup(String(txt||""))}catch(e){toast(e.message||"That isn't a backup");return}
   if(!r.list.length){toast(r.dropped?"None of the "+r.dropped+" records in this file could be used":"No tours found");return}
   let added=0,updated=0;
+  const next=tours.slice(), deleted={...tombs}, copies=[];
   for(const t of r.list){
     if(t.region&&REGION_RENAMED[t.region]) t.region=REGION_RENAMED[t.region];
-    const i=tours.findIndex(x=>x.id===t.id);
-    if(i<0){tours.push(t);added++;delete tombs[t.id]}
-    else if((t.updated||0)>(tours[i].updated||0)){keepCopy(tours[i],"replaced by an import");tours[i]=t;updated++}
+    const i=next.findIndex(x=>x.id===t.id);
+    if(i<0){next.push(t);added++;delete deleted[t.id]}
+    else if((t.updated||0)>(next[i].updated||0)){copies.push(copyEntry(next[i],"replaced by an import"));next[i]=t;updated++}
   }
-  save();saveTombs();
+  if(!save(next,deleted,copies)) return;
   toast(`Imported: ${added} new, ${updated} updated`+(r.dropped?`, ${r.dropped} skipped as unreadable`:"")+(r.ignored?`, ${r.ignored} unknown field${r.ignored>1?"s":""} ignored`:""));go("tours");
 }
 $("#importFile").addEventListener("change",e=>{const f=e.target.files[0];e.target.value="";if(!f)return;if(f.size>S.LIM.json){toast("That file is too large to be a backup (over 25 MB)");return}f.text().then(importText,()=>toast("Could not read that file"))});
 function wipe(){
   if(!confirm("Delete ALL debriefs on this device? Cloud sync will delete them on your other devices too. They stay in Data → Recently removed on this device.")) return;
-  const now=Date.now(); tours.forEach(t=>{keepCopy(t,"deleted here");tombs[t.id]=now}); saveTombs(); tours=[];save();toast("All deleted");go("tours");
+  const now=Date.now(), deleted={...tombs};
+  for(const t of tours) deleted[t.id]=now;
+  if(!save([],deleted,tours.map(t=>copyEntry(t,"deleted here")))) return;
+  toast("All deleted");go("tours");
 }
 function restoreCopy(i){
   const h=history(), e=h[i]; if(!e) return;
-  const j=tours.findIndex(t=>t.id===e.rec.id), rec=Object.assign({},e.rec,{updated:Date.now()});
-  if(j>=0){keepCopy(tours[j],"replaced by a restore");tours[j]=rec} else tours.push(rec);
-  delete tombs[rec.id]; saveTombs(); save(); h.splice(i,1); ls.set(HIST,h); toast("Restored"); render();
+  const next=tours.slice(), deleted={...tombs}, copies=[];
+  const j=next.findIndex(t=>t.id===e.rec.id);
+  const updated=Math.max(Date.now(),(deleted[e.rec.id]||0)+1,(next[j]?.updated||0)+1);
+  const rec={...e.rec,updated};
+  if(j>=0){copies.push(copyEntry(next[j],"replaced by a restore"));next[j]=rec} else next.push(rec);
+  delete deleted[rec.id];
+  if(!save(next,deleted,copies,i)) return;
+  toast("Restored"); render();
 }
 
 /* ---------- Nolio: FIT track + region ---------- */
@@ -762,7 +835,8 @@ async function debriefNolio(id){
   if(d&&!d.id&&(String(d.name||"").trim()||d.story)&&d.nolio!==id&&!confirm("Replace your unsaved debrief draft with this Nolio tour?")) return;
   toast("Loading from Nolio…");
   let P; try{P=await nolioPatch(id)}catch(e){toast(e.status===401?"Nolio key not accepted":"Could not load from Nolio");return}
-  ls.set(DRAFT,applyPatch(blank(),P)); go("form",null);
+  if(!ls.set(DRAFT,applyPatch(blank(),P))) return;
+  go("form",null);
   toast(P.trk?"Filled from Nolio, GPS track attached":"Filled from Nolio");
 }
 // Historical browser (Fill from Nolio): any month, season or date range, paged with the API's cursor (100 per request,
@@ -787,11 +861,16 @@ async function nbLoad(reset){
     if(N.to) q.date_to=N.to; if(N.after) q.starting_after=N.after;
     const j=await nolioGet("real/trainings/",q), d=arr(j&&j.data).slice(0,100), last=d.length&&d[d.length-1]&&d[d.length-1].id;
     if(N!==NB) return;
-    N.list=N.list.concat(d.map(cleanW).filter(Boolean)); N.more=!!(j&&j.has_more)&&S.isId(last); N.after=N.more?last:"";
-    if(!q.starting_after){ // races are Nolio "competitions", not workouts: one extra request per period, a failure only hides them
+    const seen=new Set(N.list.map(w=>w.id)), repeats=seen.has(last);
+    for(const w of d.map(cleanW).filter(Boolean)) if(!seen.has(w.id)){N.list.push(w);seen.add(w.id)}
+    N.more=!!(j&&j.has_more)&&S.isId(last)&&!repeats;
+    if(j?.has_more&&!N.more) N.err="Training results are incomplete. The page did not advance.";
+    N.after=N.more?last:"";
+    if(!q.starting_after){ // Competition pagination is unconfirmed. Flag incomplete coverage.
       try{ const c=await nolioGet("real/competitions/",{limit:100,date_from:N.from,fields:q.fields}); if(N!==NB) return;
+        N.raceWarning=(!Array.isArray(c?.data)||c.has_more||c.data.length>=100)?"Competition results may be incomplete. Only the first page was checked.":"";
         N.races=arr(c&&c.data).slice(0,100).map(cleanW).filter(Boolean).map(w=>Object.assign(w,{race:true}));
-        if(N.to) N.races=N.races.filter(w=>w.date_start&&w.date_start<=N.to); }catch(e){ N.races=[]; }
+        if(N.to) N.races=N.races.filter(w=>w.date_start&&w.date_start<=N.to); }catch(e){ if(N===NB){N.races=[];N.raceWarning="Competitions could not be retrieved. Results are incomplete."} }
     }
   }catch(e){ if(N!==NB) return; N.err=e.status===401||e.status===403?"Nolio key not accepted. Check it under Data.":e.status===429?"Nolio asked to slow down. Try again in a while.":"Could not reach Nolio."; }
   N.busy=false; nbDraw();
@@ -804,7 +883,8 @@ function nbDraw(){
   box.innerHTML=(multi&&sel.length?`<button type="button" class="btn primary block" data-act="nbBuild">Add ${sel.length} selected as stages</button>`:"")+rows.map(w=>{
     const on=sel.includes(w.id), blocked=multi&&(used.has(w.id)||inForm.has(w.id));
     return `<button type="button" class="tour" ${blocked?"disabled":""} data-act="${multi?"nbToggle":"fillNolio"}" data-arg="${esc(w.id)}">${multi?`<span aria-hidden="true">${on?"☑":"☐"}</span>`:""}<div class="grow" style="min-width:0"><b class="ellipsis">${esc(w.name||"Workout")}</b><div class="small muted ellipsis">${esc(wLine(w))}${used.has(w.id)?" · already documented":inForm.has(w.id)?" · already a stage":""}</div></div></button>`}).join("")+
-    (NB.busy?`<div class="small muted">Loading…</div>`:NB.err?`<div class="small muted">${esc(NB.err)}</div>`:!rows.length?`<div class="small muted">${NB.list.length?"Nothing matches these filters.":"No workouts in this period."}</div>`:"")+
+    (NB.busy?`<div class="small muted">Loading…</div>`:NB.err?`<div class="small muted">${esc(NB.err)}</div>`:!rows.length?`<div class="small muted">${NB.list.length?"Nothing matches these filters.":NB.raceWarning?"No matching workouts on this page.":"No workouts in this period."}</div>`:"")+
+    (NB.raceWarning?`<div class="small muted" role="status">${esc(NB.raceWarning)}</div>`:"")+
     (!NB.busy&&NB.more?`<button type="button" class="btn block" data-act="nbMore">Load more (${NB.list.length} loaded)</button>`:"");
 }
 function nbRange(v){
@@ -837,7 +917,15 @@ function nbToggle(id){
   const i=NB.sel.indexOf(id); if(i>=0) NB.sel.splice(i,1); else if(NB.sel.length<S.LIM.stages) NB.sel.push(id); else toast("Up to "+S.LIM.stages+" stages");
   nbDraw();
 }
-const primaryStages=T=>{const st=arr(T.stages),p=st.filter(s=>!s.sup);return p.length?p:st};
+const primaryStages=t=>arr(t.stages).filter(s=>!s.sup);
+function validJourney(stages){
+  if(!stages.some(s=>!s.sup)){ toast("Keep at least one primary stage.");return false }
+  const total=S.stageTotals(stages);
+  if(+total.dist>5000 || +total.gain>50000 || parseInt(total.dur,10)>999){
+    toast("This journey exceeds the supported totals. No stages were changed.");return false;
+  }
+  return true;
+}
 function applyStages(T){
   const st=arr(T.stages); if(!st.length){T.dateEnd="";return T}
   const x=S.stageTotals(st);
@@ -845,22 +933,42 @@ function applyStages(T){
   T.trk=null; T.nolio=""; T.trkErr=0;
   const pr=primaryStages(T), seen=new Set(); T.peaks=pr.flatMap(s=>arr(s.peaks)).filter(p=>!seen.has(p.n)&&seen.add(p.n)); // headline = primary stages only
   T.peaksChecked=1; T.peakNear=null;
-  const ks=[...new Set(pr.map(s=>kindOf(s.sport)))]; T.kind=ks.length===1?ks[0]:""; // all runs → run, all rides → ride, mixed → ski/other
+  const ks=[...new Set(pr.map(s=>kindOf(s.sport)))];
+  // Only explicitly winter activities qualify for the untrimmed ski default.
+  T.kind=ks.length===1 && ks[0]?ks[0]:pr.every(s=>s.sport===NOLIO_SKI||NOLIO_XC.includes(s.sport))?"":"run";
   const seenP=new Set(); T.passes=pr.flatMap(s=>arr(s.passes)).filter(p=>!seenP.has(p.n)&&seenP.add(p.n)); T.passesChecked=T.kind==="ride"||T.passes.length?1:0;
   return T;
 }
 async function nbBuild(){
   if(!NB||!NB.sel.length) return;
   const ids=NB.sel.slice(), byId=new Map(NB.list.map(w=>[w.id,w])), got=[]; let region="";
+  const original=F, current=arr(F.stages).slice();
+  if(F.nolio && !current.length){
+    // Older solo records stored a category but no sport ID. Never guess a Nolio ID.
+    if(F.trk && F.trk.p.length>S.LIM.stageTrkChars){toast("Original track is too large for a stage. Original kept.");return}
+    const source=byId.get(F.nolio)||nCache.list.find(w=>w.id===F.nolio);
+    current.push({...F,sport:source?.sport||"",name:F.nolioName||F.name});
+  }else if(F.trk || F.nolio){
+    toast("Keep this original track in its own tour. Nothing was added.");return;
+  }
+  if(current.length+ids.length>S.LIM.stages || ids.some(id=>current.some(s=>s.nolio===id))){
+    toast("Choose distinct activities, up to 30 stages in total.");return;
+  }
   for(let i=0;i<ids.length;i++){
     toast(`Loading stage ${i+1} of ${ids.length} from Nolio…`);
     let P; try{P=await nolioPatch(ids[i])}catch(e){toast(e.status===401?"Nolio key not accepted":"Could not load all stages from Nolio, nothing was added");return}
+    if(F!==original || P.nolio!==ids[i]){toast("The activity changed. Nothing was added.");return}
     if(!region&&P.region) region=P.region;
     if(!P.trk&&P.trkMsg) toast(`Stage ${i+1}: no track (${P.trkMsg}). Reload it later from the stage list.`);
     if(P.trk&&P.trk.p.length>S.LIM.stageTrkChars){P.trk=null;toast("A stage track was too long to keep, its numbers are kept")}
     got.push({nolio:P.nolio,sport:P.sport||"",date:P.date||(byId.get(ids[i])||{}).date_start||"",name:P.nolioName||"",dist:P.dist||"",gain:P.gain||"",dur:P.dur||"",mv:P.mv||"",el:P.el||"",maxElev:P.maxElev||"",trk:P.trk||null,peaks:arr(P.peaks),passes:arr(P.passes)});
   }
-  F.stages=S.cleanStages(arr(F.stages).concat(got)).sort((a,b)=>(a.date||"")<(b.date||"")?-1:(a.date||"")>(b.date||"")?1:0);
+  const combined=S.cleanStages(current.concat(got));
+  if(combined.length!==current.length+got.length || (F.trk && !combined[0]?.trk)){
+    toast("A stage could not be preserved. Nothing was added.");return;
+  }
+  if(!validJourney(combined)) return;
+  F.stages=combined.sort((a,b)=>(a.date||"")<(b.date||"")?-1:(a.date||"")>(b.date||"")?1:0);
   applyStages(F); if(!S.regionList(F).length&&region){ F.regions=[region]; F.region=region; }
   persistDraft(); NB=null; view.keep=true; render(); view.keep=false; toast(`${F.stages.length} stages, ${S.stageTotals(F.stages).days} days`);
 }
@@ -869,11 +977,15 @@ function stageMove(a){
   const st=F.stages.slice(); [st[i],st[j]]=[st[j],st[i]]; F.stages=st; persistDraft(); view.keep=true; render(); view.keep=false;
 }
 function stageSup(i){ // primary <-> supplementary training; the headline totals follow
-  F.stages=arr(F.stages).map((s,j)=>{if(j!==i)return s;const n=Object.assign({},s);if(n.sup)delete n.sup;else n.sup=1;return n});
+  const next=arr(F.stages).map((s,j)=>{if(j!==i)return s;const n=Object.assign({},s);if(n.sup)delete n.sup;else n.sup=1;return n});
+  if(!validJourney(next))return;
+  F.stages=next;
   applyStages(F); persistDraft(); view.keep=true; render(); view.keep=false;
 }
 function stageDrop(i){
-  F.stages=arr(F.stages).filter((_,j)=>j!==i); applyStages(F); persistDraft(); view.keep=true; render(); view.keep=false;
+  const next=arr(F.stages).filter((_,j)=>j!==i);
+  if(!validJourney(next))return;
+  F.stages=next; applyStages(F); persistDraft(); view.keep=true; render(); view.keep=false;
 }
 const sportName=sp=>runName(sp)||rideName(sp)||(sp===NOLIO_SKI?"Ski mountaineering":NOLIO_XC.includes(sp)?"XC ski":"");
 const stageLine=s=>[fmtDate(s.date),(s.sup?"Supplementary · ":"")+sportName(s.sport),s.dist?fmtKm(+s.dist)+" km":"",s.gain?"↑"+fmtM(+s.gain)+" m":"",s.dur||""].filter(Boolean).join(" · ");
@@ -915,6 +1027,7 @@ function stagesCard(T,edit){
     (x.sup.length?`<div class="small muted">Supplementary: ${esc(x.sup.map(k=>`${sportName(k.sport)||"other"} ${k.n}× · ${fmtKm(+k.dist)} km${+k.gain?" · ↑"+fmtM(+k.gain)+" m":""}${k.dur?" · "+k.dur:""}`).join("; "))}</div>`:"")+`</div>`;
 }
 async function fillNolio(id){
+  if(arr(F.stages).length){toast("Use the stage selector to add to this journey.");return}
   toast("Loading from Nolio…");
   let P; try{P=await nolioPatch(id)}catch(e){toast("Could not load from Nolio");return}
   applyPatch(F,P); persistDraft(); view.keep=true; render(); view.keep=false;
@@ -1127,7 +1240,7 @@ async function detectSummits(target){ // target: "form" (working copy) or a save
   let r; try{r=await findSummits(T.trk)}catch(e){toast(navigator.onLine?"Could not reach the peak databases. Try again in a minute.":"You're offline. Try again with a connection.");return}
   T.peaks=r.peaks; T.peakNear=r.near; T.peaksChecked=1;
   if(target==="form"){persistDraft();view.keep=true;render();view.keep=false}
-  else {T.updated=Date.now();save();render()}
+  else {T.updated=Date.now();if(!save())return;render()}
   toast(r.peaks.length?`${r.peaks.length} summit${r.peaks.length>1?"s":""} found`:"No summit on this track");
 }
 const rideStageIdx=T=>arr(T.stages).map((s,i)=>s.trk&&kindOf(s.sport)==="ride"?i:-1).filter(i=>i>=0);
@@ -1144,12 +1257,12 @@ async function detectStagePasses(T,target){ // multi-day: every stage with a tra
     try{ const r=await findSummits(s.trk,how); looks.push(r.look); s.passes=r.look&&r.look.lost?keepOld(r.peaks,s.passes):r.peaks; counts.push(r.look&&r.look.lost?arr(s.passes).length+"*":r.peaks.length); }
     catch(e){ counts.push("fail"); looks.push(LOOK); lastFail=failNote(e); }
   }
-  if(counts.every(c=>c==="fail")){ T.passesNote=lastFail; if(target==="form"){persistDraft();view.keep=true;render();view.keep=false} else {T.updated=Date.now();save();render()} toast(navigator.onLine?"Could not reach the pass databases. See the note under Passes.":"You're offline. Try again with a connection."); return }
+  if(counts.every(c=>c==="fail")){ T.passesNote=lastFail; if(target==="form"){persistDraft();view.keep=true;render();view.keep=false} else {T.updated=Date.now();if(!save())return;render()} toast(navigator.onLine?"Could not reach the pass databases. See the note under Passes.":"You're offline. Try again with a connection."); return }
   T.stages=S.cleanStages(st); applyStages(T);
   const z=lookSum(looks), bad=z.lost+counts.filter(c=>c==="fail").length;
   T.passesNote=S.oneLine(`Looked up ${new Date().toISOString().slice(0,16).replace("T"," ")}: ${idx.length} stage(s), passes per stage ${counts.join("/")}${bad?" (* = a part failed, earlier passes kept)":""}; all stages: ${z.parts} high-point window(s); swisstopo ${z.sOk} ok/${z.sFail} failed; OSM ${z.oOk} ok/${z.oFail} failed; ${bad} window(s) or stage(s) without an answer; limit ${PASS_M} m`,400);
   if(target==="form"){persistDraft();view.keep=true;render();view.keep=false}
-  else {T.updated=Date.now();save();render()}
+  else {T.updated=Date.now();if(!save())return;render()}
   toast(bad?`${arr(T.passes).length} passes. Some look-ups failed, press again.`:arr(T.passes).length?`${T.passes.length} pass${T.passes.length>1?"es":""} found`:"No pass on these tracks");
 }
 async function detectPasses(target){
@@ -1157,10 +1270,10 @@ async function detectPasses(target){
   if(arr(T.stages).length) return detectStagePasses(T,target);
   if(!T.trk) return;
   toast("Looking for passes…");
-  let r; try{r=await findSummits(T.trk,T.kind==="ride"||"saddle")}catch(e){ T.passesNote=failNote(e); if(target==="form"){persistDraft();view.keep=true;render();view.keep=false} else {T.updated=Date.now();save();render()} toast(navigator.onLine?"Could not reach the pass databases. See the note under Passes.":"You're offline. Try again with a connection.");return}
+  let r; try{r=await findSummits(T.trk,T.kind==="ride"||"saddle")}catch(e){ T.passesNote=failNote(e); if(target==="form"){persistDraft();view.keep=true;render();view.keep=false} else {T.updated=Date.now();if(!save())return;render()} toast(navigator.onLine?"Could not reach the pass databases. See the note under Passes.":"You're offline. Try again with a connection.");return}
   const lost=r.look&&r.look.lost; T.passes=lost?keepOld(r.peaks,T.passes):r.peaks; T.passesChecked=1; T.passesNote=r.note+(lost?"; "+lost+" window(s) without an answer, earlier passes kept":"");
   if(target==="form"){persistDraft();view.keep=true;render();view.keep=false}
-  else {T.updated=Date.now();save();render()}
+  else {T.updated=Date.now();if(!save())return;render()}
   toast(lost?`${arr(T.passes).length} passes. Some look-ups failed, press again.`:r.peaks.length?`${r.peaks.length} pass${r.peaks.length>1?"es":""} found`:"No pass on this track");
 }
 function dropPass(i){F.passes=arr(F.passes).filter((_,j)=>j!==i);persistDraft();view.keep=true;render();view.keep=false}
@@ -1191,7 +1304,7 @@ async function backfillSummits(){
       if(view.name==="form"&&F&&F.id===id&&!F.peaksChecked){F.peaks=[...T.peaks];F.peakNear=T.peakNear;F.peaksChecked=1;persistDraft()} // open in the editor: keep them on save
     }
   } finally { sBusy=false; }
-  if(changed){ save(); if(view.name!=="form") render(); delete notes.summits; toast(`Summits added to ${changed} tour${changed>1?"s":""}`); }
+  if(changed){ if(!save())return; if(view.name!=="form") render(); delete notes.summits; toast(`Summits added to ${changed} tour${changed>1?"s":""}`); }
 }
 function dropPeak(i){F.peaks=arr(F.peaks).filter((_,j)=>j!==i);persistDraft();view.keep=true;render();view.keep=false}
 function addPeak(){const inp=$("#peakIn"),n=S.oneLine(inp&&inp.value||"",100).trim();if(!n||arr(F.peaks).length>=S.LIM.peaks)return;const e0=parseInt(($("#peakEle")||{}).value),e=e0>0&&e0<9000?e0:null;
@@ -1207,7 +1320,7 @@ function peaksField(){
 }
 
 // Cloud sync changed the stored data but could not reload the page (reload-loop guard): re-read it, so stale tours in memory never overwrite it.
-window.addEventListener("sync:applied",()=>{ tours=loadTours(); tombs=S.cleanTombs(ls.get(TOMBS,{})); meta=ls.get(META,{})||{}; if(view.name!=="form") render(); });
+window.addEventListener("sync:applied",()=>{ tours=loadTours(); tombs=loadTombs(); meta=ls.get(META,{})||{}; if(view.name!=="form") render(); });
 
 /* ---------- events: one listener per kind instead of inline handlers (the page's security policy forbids those) ---------- */
 const ACTS={

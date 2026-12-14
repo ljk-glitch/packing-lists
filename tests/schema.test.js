@@ -131,7 +131,8 @@ ok("ids that are prototype keys are rejected (__proto__, constructor, prototype)
   ok("headline totals count primary stages only (distance, gain, time, highest point, dates)", tx.dist==="40"&&tx.gain==="3000"&&tx.dur==="10:20"&&tx.maxElev==="2800"&&tx.dateEnd==="2026-01-11"&&tx.days===2, JSON.stringify(tx));
   ok("supplementary totals are separate, per sport, never in the headline", tx.sup.length===1&&tx.sup[0].n===3&&tx.sup[0].dist==="34"&&tx.sup[0].gain==="1650"&&tx.sup[0].dur==="6:25", JSON.stringify(tx.sup));
   ok("all stages kept with their sport, date and track (yearbook)", mx.stages.length===5&&mx.stages.every(x=>x.nolio&&x.sport&&x.date&&x.trk));
-  ok("only supplementary stages: they form the headline instead (nothing is lost)", S.stageTotals([{nolio:"a",sport:"s",date:"2026-01-10",dist:"5",sup:1}]).dist==="5");
+  const supOnly=S.stageTotals([{nolio:"a",sport:"s",date:"2026-01-10",dist:"5",sup:1}]);
+  ok("A12 no implicit primary when only supplementary stages remain", !supOnly.dist && !supOnly.date && supOnly.sup[0].dist==="5");
   const j=JSON.parse(JSON.stringify(m)); ok("stages survive export and re-import", S.canon(S.cleanTour(j).tour)===S.canon(m));
   const back=S.parseBackup(JSON.stringify({app:"tour-debrief",version:1,tours:[m]})).list[0];
   ok("stages survive backup import", back.stages.length===2&&back.dateEnd==="2026-01-14");

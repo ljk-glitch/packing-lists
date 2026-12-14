@@ -1,5 +1,7 @@
 # Design system
 
+Follow the final 1.3.80 decisions in [STYLE_GUIDE.md](../STYLE_GUIDE.md) where older spacing examples differ. The widget paragraph rule remains 0.6 em. Use the Day label block style when Gutenberg omits XS. This candidate leaves the guide unchanged.
+
 The look of the tour book. Source of truth is the code (`tourbook-wp/tourbook/assets/tourbook.css`, `includes/layout.php`, `includes/elementor.php`); the editable values live in Tour book → Tour pages. Status tags: see [README](README.md#status-legend).
 
 ## Principles (owner's rules)
@@ -12,7 +14,7 @@ Minimalist editorial personal mountain journal, not an athlete portfolio or dash
 |---|---|---|
 | Tour title (T3 style) | Space Grotesk, bundled (`assets/fonts`, SIL OFL, latin subset, loaded as "Tourbook Grotesk", no Google request) | 34 px, 300 with 700 for the bold line, tight line height 1.05 |
 | **Shared tokens (merged, 1.3.56)** | `assets/tourbook-tokens.css` defines `--tb-fs-xs/s/m/l/xl/xxl` = 11 / 14 / 16 / 18 (15 on phones) / 24 / 32 (28 on phones) px, `--tb-font-text` (News Cycle), `--tb-font-head` (Roboto), `--tb-w-narrow` 640 px, `--tb-w-wide` 850 px. Fonts bundled (News Cycle 400/700, Roboto variable, latin, SIL OFL, no Google request). Used by the front end, the Elementor widgets and the tour editor; scoped to tour pages, Tour book widgets and the tour editor | see below |
-| Narrative (Tour report widget, editor) | News Cycle | L: 18 px, 15 px on phones, 400, line height 1.6, paragraph spacing 20 px, width of the parent column (optional 640 / 850 px in the Style tab); report headings Roboto 24 px bold |
+| Narrative in a new standalone report and the default report widget | News Cycle | 18 px, 15 px on phones, weight 400, line height 1.75. Day label 11 px with line height 1.4. Preserve legacy widget settings. |
 | Tour facts and conditions (widget) | Roboto (unchanged) | 16 px, semibold, as before |
 | Image captions | News Cycle | S: 14 px, 400 (was Roboto 13) |
 | Multi-day stage table | Roboto | 14 px, 400 on wide screens, scaling down to 11 px with the table width so it fits a phone without scrolling (sideways scroll only as a fallback); headings and totals 700; the date column News Cycle 11 px 400 |

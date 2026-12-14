@@ -1,0 +1,39 @@
+PASS pizzo-lucendro-couloirs: one title
+PASS pizzo-lucendro-couloirs: one meta description
+PASS pizzo-lucendro-couloirs: one canonical
+PASS pizzo-lucendro-couloirs: one og:title / og:description / og:url
+PASS pizzo-lucendro-couloirs: description <= 160 chars
+PASS pizzo-lucendro-couloirs: valid JSON-LD with BlogPosting and BreadcrumbList
+PASS pizzo-lucendro-couloirs: no private fields in page head
+PASS julian-alps-50k: one title
+PASS julian-alps-50k: one meta description
+PASS julian-alps-50k: one canonical
+PASS julian-alps-50k: one og:title / og:description / og:url
+PASS julian-alps-50k: description <= 160 chars
+PASS julian-alps-50k: valid JSON-LD with BlogPosting and BreadcrumbList
+PASS julian-alps-50k: no private fields in page head
+PASS summer-andorra: one title
+PASS summer-andorra: one meta description
+PASS summer-andorra: one canonical
+PASS summer-andorra: one og:title / og:description / og:url
+PASS summer-andorra: description <= 160 chars
+PASS summer-andorra: valid JSON-LD with BlogPosting and BreadcrumbList
+PASS summer-andorra: no private fields in page head
+PASS manual-desc: one title
+PASS manual-desc: one meta description
+PASS manual-desc: one canonical
+PASS manual-desc: one og:title / og:description / og:url
+PASS manual-desc: description <= 160 chars
+PASS manual-desc: valid JSON-LD with BlogPosting and BreadcrumbList
+PASS manual-desc: no private fields in page head
+PASS title pattern
+PASS race title pattern
+PASS manual description wins and is plain text
+PASS special characters escaped
+PASS password report: noindex, no metadata, no JSON-LD
+PASS draft is not public
+PASS home: Person + WebSite, sameAs https only
+PASS /tours/ archive is private (302 to the overview)
+PASS 301 /tourbook -> /tour-book/
+PASS sitemap: published tours in, draft and password out
+0 failed

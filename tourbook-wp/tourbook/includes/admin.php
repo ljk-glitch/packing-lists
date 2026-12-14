@@ -116,7 +116,7 @@ function tourbook_details_box( $post ) {
 	}
 	echo '</span><button type="button" class="button" id="tb_photos_pick">' . esc_html__( 'Add, upload or reorder photos', 'tourbook' ) . '</button> ';
 	echo '<button type="button" class="button-link" id="tb_photos_clear"' . ( $pids ? '' : ' hidden' ) . '>' . esc_html__( 'Remove all', 'tourbook' ) . '</button>';
-	echo '<br><span class="description">' . esc_html__( 'Shown in this order as a mosaic on the tour page (tap to enlarge). The first photo becomes the featured image if there is none. A gallery you filled by hand stays as it is. Location data is removed from photos uploaded here.', 'tourbook' ) . '</span></div>';
+	echo '<br><span class="description">' . esc_html__( 'Shown in this order as a mosaic on the tour page (tap to enlarge). The first photo becomes the featured image if there is none. A gallery you filled by hand stays as it is. Use only photos cleared for public viewing. Direct file links can work even on drafts. Removing location data does not hide an image.', 'tourbook' ) . '</span></div>';
 
 	$gpx   = (int) $v( 'gpx' );
 	$name  = $gpx ? basename( (string) get_attached_file( $gpx ) ) : '';
@@ -125,9 +125,13 @@ function tourbook_details_box( $post ) {
 	}
 	$track = tourbook_track( $post->ID );
 	$err   = get_post_meta( $post->ID, '_tb_track_error', true );
+	if ( get_post_meta( $post->ID, '_tb_partial_route', true ) ) {
+		echo '<p><strong>' . esc_html__( 'Incomplete stage route. Check missing primary tracks before publishing.', 'tourbook' ) . '</strong></p>';
+	}
 	echo '<div class="tb-gpx"><strong>' . esc_html__( 'GPX track', 'tourbook' ) . '</strong><br>';
 	echo '<input type="hidden" name="tb[gpx]" id="tb_gpx" value="' . esc_attr( $gpx ? $gpx : '' ) . '"><input type="hidden" name="tb[gpx_remove]" id="tb_gpx_remove" value="">';
 	echo '<span id="tb_gpx_name">' . esc_html( $name ? $name : __( 'No track yet', 'tourbook' ) ) . '</span> ';
+	echo '<p class="description">' . esc_html__( 'Upload only routes already safe to share. The full coordinates can be accessible by file link before saving, and a library copy can remain online. For a private original, use Debrief track import.', 'tourbook' ) . '</p>';
 	echo '<button type="button" class="button" id="tb_gpx_pick">' . esc_html__( 'Choose or upload GPX', 'tourbook' ) . '</button> ';
 	echo '<button type="button" class="button-link" id="tb_gpx_clear"' . ( $name ? '' : ' hidden' ) . '>' . esc_html__( 'Remove', 'tourbook' ) . '</button>';
 	if ( $track ) {
@@ -136,7 +140,7 @@ function tourbook_details_box( $post ) {
 	} elseif ( $err ) {
 		echo '<br><span class="description" style="color:#b32d2e">' . esc_html( $err ) . '</span>';
 	} else {
-		echo '<br><span class="description">' . esc_html__( 'Adds a map and an elevation profile. Distance, vertical, high point and time are filled from it if empty. Times and device data are removed on upload; for runs and hikes the start and end are cut from everything public (Tour book → Settings).', 'tourbook' ) . '</span>';
+		echo '<br><span class="description">' . esc_html__( 'Adds a map and an elevation profile. Distance, vertical, high point and time are filled from it if empty. Times and device data are removed on upload. Endpoint trimming applies to the generated tour route according to Tour book → Settings.', 'tourbook' ) . '</span>';
 	}
 	echo '</div>';
 }
@@ -173,8 +177,10 @@ function tourbook_sanitize_field( $k, $raw ) {
 		$raw = implode( ',', tourbook_photo_ids( $raw ) );
 	}
 	$ranges = array(
-		'distance' => array( 0, 1000 ),
-		'vert'     => array( 0, 20000 ),
+		// Shared meta sanitization must accommodate staged totals on every subsequent save.
+		// Debrief import still applies the narrower limits to single-day sources.
+		'distance' => array( 0, 5000 ),
+		'vert'     => array( 0, 50000 ),
 		'high'     => array( -500, 9000 ),
 		'danger'   => array( 1, 5 ),
 		'gpx'      => array( 1, PHP_INT_MAX ),

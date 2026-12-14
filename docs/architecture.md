@@ -1,5 +1,7 @@
 # System architecture
 
+See [1.3.81 data flow changes](stabilization.md). Media URLs can work on drafts. Photo cleanup does not imply erasure from history or caches.
+
 Status tags: see [README](README.md#status-legend).
 
 ## 1. Components
@@ -16,7 +18,7 @@ Status tags: see [README](README.md#status-legend).
 | Nolio API | Training platform `https://www.nolio.io/api/v2/`. Source of workouts, FIT files and season totals. | Nolio | Implemented |
 | Photo import pipeline | Phone re-encode → `photo-inbox` branch → plugin hourly pull → media library. | Phone, GitHub, WordPress | Implemented |
 | swisstopo / geo.admin.ch | Map tiles (`wmts.geo.admin.ch`) in the plugin; peak lookup (`api3.geo.admin.ch`) in the debrief app. | Swiss federal service | Implemented |
-| OpenTopoMap / OSM | Map tiles outside Switzerland; Overpass servers as peak-lookup fallback in the debrief app. | Third parties | Implemented |
+| OpenTopoMap / OSM | Map tiles outside Switzerland; Overpass for fallback peaks and pass windows, including Swiss windows. | Third parties | Implemented |
 | Dropbox | Optional audio backup of Race Notes recordings (OAuth PKCE, device-only tokens). | Dropbox | Implemented (Race Notes only) |
 | Hosting provider + control panel | Web hosting for the WordPress site (type unverified). Details are kept privately. | Hosting provider | **Unverified** |
 | Google Search Console | Property for the site, sitemap submitted. | Google | Done by Loris per notes; **Unverified** from code |

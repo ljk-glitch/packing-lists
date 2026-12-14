@@ -1,5 +1,7 @@
 # Tour Debrief application
 
+Read [current storage and stage rules](stabilization.md) before a recovery or import. Only queue photos cleared for public viewing. For an untrimmed original use the Debrief track path.
+
 Live: `https://ljk-glitch.github.io/packing-lists/debrief/` (GitHub Pages). Private, single-user, English UI, dark/light. Status tags: see [README](README.md#status-legend). Describes the released state after the security hardening (PR 32). Audit evidence and test results: [../security-audit/](../security-audit/).
 
 ## Architecture and files
@@ -11,7 +13,7 @@ Live: `https://ljk-glitch.github.io/packing-lists/debrief/` (GitHub Pages). Priv
 | `debrief/schema.js` | Single validator for everything entering the app (storage, backup, cloud copy, Nolio, FIT): safe ids, enum fields, numeric ranges, limits, merge rules, FIT parser. |
 | `debrief/photos.js` | Photo capture, re-encoding, IndexedDB store, upload to the inbox. |
 | `debrief/regions.json` | Polygons of SLF/EAWS warning micro-regions used to name the region from a GPS point. |
-| `debrief/sw.js` | Service worker, cache `debrief-v36`; the same name is `APP_VER` in `app.js`, shown in the Data tab. Network first with `cache:"no-cache"`, cached copy offline. Caches the page, `app.js`, `schema.js`, `regions.json`, `photos.js` and `../sync.js`. Deletes only `debrief-*` caches (other apps keep theirs). |
+| `debrief/sw.js` | Service worker, cache `debrief-v37`; the same name is `APP_VER` in `app.js`, shown in the Data tab. Network first with `cache:"no-cache"`, cached copy offline. Caches the page, `app.js`, `schema.js`, `regions.json`, `photos.js` and `../sync.js`. Deletes only `debrief-*` caches (other apps keep theirs). |
 | `/sync.js`, `/sync/index.html` | Shared cloud sync and its settings page. |
 
 Views: Tours (list, search, backup nudge, Nolio banner), Form (new/edit debrief), Detail, Patterns (statistics and avalanche analysis), Data (export/import/wipe, Nolio, sync).

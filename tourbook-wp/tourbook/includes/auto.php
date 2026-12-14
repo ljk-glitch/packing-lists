@@ -182,7 +182,10 @@ function tourbook_run_auto_import_locked( $s, $result, $force ) {
 		$result['error'] = $data->get_error_message();
 		$list            = null;
 	} else {
-		$list = tourbook_debrief_list( $data );
+		$list = tourbook_debrief_list( $data, $skipped_stages );
+		if ( $skipped_stages ) {
+			$result['error'] = __( 'Some staged journeys were skipped. Review dates, names, primary stages, duplicate activities and totals in Debrief.', 'tourbook' );
+		}
 		if ( null === $list ) {
 			$result['error'] = __( 'The file does not contain debriefs.', 'tourbook' );
 		}
@@ -243,10 +246,27 @@ function tourbook_run_auto_import_locked( $s, $result, $force ) {
 	return $result;
 }
 
+/** Only complete a known partial import. Never substitute previously imported points. */
+function tourbook_can_complete_stages( $pid, $stages ) {
+	$partial = get_post_meta( $pid, '_tb_partial_route', true );
+	if ( ! $partial || $partial['raw'] !== tourbook_stage_fingerprint( $pid ) ) return false;
+	$existing = tourbook_stages( $pid );
+	if ( count( $existing ) !== count( $stages ) ) return false;
+	foreach ( $stages as $i => $stage ) {
+		$track = $stage['trk'];
+		unset( $stage['trk'] );
+		if ( $stage != $existing[ $i ] ) return false;
+		if ( $stage['sup'] ) continue;
+		if ( ! $track || count( tourbook_decode_track( $track ) ) < 2 ) return false;
+		if ( isset( $partial['tracks'][ $i ] ) && hash( 'sha256', wp_json_encode( $track ) ) !== $partial['tracks'][ $i ] ) return false;
+	}
+	return true;
+}
+
 /** Fill fields that are still empty in a draft (e.g. the track was added in the app later). */
 function tourbook_fill_draft( $pid, $t ) {
 	// Once you have edited and saved a tour yourself, the import never changes it again.
-	if ( get_post_meta( $pid, '_tb_edited', true ) ) {
+	if ( 'draft' !== get_post_status( $pid ) || get_post_meta( $pid, '_tb_edited', true ) ) {
 		return false;
 	}
 	$changed = false;
@@ -272,7 +292,9 @@ function tourbook_fill_draft( $pid, $t ) {
 		delete_post_meta( $pid, '_tb_goal' );
 		$changed = true;
 	}
-	if ( ! empty( $t['stages'] ) && ! get_post_meta( $pid, '_tb_raw', true ) && ! get_post_meta( $pid, '_tb_gpx', true ) && tourbook_attach_stages( $pid, $t['stages'] ) ) {
+	if ( ! empty( $t['stages'] ) && ! get_post_meta( $pid, '_tb_gpx', true )
+		&& ( ! get_post_meta( $pid, '_tb_raw', true ) || tourbook_can_complete_stages( $pid, $t['stages'] ) )
+		&& tourbook_attach_stages( $pid, $t['stages'] ) ) {
 		$changed = true;
 	}
 	if ( ! empty( $t['trk'] ) && ! get_post_meta( $pid, '_tb_raw', true ) && ! get_post_meta( $pid, '_tb_gpx', true ) && tourbook_attach_track( $pid, $t['trk'], $t['title'] ) ) {

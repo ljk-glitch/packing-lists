@@ -54,6 +54,7 @@ function tourbook_gpx_points( $path ) {
 		if ( ! $r->open( $path, null, LIBXML_NONET ) ) {
 			return new WP_Error( 'tourbook_gpx', __( 'This file is not valid GPX.', 'tourbook' ) );
 		}
+		$segment = 0;
 		$root = null;
 		$cur  = null;
 		$kind = '';
@@ -72,10 +73,13 @@ function tourbook_gpx_points( $path ) {
 					}
 					continue;
 				}
+				if ( in_array( $name, array( 'trk', 'trkseg', 'rte' ), true ) ) {
+					++$segment;
+				}
 				if ( 'trkpt' === $name || 'rtept' === $name ) {
 					$lat = (float) $r->getAttribute( 'lat' );
 					$lon = (float) $r->getAttribute( 'lon' );
-					$cur  = tourbook_point_ok( $lat, $lon ) ? array( $lat, $lon, null, null ) : null;
+					$cur  = tourbook_point_ok( $lat, $lon ) ? array( $lat, $lon, null, null, $segment ) : null;
 					$kind = $name;
 					if ( $r->isEmptyElement ) {
 						if ( $cur && $n++ < TOURBOOK_MAX_POINTS ) {
@@ -116,7 +120,22 @@ function tourbook_gpx_points( $path ) {
 	if ( count( $list ) < 2 ) {
 		return new WP_Error( 'tourbook_gpx', __( 'The GPX file has no track points.', 'tourbook' ) );
 	}
-	return $list;
+	// Normalize input boundaries and reject shapes that cannot survive private storage.
+	$segments = array();
+	foreach ( $list as $point ) {
+		$segments[ $point[4] ][] = $point;
+	}
+	if ( $n > TOURBOOK_MAX_POINTS || count( $segments ) > 100 || min( array_map( 'count', $segments ) ) < 2 ) {
+		return new WP_Error( 'tourbook_gpx', __( 'Track too large or contains an incomplete segment.', 'tourbook' ) );
+	}
+	$normalized = array();
+	foreach ( array_values( $segments ) as $index => $points ) {
+		foreach ( $points as $point ) {
+			$point[4] = $index;
+			$normalized[] = $point;
+		}
+	}
+	return $normalized;
 }
 
 /** Thin a point list to at most $max points, keeping first and last. */
@@ -146,6 +165,16 @@ function tourbook_haversine( $la1, $lo1, $la2, $lo2 ) {
 
 /** Store the full track (private, database only). */
 function tourbook_raw_set( $post_id, $pts ) {
+	if ( isset( $pts[0][4] ) ) {
+		$segments = array();
+		foreach ( $pts as $point ) {
+			$segments[ $point[4] ][] = $point;
+		}
+		if ( count( $segments ) > 1 ) {
+			tourbook_raw_set_segments( $post_id, array_values( $segments ) );
+			return;
+		}
+	}
 	$pts = tourbook_simplify( $pts, TOURBOOK_RAW_MAX_POINTS );
 	$out = array();
 	foreach ( $pts as $p ) {
@@ -167,7 +196,7 @@ function tourbook_raw_set( $post_id, $pts ) {
  */
 function tourbook_raw_set_segments( $post_id, $segs ) {
 	$segs = array_values( array_filter( $segs, function ( $s ) { return is_array( $s ) && count( $s ) >= 2; } ) );
-	$each = max( 300, (int) floor( TOURBOOK_RAW_MAX_POINTS / max( 1, count( $segs ) ) ) );
+	$each = max( 2, (int) floor( TOURBOOK_RAW_MAX_POINTS / max( 1, count( $segs ) ) ) );
 	$all  = array();
 	$lens = array();
 	foreach ( $segs as $seg ) {
@@ -779,7 +808,7 @@ add_filter(
 		}
 		$clean = array();
 		foreach ( $pts as $p ) {
-			$clean[] = array( $p[0], $p[1], $p[2] );
+			$clean[] = array( $p[0], $p[1], $p[2], $p[4] );
 		}
 		$base = sanitize_file_name( pathinfo( (string) $file['name'], PATHINFO_FILENAME ) );
 		if ( ! tourbook_write_file_atomic( $file['tmp_name'], tourbook_public_gpx( $clean, $base ) ) ) {
