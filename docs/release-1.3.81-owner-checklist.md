@@ -2,7 +2,7 @@
 
 > Integration notes (2026-12-14, Implemented/verified in the repository only; nothing here was verified on the live site):
 > - The 1.3.80 baseline Codex audited equals `main` at `dbfa260` (121 of 121 files match `security-audit/1.3.81/manifests/baseline.sha256`). The first item of section 1 therefore needs only the *installed* version and manifest from you.
-> - Rollback pair: `tourbook-1.3.79.zip` (believed installed, seen in page source 2026-12-14, **Unverified** beyond that) and `tourbook-1.3.80.zip`. Per section 5, do not downgrade without rehearsing: older code may run the destructive init that 1.3.81 retired.
+> - Rollback pair: `tourbook-1.3.80.zip` (live; **owner-confirmed** by Loris 2026-12-14) and `tourbook-1.3.79.zip` (previous). Installed file manifest still to be recorded. Per section 5, do not downgrade without rehearsing: older code may run the destructive init that 1.3.81 retired.
 > - Installer: `tourbook-1.3.81.zip` only (project files `tourbook-wp/`, SHA-256 in `security-audit/1.3.81/manifests/plugin.sha256`).
 
 # Owner checklist · Tour Book 1.3.81

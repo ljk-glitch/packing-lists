@@ -2,7 +2,11 @@
 
 Newest first. Update in the same PR as every change (project rule). Plugin history before 2026-12-09 is in `tourbook-wp/README.md`.
 
-## 2026-12-14 · Codex 1.3.81 integration (Open PR)
+## 2026-12-14 · Owner confirmations (docs only)
+
+- Loris confirmed 2026-12-14: plugin 1.3.80 is installed on the live site; all old devices are updated (stripped-copy issue closed); Lighthouse is optional and not measured; photo credits are a manual process. Rollback pair for 1.3.81: 1.3.80 live, 1.3.79 previous.
+
+## 2026-12-14 · Codex 1.3.81 integration (merged, PR 63; not installed)
 
 - Codex package applied unchanged to source; docs reconciled with the merged-in docs PR 62 (rule 12 kept). Added `security-audit/1.3.81/` (closure matrix, Phase B/C report, logs, replay scripts, manifests) and `docs/release-1.3.81-owner-checklist.md`. Baseline provenance verified: Codex's 1.3.80 snapshot equals `main` `dbfa260`. Not released; owner checks outstanding.
 

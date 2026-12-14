@@ -24,7 +24,9 @@ Automatic title and one meta description per report (~150 chars, manual `seo_des
 
 Profile photo, Instagram, pics site and club (`LC Uster`) are present in the Person data. The test URLs and screenshots are not stored in the repositories.
 
-## Lighthouse baselines, 9 December 2026
+## Lighthouse (optional, not measured)
+
+No Lighthouse measurement is owed. The numbers below were passed on by the owner in an earlier session; the owner no longer recalls them, so treat them as **Unverified** history. Run Lighthouse manually only if wanted.
 
 **Reported by the owner**, not measured by Claude. Device mode (mobile or desktop), Lighthouse version, throttling preset and cache state were **not recorded**. LCP and CLS were not reported. Plugin version at the time: 1.3.45 (assumed; the measurements were made on the same day as the release).
 
