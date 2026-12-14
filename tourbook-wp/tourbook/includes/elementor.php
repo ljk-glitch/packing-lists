@@ -125,8 +125,8 @@ function tourbook_elementor_design() {
 		),
 		$sec( array( tourbook_el_widget( 'tourbook-header', array( 'show_image' => 'yes', 'show_title' => '', 'show_kicker' => '', 'show_sub' => '' ) ) ), false ),
 		$sec( array( tourbook_el_widget( 'tourbook-stats' ) ) ),
-		// Intro text window (1.3.85), set up like the intro of the finished tour Pizzo Lucendro (Loris's screenshot): News Cycle 21 px bold, 16 px on phones, centred, class tb-intro (grey from the plugin CSS); overwrite the placeholder.
-		$sec( array( tourbook_el_widget( 'text-editor', array_merge( array( 'editor' => '<p>' . esc_html__( 'one or two lines about the day. (replace this text)', 'tourbook' ) . '</p>', 'align' => 'center', 'text_color' => $ink, '_css_classes' => 'tb-intro' ), array( 'typography_typography' => 'custom', 'typography_font_family' => 'News Cycle', 'typography_font_size' => $px( 21 ), 'typography_font_size_mobile' => $px( 16 ), 'typography_font_weight' => '700' ) ) ) ) ),
+		// Intro text window (1.3.85; 1.3.89: grey #8d8d8d is a widget setting, the plugin CSS no longer overrides it), set up like the intro of the finished tour Pizzo Lucendro (Loris's screenshot): News Cycle 21 px bold, 16 px on phones, centred, class tb-intro (grey from the plugin CSS); overwrite the placeholder.
+		$sec( array( tourbook_el_widget( 'text-editor', array_merge( array( 'editor' => '<p>' . esc_html__( 'one or two lines about the day. (replace this text)', 'tourbook' ) . '</p>', 'align' => 'center', 'text_color' => '#8d8d8d', '_css_classes' => 'tb-intro tb-intro-own' ), array( 'typography_typography' => 'custom', 'typography_font_family' => 'News Cycle', 'typography_font_size' => $px( 21 ), 'typography_font_size_mobile' => $px( 16 ), 'typography_font_weight' => '700' ) ) ) ) ),
 		$sec( array( tourbook_el_widget( 'tourbook-report' ) ) ),
 		$sec( array( tourbook_el_widget( 'tourbook-photos', array( 'layout' => 'mosaic' ) ) ), false ),
 		$sec( array( $head( __( 'route', 'tourbook' ) ), tourbook_el_widget( 'tourbook-route', array( 'show_heading' => '', 'show_map' => 'yes', 'show_profile' => 'yes' ) ) ) ),

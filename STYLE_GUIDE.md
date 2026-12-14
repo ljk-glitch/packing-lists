@@ -175,7 +175,7 @@ Source: the Elementor CSS file of the tour page, pasted by Loris. These are **ru
 
 | Element | Rule |
 |---|---|
-| Intro text | News Cycle 700, 21 px (16 px up to 767 px), centred, `#3a3a3a`  — built-in design for new tours pre-loads this as a text window (1.3.88); the Subtitle stays small |
+| Intro text | News Cycle 700, 21 px (16 px up to 767 px), centred, `#3a3a3a`  — built-in design for new tours pre-loads this as a text window (1.3.88); since 1.3.89 its font, size, weight, colour `#8d8d8d` and alignment are widget settings editable in Elementor; the Subtitle stays small |
 | Narrative text | News Cycle 400, 18 px (15 px up to 767 px), left, `#3a3a3a`; `p{margin-block-end:10px}`; no line height, no letter spacing |
 | Section headings | Roboto 700, 24 px, centred, `#3a3a3a` |
 | Section padding | 16 / 12 / 16 / 12 px (top, right, bottom, left); logo section 17 / 16 / 0 / 16 px; margins 0 |

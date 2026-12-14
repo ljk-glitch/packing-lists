@@ -2,6 +2,10 @@
 
 Newest first. Update in the same PR as every change (project rule). Plugin history before 2026-12-09 is in `tourbook-wp/README.md`.
 
+## 2026-12-14 · Plugin 1.3.89: the pre-loaded intro's font settings are editable in Elementor (Open PR 68)
+
+- Loris (1.3.88 "perfect", but wants the font settings editable): the design already stored News Cycle / 21 px / 16 px mobile / 700 as widget settings, but a plugin CSS rule on `.tb-intro` set size, weight, colour on the inner container and so overrode Elementor's Style panel. The new widget now carries `tb-intro tb-intro-own`, the rule skips it, and the grey is a real setting (`#8d8d8d`, about what the plugin's muted grey looked like on `#3a3a3a`; **Unverified** that it matches 1.3.88 pixel for pixel, change it in Style → Text Color). Other tours with a `tb-intro` widget (e.g. Pizzo Lucendro) are unchanged. Tests: `tests/design-checks.php`. Rollback `tourbook-1.3.88.zip`.
+
 ## 2026-12-14 · Plugin 1.3.88: intro is a saved text widget again; Subtitle stays small (Open PR 68)
 
 - Loris tested 1.3.87 live: the Subtitle did not look like the intro. He decided: the intro is a pre-loaded Text Editor widget in the built-in design (News Cycle 21 px bold, 16 px phones, centred, class `tb-intro`, placeholder to overwrite), and the Subtitle field stays the small subtitle. 1.3.88 = 1.3.86 (widget + strip lines in topo colour); the 1.3.87 Subtitle restyle is removed. Why the 1.3.87 CSS did not show live: **Unverified**; the screenshot shows grey News Cycle but small, and the CSS rules test fine in a clean page, so a cached stylesheet or a competing Elementor/theme rule is likely; not diagnosed. Rollback `tourbook-1.3.86.zip`.
