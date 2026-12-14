@@ -213,14 +213,15 @@ open("${fx}/corrupt.jpg","wb").write(b"\\xff\\xd8\\xff\\xe0garbage-not-a-jpeg")
       if(/swissnames3d\/12/.test(u)) return r.fulfill({json:{feature:{geometry:{type:"Point",coordinates:[CH[1],CH[0]]}}}});
       if(/height/.test(u)) return r.fulfill({json:{height:2224}});
       return r.fulfill({json:{}}); });
-    await d.ctx.route(/interpreter/,r=>osmDown?r.fulfill({status:504,body:"busy"}):r.fulfill({json:{elements:[{type:"node",id:7,lat:IT[0],lon:IT[1],tags:{name:"Passo Test",ele:"1883",mountain_pass:"yes"}}]}}));
+    await d.ctx.route(/interpreter/,r=>osmDown?r.fulfill({status:504,body:"busy"}):r.fulfill({json:{elements:[{type:"node",id:7,lat:IT[0],lon:IT[1],tags:{name:"Passo Test",ele:"1883",mountain_pass:"yes"}},{type:"node",id:8,lat:CH[0]+0.0005,lon:CH[1]+0.0005,tags:{name:"Testpass OSM",mountain_pass:"yes"}},{type:"node",id:9,lat:CH[0],lon:CH[1]+0.03,tags:{name:"Passo Border",mountain_pass:"yes"}}]}}));
     await d.page.reload(); await sleep(300);
     const run=()=>d.page.evaluate(async()=>{ const mk=(la,lo)=>{const P=[];for(let i=0;i<=60;i++){const km=i*0.2;P.push([la,lo-0.078+km*0.013,Math.round(1000+600*(1-Math.abs(km-6)/6)),1e9+i*60])}return encTrack(P)};
       const T=tours.find(t=>t.id==="ride1"); T.stages[0].trk=mk(46.6,8.4); T.stages[1].trk=mk(46.25,10.6); await detectPasses("ride1"); const U=tours.find(t=>t.id==="ride1"); return {p:U.passes.map(x=>x.n+"|"+x.lat),n:U.passesNote,st:U.stages.map(s=>(s.passes||[]).map(x=>x.n))}; });
     let r=await run();
-    ok("Passes: road point preferred, one entry per pass, Italy from OSM", r.p.length===2&&r.p[0]==="Testpass|46.6"&&r.p[1].startsWith("Passo Test"), JSON.stringify(r));
+    ok("Passes: road point preferred, one entry per pass, Italy from OSM", r.p.length===3&&r.p[0]==="Testpass|46.6"&&r.p.some(x=>x.startsWith("Passo Test")), JSON.stringify(r));
+    ok("Passes (v36): OSM asked for Swiss windows too, its copy of a swisstopo pass (within 300 m) dropped", r.st[0].join()==="Testpass,Passo Border", JSON.stringify(r));
     osmDown=true; await d.page.evaluate(()=>_jc.clear()); r=await run(); // a new visit: no cached answers
-    ok("Passes: OSM down, the stage keeps its earlier pass and the note says so", r.st[1].includes("Passo Test")&&/OSM \d+ ok\/[1-9]/.test(r.n)&&/without an answer/.test(r.n)&&/\*/.test(r.n), JSON.stringify(r));
+    ok("Passes: OSM down, the stage keeps its earlier pass and the note says so", r.st[1].includes("Passo Test")&&r.st[0].join()==="Testpass,Passo Border"&&/OSM \d+ ok\/[1-9]/.test(r.n)&&/without an answer/.test(r.n)&&/\*/.test(r.n), JSON.stringify(r));
     await done(d,"P-passes",f0); }
 
   await browser.close(); server.close(); console.log(fails?"\n"+fails+" FAILED":"\nall passed"); process.exit(fails?1:0);
