@@ -2,6 +2,10 @@
 
 Newest first. Update in the same PR as every change (project rule). Plugin history before 2026-12-09 is in `tourbook-wp/README.md`.
 
+## 2026-12-14 · Debrief debrief-v38: races show up in the historical Nolio browser again (Open PR)
+
+- Found during owner check A14 (Loris: races did not show up in the browser). Reproduced with real Nolio data: the browser asked the competitions endpoint for the field `start_city`, which competitions do not have; Nolio answers 400, the race request failed and the list silently showed no races. Fix: competitions are requested with their own field list (no `start_city`). The earlier test passed because the mocked Nolio accepted any field; the mock now rejects `start_city` for competitions like the real API (tests/browser-extra.test.js, section H: fails before, passes after). Cache name `debrief-v38`. Merge publishes the app; the app updates after a reload (Cmd+Option+R on the Mac; never clear Safari website data).
+
 ## 2026-12-14 · Plugin 1.3.92: intro widget = Lucendro's setup (Open PR 68)
 
 - Loris: 1.3.91 still differed; on Lucendro the line height can't be edited but the rest can. The design's intro widget now has the `tb-intro` class (muted grey from the class, not editable; the line height is **1.75 × the font size**, not 1.45: the general story-text rule `.single-tour .elementor-widget-text-editor p` applies to the `p` because the class sits on the widget; measured by Loris on Lucendro: 30.45 px text, 53.29 px line, #3A3A3A at 58 %) **and** editable Typography settings: News Cycle, 21 px (16 px on phones), weight 700, centred; no text colour, no line height. 16 px on phones is the documented value, not seen on Lucendro. The general 1.75 story-text rule is left as it is (a change would also change Lucendro, which shares the class); both intros therefore get the same line height from the same rules. **Unverified** on the live site. Rollback `tourbook-1.3.91.zip`.
