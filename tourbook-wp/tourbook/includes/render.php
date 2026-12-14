@@ -344,7 +344,18 @@ function tourbook_strip( $t ) {
 	};
 	$more = '';
 	$n    = count( $peaks );
-	if ( 1 === $n || 2 === $n ) {
+	$pl   = 'ride' === $t['activity'] ? tourbook_passes_list( $t ) : array();
+	if ( 'ride' === $t['activity'] ) {
+		// Rides: the passes crossed instead of summits (one or two named in the strip, from three on the count and a small list).
+		$pn = count( $pl );
+		if ( 1 === $pn || 2 === $pn ) {
+			$cells[] = array( _n( 'pass', 'passes', $pn, 'tourbook' ), implode( '<br>', array_map( 'esc_html', $pl ) ) );
+		} elseif ( $pn > 2 ) {
+			/* translators: %d: number of passes */
+			$cells[] = array( __( 'passes', 'tourbook' ), esc_html( sprintf( _n( '%s pass', '%s passes', $pn, 'tourbook' ), tourbook_num( $pn ) ) ) );
+			$more    = '<p class="tb-strip-more">' . implode( ' · ', array_map( 'esc_html', $pl ) ) . '</p>';
+		}
+	} elseif ( 1 === $n || 2 === $n ) {
 		$cells[] = array( _n( 'summit', 'summits', $n, 'tourbook' ), implode( '<br>', array_map( $link, $peaks ) ) );
 	} elseif ( $n > 2 ) {
 		/* translators: %d: number of summits */
@@ -379,8 +390,26 @@ function tourbook_tour_head( $t ) {
 function tourbook_part_stats( $t ) {
 	$h     = '';
 	$stats = array();
+	$ride  = 'ride' === $t['activity'];
 	if ( tourbook_is_multiday( $t ) ) {
 		$stats[] = array( (string) tourbook_days( $t ), __( 'days', 'tourbook' ) );
+	}
+	if ( $ride ) {
+		// Rides: days, distance, elevation gain, time, average speed (distance / time shown). No high point: the passes are in the header strip and Facts.
+		if ( $t['distance'] ) {
+			$stats[] = array( tourbook_km( $t['distance'] ) . ' km', __( 'distance', 'tourbook' ) );
+		}
+		if ( $t['vert'] ) {
+			$stats[] = array( tourbook_num( $t['vert'] ) . ' m', __( 'elevation gain', 'tourbook' ) );
+		}
+		if ( $t['time'] ) {
+			$stats[] = array( $t['time'], __( 'time', 'tourbook' ) );
+		}
+		$avg = tourbook_avg_speed( $t['distance'], $t['time'] );
+		if ( $avg ) {
+			$stats[] = array( tourbook_km( $avg ) . ' km/h', __( 'average speed', 'tourbook' ) );
+		}
+		return $stats ? tourbook_stat_strip( $stats ) : '';
 	}
 	if ( $t['vert'] ) {
 		$stats[] = array( tourbook_num( $t['vert'] ) . ' m', __( 'vertical', 'tourbook' ) );
@@ -441,6 +470,13 @@ function tourbook_time_seconds( $time ) {
 		return $m[1] * 60;
 	}
 	return 0;
+}
+
+/** Average speed in km/h: distance / time shown (moving time unless the debrief app switched it to elapsed time); 0 when either is missing. */
+function tourbook_avg_speed( $km, $time ) {
+	$sec = tourbook_time_seconds( $time );
+	$km  = (float) $km;
+	return $sec > 0 && $km > 0 ? round( $km / ( $sec / 3600 ), 1 ) : 0;
 }
 
 /** Average pace "7:26 /km" from a finish time and a distance, '' when either is missing. */
@@ -510,7 +546,7 @@ function tourbook_part_route( $t, $map = true, $profile = true, $heading = true 
 			$h .= '<div class="tb-map" data-line="' . esc_attr( wp_json_encode( $track['line'] ) ) . '"' . ( ! empty( $track['lines'] ) ? ' data-lines="' . esc_attr( wp_json_encode( $track['lines'] ) ) . '"' : '' ) . ' data-winter=""' . ( tourbook_is_winter( $t['activity'] ) ? '1' : '0' ) . '" role="img" aria-label="' . esc_attr__( 'Map of the route', 'tourbook' ) . '"></div>';
 		}
 		if ( $profile && ! empty( $track['profile'] ) ) {
-			$h .= tourbook_profile_svg( $track['profile'], tourbook_profile_summits( $t, $track ), tourbook_is_winter( $t['activity'] ), isset( $track['seps'] ) ? $track['seps'] : array() );
+			$h .= tourbook_profile_svg( $track['profile'], tourbook_profile_summits( $t, $track ), tourbook_is_winter( $t['activity'] ), isset( $track['seps'] ) ? $track['seps'] : array(), tourbook_profile_map_points( $track ) );
 		}
 		$h .= tourbook_part_stages( $t );
 	}
@@ -533,36 +569,129 @@ function tourbook_days( $t ) {
 	return (int) round( ( strtotime( $t['date_end'] . ' 12:00:00 UTC' ) - strtotime( $t['date'] . ' 12:00:00 UTC' ) ) / DAY_IN_SECONDS ) + 1;
 }
 
-/** Small table of the recorded stages (multi-day trips only); filter "tourbook_show_stages" turns it off. */
+/** Hours:minutes text of a number of seconds ("19:09"). */
+function tourbook_hm( $sec ) {
+	$m = (int) round( $sec / 60 );
+	return floor( $m / 60 ) . ':' . str_pad( (string) ( $m % 60 ), 2, '0', STR_PAD_LEFT );
+}
+
+/**
+ * The days of a multi-day trip as a list (one row per day: day number and date, bold km, climb, time, high point),
+ * a supplementary stage (evening run…) indented under its day, a total row and one line for the training.
+ * Filter "tourbook_show_stages" turns it off. A supplementary stage may carry a public label ("evening run").
+ */
 function tourbook_part_stages( $t ) {
 	$st = tourbook_stages( $t['id'] );
 	if ( count( $st ) < 2 || ! apply_filters( 'tourbook_show_stages', true, $t ) ) {
 		return '';
 	}
 	$prim = array_values( array_filter( $st, function ( $s ) { return empty( $s['sup'] ); } ) );
-	$h = '<div class="tb-stages-wrap"><table class="tb-stages"><thead><tr><th>' . esc_html__( 'stage', 'tourbook' ) . '</th><th>' . esc_html__( 'date', 'tourbook' ) . '</th><th>km</th><th>' . esc_html__( 'vertical', 'tourbook' ) . '</th><th>' . esc_html__( 'time', 'tourbook' ) . '</th></tr></thead><tbody>';
-	$n   = 0;
-	$sup = array();
-	foreach ( $st as $i => $s ) {
-		$is_sup = ! empty( $s['sup'] ) && $prim;
-		if ( $is_sup ) {
-			$k = $s['sport'] ? $s['sport'] : 'other';
-			$sup[ $k ] = isset( $sup[ $k ] ) ? $sup[ $k ] : array( 'n' => 0, 'dist' => 0, 'gain' => 0 );
+	$main = $prim ? $prim : $st;
+	$d0   = '';
+	foreach ( $main as $s ) {
+		if ( ! empty( $s['date'] ) && ( '' === $d0 || $s['date'] < $d0 ) ) {
+			$d0 = $s['date'];
+		}
+	}
+	$name = function ( $s ) {
+		return ! empty( $s['label'] ) ? $s['label'] : tourbook_sport_label( $s['sport'] );
+	};
+	$nums = function ( $s ) {
+		$bits = array();
+		if ( $s['dist'] ) {
+			$bits[] = tourbook_km( $s['dist'] ) . ' km';
+		}
+		if ( $s['gain'] ) {
+			$bits[] = '↑ ' . tourbook_num( $s['gain'] ) . ' m';
+		}
+		if ( ! empty( $s['time'] ) ) {
+			$bits[] = $s['time'];
+		}
+		return $bits;
+	};
+	$sup_by_day = array();
+	$sup_alone  = array();
+	if ( $prim ) {
+		$days = array_column( $prim, 'date' );
+		foreach ( $st as $s ) {
+			if ( empty( $s['sup'] ) ) {
+				continue;
+			}
+			if ( '' !== $s['date'] && in_array( $s['date'], $days, true ) ) {
+				$sup_by_day[ $s['date'] ][] = $s;
+			} else {
+				$sup_alone[] = $s;
+			}
+		}
+	}
+	$h    = '<div class="tb-days">';
+	$dist = 0.0;
+	$gain = 0;
+	$sec  = 0;
+	$high = 0;
+	$sup  = array();
+	$row  = function ( $s, $cls ) use ( $d0 ) {
+		$n = '' !== $d0 && '' !== $s['date'] ? (int) round( ( strtotime( $s['date'] . ' 12:00:00 UTC' ) - strtotime( $d0 . ' 12:00:00 UTC' ) ) / DAY_IN_SECONDS ) + 1 : 0;
+		return '<div class="tb-day' . $cls . '"><div class="tb-dn"><span>' . esc_html__( 'day', 'tourbook' ) . '</span><b>' . ( $n ? $n : '' ) . '</b></div><div class="tb-dm"><span class="tb-dd">' . esc_html( $s['date'] ? tourbook_date( $s['date'] ) : '' ) . '</span><div class="tb-dr">';
+	};
+	foreach ( $st as $s ) {
+		if ( ! empty( $s['sup'] ) && $prim ) {
+			$k           = $name( $s );
+			$sup[ $k ]   = isset( $sup[ $k ] ) ? $sup[ $k ] : array( 'n' => 0, 'dist' => 0, 'gain' => 0 );
 			$sup[ $k ]['n']++;
 			$sup[ $k ]['dist'] += (float) $s['dist'];
 			$sup[ $k ]['gain'] += (int) $s['gain'];
+			continue;
 		}
-		$h .= '<tr' . ( $is_sup ? ' class="tb-sup"' : '' ) . '><td>' . ( $is_sup ? esc_html( tourbook_sport_label( $s['sport'] ) ) : ++$n ) . '</td><td>' . esc_html( $s['date'] ? tourbook_date( $s['date'] ) : '' ) . '</td><td>' . ( $s['dist'] ? esc_html( tourbook_km( $s['dist'] ) ) : '' ) . '</td><td>' . ( $s['gain'] ? esc_html( tourbook_num( $s['gain'] ) ) . ' m' : '' ) . '</td><td>' . esc_html( $s['time'] ) . '</td></tr>';
+		$dist += (float) $s['dist'];
+		$gain += (int) $s['gain'];
+		$sec  += tourbook_time_seconds( $s['time'] );
+		$high  = max( $high, (int) $s['high'] );
 	}
-	$h .= '</tbody></table></div>';
+	$line_sup = function ( $s ) use ( $name, $nums ) {
+		return '<div class="tb-dsup">+ ' . esc_html( $name( $s ) ) . ( $nums( $s ) ? ' · ' . esc_html( implode( ' · ', $nums( $s ) ) ) : '' ) . '</div>';
+	};
+	$shown_sup = array();
+	foreach ( $main as $s ) {
+		$h .= $row( $s, '' );
+		$h .= ( $s['dist'] ? '<b class="tb-dkm">' . esc_html( tourbook_km( $s['dist'] ) ) . ' km</b>' : '' )
+			. ( $s['gain'] ? '<span>↑ ' . esc_html( tourbook_num( $s['gain'] ) ) . ' m</span>' : '' )
+			. ( ! empty( $s['time'] ) ? '<span>' . esc_html( $s['time'] ) . '</span>' : '' )
+			. ( $s['high'] ? '<span class="tb-dhi">' . esc_html__( 'high', 'tourbook' ) . ' ' . esc_html( tourbook_num( $s['high'] ) ) . ' m</span>' : '' )
+			. '</div></div>';
+		if ( $prim && '' !== $s['date'] && isset( $sup_by_day[ $s['date'] ] ) && ! isset( $shown_sup[ $s['date'] ] ) ) {
+			$shown_sup[ $s['date'] ] = true;
+			foreach ( $sup_by_day[ $s['date'] ] as $x ) {
+				$h .= $line_sup( $x );
+			}
+		}
+		$h .= '</div>';
+	}
+	foreach ( $sup_alone as $x ) {
+		$h .= $row( $x, ' tb-day-sup' ) . '<span class="tb-dsup-n">' . esc_html( $name( $x ) ) . '</span>' . ( $nums( $x ) ? '<span>' . esc_html( implode( ' · ', $nums( $x ) ) ) . '</span>' : '' ) . '</div></div></div>';
+	}
+	$tot = array();
+	if ( $dist > 0 ) {
+		$tot[] = tourbook_km( round( $dist, 1 ) ) . ' km';
+	}
+	if ( $gain > 0 ) {
+		$tot[] = '↑ ' . tourbook_num( $gain ) . ' m';
+	}
+	if ( $sec > 0 ) {
+		$tot[] = tourbook_hm( $sec );
+	}
+	if ( $high > 0 ) {
+		$tot[] = esc_html__( 'high', 'tourbook' ) . ' ' . tourbook_num( $high ) . ' m';
+	}
+	$h .= '<div class="tb-dtot"><span class="tb-dn">' . esc_html__( 'total', 'tourbook' ) . '</span><div>' . esc_html( implode( ' · ', $tot ) ) . '</div></div>';
 	if ( $sup ) {
 		$parts = array();
 		foreach ( $sup as $k => $v ) {
-			$parts[] = esc_html( tourbook_sport_label( $k ) . ' ' . $v['n'] . '× · ' . tourbook_km( $v['dist'] ) . ' km' . ( $v['gain'] ? ' · ' . tourbook_num( $v['gain'] ) . ' m' : '' ) );
+			$parts[] = esc_html( $k . ' ' . $v['n'] . '× · ' . tourbook_km( $v['dist'] ) . ' km' . ( $v['gain'] ? ' · ↑ ' . tourbook_num( $v['gain'] ) . ' m' : '' ) );
 		}
 		$h .= '<p class="tb-stages-sup">' . esc_html__( 'also (training, not part of the route):', 'tourbook' ) . ' ' . implode( '; ', $parts ) . '</p>';
 	}
-	return $h;
+	return $h . '</div>';
 }
 
 /** Readable name of a Nolio sport id (the few the debrief app knows); anything else is "other". */
@@ -575,6 +704,9 @@ function tourbook_sport_label( $id ) {
 		'spt_kNYHjuEzDJRiYCX' => __( 'running', 'tourbook' ),
 		'spt_YprHS7jgV5vdsz0' => __( 'trail running', 'tourbook' ),
 		'spt_H5vx5Of2XbeazSo' => __( 'hiking', 'tourbook' ),
+		'spt_B41yRYTUXKNmWr8' => __( 'road cycling', 'tourbook' ),
+		'spt_jOetU543JVoHN6Q' => __( 'mountain biking', 'tourbook' ),
+		'spt_huuRRDBcLJEfV4W' => __( 'gravel cycling', 'tourbook' ),
 	);
 	return isset( $m[ $id ] ) ? $m[ $id ] : __( 'other', 'tourbook' );
 }
@@ -608,6 +740,9 @@ function tourbook_part_facts( $t ) {
 			$links[] = ( '' === $pu ? esc_html( $p->name ) : '<a href="' . esc_url( $pu ) . '">' . esc_html( $p->name ) . '</a>' ) . ( $ht ? ' ' . esc_html( tourbook_num( $ht ) ) . ' m' : '' );
 		}
 		$rows[] = array( _n( 'Summit', 'Summits', count( $links ), 'tourbook' ), implode( ', ', $links ) );
+	}
+	if ( 'ride' === $t['activity'] && tourbook_passes_list( $t ) ) {
+		$rows[] = array( _n( 'Pass', 'Passes', count( tourbook_passes_list( $t ) ), 'tourbook' ), esc_html( implode( ', ', tourbook_passes_list( $t ) ) ) );
 	}
 	if ( $t['turned'] && $t['goal'] ) {
 		$rows[] = array( __( 'Goal', 'tourbook' ), esc_html( $t['goal'] ) . ' <span class="tb-muted">(' . esc_html__( 'not reached', 'tourbook' ) . ')</span>' );
@@ -772,7 +907,56 @@ function tourbook_profile_summits( $t, $track ) {
 }
 
 /** Elevation profile as an inline SVG (no JavaScript needed), with the summits labelled. */
-function tourbook_profile_svg( $profile, $summits = array(), $winter = true, $seps = array() ) {
+/**
+ * Map position of each elevation-profile sample, so scrubbing the profile can show the matching point on the map.
+ * Only samples that lie on the public route line are given (within 60 m of it); everything else, such as the trimmed
+ * start and end or private places, is null and never printed. [[lat, lon] | null, …], same length as the profile, or [].
+ */
+function tourbook_profile_map_points( $track ) {
+	$prof = isset( $track['profile'] ) ? $track['profile'] : array();
+	$pll  = isset( $track['pll'] ) ? $track['pll'] : array();
+	if ( ! $prof || count( $pll ) !== count( $prof ) ) {
+		return array();
+	}
+	$lines = ! empty( $track['lines'] ) ? $track['lines'] : ( ! empty( $track['line'] ) ? array( $track['line'] ) : array() );
+	if ( ! $lines ) {
+		return array();
+	}
+	$out = array();
+	$any = false;
+	foreach ( $pll as $p ) {
+		$best = 1e9;
+		$cx   = cos( deg2rad( $p[0] ) ) * 111320;
+		foreach ( $lines as $ln ) {
+			for ( $i = 1, $n = count( $ln ); $i < $n; $i++ ) {
+				$ay = ( $ln[ $i - 1 ][0] - $p[0] ) * 111320;
+				$by = ( $ln[ $i ][0] - $p[0] ) * 111320;
+				if ( ( $ay > 60 && $by > 60 ) || ( $ay < -60 && $by < -60 ) ) {
+					continue; // Too far north or south of the sample to matter.
+				}
+				$ax = ( $ln[ $i - 1 ][1] - $p[1] ) * $cx;
+				$bx = ( $ln[ $i ][1] - $p[1] ) * $cx;
+				if ( ( $ax > 60 && $bx > 60 ) || ( $ax < -60 && $bx < -60 ) ) {
+					continue;
+				}
+				$dx = $bx - $ax;
+				$dy = $by - $ay;
+				$l2 = $dx * $dx + $dy * $dy;
+				$u  = $l2 > 0 ? max( 0, min( 1, -( $ax * $dx + $ay * $dy ) / $l2 ) ) : 0;
+				$d  = hypot( $ax + $u * $dx, $ay + $u * $dy );
+				if ( $d < $best ) {
+					$best = $d;
+				}
+			}
+		}
+		$ok    = $best <= 60;
+		$any   = $any || $ok;
+		$out[] = $ok ? array( round( $p[0], 5 ), round( $p[1], 5 ) ) : null;
+	}
+	return $any ? $out : array();
+}
+
+function tourbook_profile_svg( $profile, $summits = array(), $winter = true, $seps = array(), $pmap = array() ) {
 	$w    = 800;
 	$hgt  = 220;
 	$pl   = 4;
@@ -849,7 +1033,7 @@ function tourbook_profile_svg( $profile, $summits = array(), $winter = true, $se
 	$toplb = $ontop ? '' : $lb( $x( $top[0] ), $y( $top[1] ) - 6, 'tb-lb-top', tourbook_num( $top[1] ) . ' m' . ( $summits ? ' ' . __( 'GPS', 'tourbook' ) : '' ) );
 	$topc  = $ontop ? '' : '<circle class="tb-top" cx="' . $x( $top[0] ) . '" cy="' . $y( $top[1] ) . '" r="4"/>';
 	$data = wp_json_encode( $profile );
-	return '<figure class="tb-profile' . ( $summits ? ' tb-has-sum ' . ( $winter ? 'tb-winter' : 'tb-summer' ) : '' ) . '"><div class="tb-pbox"><svg viewBox="0 0 ' . $w . ' ' . $hgt . '" preserveAspectRatio="none" role="img" aria-label="' . esc_attr(
+	return '<div class="tb-pwrap"><figure class="tb-profile' . ( $summits ? ' tb-has-sum ' . ( $winter ? 'tb-winter' : 'tb-summer' ) : '' ) . '"><div class="tb-pbox"><svg viewBox="0 0 ' . $w . ' ' . $hgt . '" preserveAspectRatio="none" role="img" aria-label="' . esc_attr(
 		sprintf(
 			/* translators: 1: lowest, 2: highest elevation, 3: km */
 			__( 'Elevation profile from %1$s m to %2$s m over %3$s km', 'tourbook' ),
@@ -857,14 +1041,14 @@ function tourbook_profile_svg( $profile, $summits = array(), $winter = true, $se
 			tourbook_num( $mx ),
 			tourbook_km( $km )
 		)
-	) . '" data-profile="' . esc_attr( $data ) . '" data-x0="' . $pl . '" data-x1="' . ( $w - $pr ) . '" data-lo="' . $lo . '" data-hi="' . $hi . '" data-pt="' . $pt . '" data-pb="' . $pb . '">'
+	) . '" data-profile="' . esc_attr( $data ) . '" data-x0="' . $pl . '" data-x1="' . ( $w - $pr ) . '" data-lo="' . $lo . '" data-hi="' . $hi . '" data-pt="' . $pt . '" data-pb="' . $pb . '"' . ( $pmap ? ' data-pm="' . esc_attr( wp_json_encode( $pmap ) ) . '"' : '' ) . '>'
 		. $grid
 		. '<polygon class="tb-area" points="' . $x( 0 ) . ',' . $base . ' ' . $line . ' ' . $x( $km ) . ',' . $base . '"/>'
 		. '<polyline class="tb-line" points="' . $line . '"/>'
 		. $topc
 		. '<g class="tb-hover" hidden><line y1="' . $pt . '" y2="' . $base . '"/><circle r="4"/></g>'
 		. '</svg>' . $lbl . $toplb . $sum . '</div>' . ( $list ? '<ol class="tb-slist">' . $list . '</ol>' : '' ) . '<figcaption class="tb-readout" aria-live="polite"></figcaption>'
-		. ( $summits ? '<p class="tb-pnote">' . esc_html__( 'Summit heights: official (swisstopo / OpenStreetMap). Line: GPS.', 'tourbook' ) . '</p>' : '' ) . '</figure>';
+		. ( $summits ? '<p class="tb-pnote">' . esc_html__( 'Summit heights: official (swisstopo / OpenStreetMap). Line: GPS.', 'tourbook' ) . '</p>' : '' ) . '</figure></div>';
 }
 
 /** One tour card: featured image, badges, title, meta line. */

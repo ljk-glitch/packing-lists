@@ -15,9 +15,18 @@ function tourbook_activities() {
 			'fastpack' => __( 'Fastpacking', 'tourbook' ),
 			'hike'     => __( 'Hike / alpine', 'tourbook' ),
 			'backpack' => __( 'Backpacking', 'tourbook' ),
+			'ride'     => __( 'Cycling', 'tourbook' ),
 			'race'     => __( 'Race report', 'tourbook' ),
 		)
 	);
+}
+
+/** The passes of a ride as a list of display strings ("Grimselpass (2,164 m)"), [] for anything else. */
+function tourbook_passes_list( $t ) {
+	if ( empty( $t['passes'] ) || ! is_string( $t['passes'] ) ) {
+		return array();
+	}
+	return array_values( array_filter( array_map( 'trim', explode( ',', $t['passes'] ) ), 'strlen' ) );
 }
 
 /** True for a race report (the page then reads "the race", result, finish time, pace). */
@@ -33,6 +42,7 @@ function tourbook_activity_plural( $key ) {
 		'fastpack' => __( 'Fastpacking', 'tourbook' ),
 		'hike'     => __( 'Hikes', 'tourbook' ),
 		'backpack' => __( 'Backpacking', 'tourbook' ),
+		'ride'     => __( 'Rides', 'tourbook' ),
 		'race'     => __( 'Races', 'tourbook' ),
 	);
 	if ( isset( $p[ $key ] ) ) {
@@ -78,6 +88,7 @@ function tourbook_fields() {
 		'activity'   => array( 'label' => __( 'Activity', 'tourbook' ), 'type' => 'select' ),
 		'subtitle'   => array( 'label' => __( 'Subtitle', 'tourbook' ), 'type' => 'text', 'help' => __( 'One line under the title, e.g. "First turns of the season above Maloja".', 'tourbook' ) ),
 		'region'     => array( 'label' => __( 'Region', 'tourbook' ), 'type' => 'text', 'help' => __( 'SLF warning region, e.g. "Oberengadin".', 'tourbook' ) ),
+		'passes'     => array( 'label' => __( 'Passes crossed', 'tourbook' ), 'type' => 'text', 'help' => __( 'Rides only: passes the route crosses, separated by commas, e.g. "Grimselpass (2164 m), Furka (2429 m)". Filled from the debrief app.', 'tourbook' ) ),
 		'start'      => array( 'label' => __( 'Start', 'tourbook' ), 'type' => 'text', 'help' => __( 'e.g. "Maloja, 1815 m".', 'tourbook' ) ),
 		'distance'   => array( 'label' => __( 'Distance (km)', 'tourbook' ), 'type' => 'number' ),
 		'vert'       => array( 'label' => __( 'Vertical (m)', 'tourbook' ), 'type' => 'int' ),

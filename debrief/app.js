@@ -82,7 +82,7 @@ function render(){
 }
 
 /* ---------- tours list ---------- */
-function badge(t){if(t.kind==="run")return `<div class="badge na" title="Run / hike">🏃</div>`;const d=DANGER[t.danger];return d?`<div class="badge" style="background:${d.c}">${t.danger}${t.dangerSub==="+"?"+":t.dangerSub==="-"?"−":""}</div>`:`<div class="badge na">?</div>`}
+function badge(t){if(t.kind==="ride")return `<div class="badge na" title="Ride">🚴</div>`;if(t.kind==="run")return `<div class="badge na" title="Run / hike">🏃</div>`;const d=DANGER[t.danger];return d?`<div class="badge" style="background:${d.c}">${t.danger}${t.dangerSub==="+"?"+":t.dangerSub==="-"?"−":""}</div>`:`<div class="badge na">?</div>`}
 function viewTours(){
   const list=[...tours].sort((a,b)=>(b.date||"").localeCompare(a.date||"")||(b.created||0)-(a.created||0));
   let h=`<a class="hub-link" href="../apps/" style="display:inline-block;padding:0 0 8px;font-size:14px;font-weight:600;color:inherit;opacity:.6;text-decoration:none">‹ All apps</a><div class="top"><div><h1>Tour debrief</h1><div class="sub">${tours.length?`${tours.length} tour${tours.length>1?"s":""} logged`:"Reflect after every tour"}</div></div></div>`;
@@ -125,7 +125,7 @@ function backupNudge(){
 /* ---------- form ---------- */
 let F={}; // working copy
 function blank(){return{id:null,date:today(),name:"",region:"",group:"",partners:"",danger:null,dangerSub:"",problems:[],coreAspects:[],coreElev:"",
-  wind:"",vis:"",temp:"",newsnow:"",signs:[],aspects:[],maxElev:"",dist:"",gain:"",steep:"",traps:[],plan:"",keyDecision:"",gut:"",voiced:"",human:[],reasons:[],turnReasons:[],outcome:"",story:"",hindsight:"",lesson:"",dur:"",nolio:"",startCity:"",trk:null,kind:"",peaks:[],peakNear:null,stages:[],dateEnd:""}}
+  wind:"",vis:"",temp:"",newsnow:"",signs:[],aspects:[],maxElev:"",dist:"",gain:"",steep:"",traps:[],plan:"",keyDecision:"",gut:"",voiced:"",human:[],reasons:[],turnReasons:[],outcome:"",story:"",hindsight:"",lesson:"",dur:"",nolio:"",startCity:"",trk:null,kind:"",peaks:[],peakNear:null,stages:[],dateEnd:"",regions:[],passes:[]}}
 function chips(key,opts,multi,extraCls=""){
   return `<div class="chips" data-key="${key}" data-multi="${multi?1:0}">`+Object.entries(opts).map(([v,l])=>{
     const on=multi?arr(F[key]).includes(v):String(F[key])===v;
@@ -159,14 +159,14 @@ function viewForm(id,keep){
   const sec=(n,title,body,ski)=>`<section class="sect${ski?" ski":""}"><h3><span class="num">${n}</span>${title}</h3>${body}</section>`;
   const fld=(label,body,hint)=>`<div class="field"><span class="flabel">${label}${hint?`<span class="hint">${hint}</span>`:""}</span>${body}</div>`;
   return `<div class="top"><div><h1>${existing?"Edit debrief":"New debrief"}</h1><div class="sub">Only the tour name is required. Skip anything you don't know.</div></div></div>
-  <form id="f" autocomplete="off" class="${F.kind==="run"?"summer":""}">
+  <form id="f" autocomplete="off" class="${F.kind==="run"||F.kind==="ride"?"summer":""}">
   ${sec(1,"The tour",
     (nolioKey()?`<div class="field"><button type="button" class="btn block" data-act="pickNolio">${F.nolio?"↻ Refill from Nolio":"Fill from Nolio"}</button><div id="nolioPick" class="stack hidden" style="margin-top:8px"></div></div>`:"")+
-    fld("Type",chips("kind",{"":"⛷️ Ski tour",run:"🏃 Run / hike"},false))+
+    fld("Type",chips("kind",{"":"⛷️ Ski tour",run:"🏃 Run / hike",ride:"🚴 Ride"},false))+
     fld("Tour",`<input type="text" name="name" placeholder="e.g. Piz Belvair from Chamues-ch" value="${esc(F.name)}">`)+
     fld("Date",`<input type="date" name="date" value="${esc(F.date)}">`+(F.dateEnd?`<div class="small muted" style="margin-top:6px">to ${esc(fmtDate(F.dateEnd))}</div>`:""),arr(F.stages).length?"first day, from the stages":"")+
     (arr(F.stages).length?fld("Stages",stagesCard(F,true),"multi-day adventure"):"")+
-    fld("Region",regionSelect(regions),"SLF warning region")+
+    fld("Region",regionField(regions),"SLF region or country, several allowed")+
     fld("Group size",chips("group",GROUP,false))+
     fld("Partners",`<input type="text" name="partners" placeholder="optional" value="${esc(F.partners)}">`))}
   ${sec(2,"What the bulletin said",
@@ -186,8 +186,8 @@ function viewForm(id,keep){
     `<div class="row" style="gap:10px"><div class="grow">${fld("Distance",`<input type="number" inputmode="decimal" step="0.1" name="dist" placeholder="km" value="${esc(F.dist)}">`,"km")}</div>
      <div class="grow">${fld("Elevation gain",`<input type="number" inputmode="numeric" name="gain" placeholder="m" value="${esc(F.gain)}">`,"m")}</div></div>`+
     `<div class="row" style="gap:10px"><div class="grow">${fld("Highest point",`<input type="number" inputmode="numeric" name="maxElev" placeholder="e.g. 2822" value="${esc(F.maxElev)}">`,"m")}</div>
-     <div class="grow">${fld("Duration",`<input type="text" inputmode="numeric" name="dur" placeholder="h:mm" value="${esc(F.dur)}">`,"h:mm")}</div></div>`+
-    fld("Summits",peaksField(),"from the GPS track")+
+     <div class="grow">${fld("Duration",`<input type="text" inputmode="numeric" name="dur" placeholder="h:mm" value="${esc(F.dur)}">`+durToggle(F,"form"),"h:mm")}</div></div>`+
+    `<div id="fPeaks" class="${F.kind==="ride"?"hidden":""}">`+fld("Summits",peaksField(),"from the GPS track")+`</div><div id="fPass" class="${F.kind==="ride"?"":"hidden"}">`+fld("Passes",passesField(),"crossed, from the GPS track")+`</div>`+
     (F.trk&&!arr(F.stages).length?`<div class="note row" style="margin-bottom:14px"><span class="grow">📍 GPS track attached${F.nolio?" from Nolio":""}</span><button type="button" class="btn ghost small" data-act="dropTrack">Remove</button></div>`:"")+
     `<div class="ski">${fld("Steepest slope",chips("steep",STEEP,false))+fld("Terrain traps",chips("traps",TRAPS,true))}</div>`)}
   ${sec(6,"Decisions",
@@ -213,21 +213,26 @@ function syncPlan(){
   $("#fTurn").classList.toggle("hidden",went);
   const lab=$("#fGoOn .flabel"); if(lab) lab.firstChild.textContent=turned?"Why did you ski what you did before turning?":"Why did you go on?";
 }
-function regionSelect(used){
-  const all=new Set(SLF_REGIONS.flatMap(g=>g[1]));
-  const recent=[...new Map([...tours].sort((a,b)=>(b.date||"").localeCompare(a.date||"")).map(t=>[t.region,1])).keys()].filter(r=>r&&all.has(r)).slice(0,5);
-  const other=used.filter(r=>!all.has(r));
-  if(F.region&&!all.has(F.region)&&!other.includes(F.region)) other.push(F.region);
-  const opt=r=>`<option value="${esc(r)}"${r===F.region?" selected":""}>${esc(r)}</option>`;
-  return `<select name="region" class="sel"><option value="">Choose…</option>`+
-    (recent.length?`<optgroup label="Recent">${recent.map(r=>`<option value="${esc(r)}">${esc(r)}</option>`).join("")}</optgroup>`:"")+
+const EU_COUNTRIES=["Albania","Andorra","Austria","Belarus","Belgium","Bosnia and Herzegovina","Bulgaria","Croatia","Cyprus","Czechia","Denmark","Estonia","Finland","France","Germany","Greece","Hungary","Iceland","Ireland","Italy","Kosovo","Latvia","Liechtenstein","Lithuania","Luxembourg","Malta","Moldova","Monaco","Montenegro","Netherlands","North Macedonia","Norway","Poland","Portugal","Romania","San Marino","Serbia","Slovakia","Slovenia","Spain","Sweden","Switzerland","Turkey","Ukraine","United Kingdom"];
+function setRegions(list){ F.regions=S.cleanRegions(list); F.region=F.regions.join(", "); }
+function regionField(used){ // chosen regions as removable chips, one picker to add more (SLF regions, then countries)
+  const cur=S.regionList(F), all=new Set(SLF_REGIONS.flatMap(g=>g[1]).concat(EU_COUNTRIES));
+  const recent=[...new Map([...tours].sort((a,b)=>(b.date||"").localeCompare(a.date||"")).flatMap(t=>S.regionList(t).map(r=>[r,1]))).keys()].filter(r=>r&&all.has(r)&&!cur.includes(r)).slice(0,5);
+  const other=used.filter(r=>!all.has(r)&&!cur.includes(r));
+  const opt=r=>cur.includes(r)?"":`<option value="${esc(r)}">${esc(r)}</option>`;
+  return `<div class="chips">${cur.map((r,i)=>`<button type="button" class="chip on" data-act="regionDrop" data-arg="${i}">${esc(r)} ✕</button>`).join("")}</div>`+
+    `<select name="regionAdd" class="sel" style="margin-top:${cur.length?8:0}px"><option value="">${cur.length?"Add another…":"Choose…"}</option>`+
+    (recent.length?`<optgroup label="Recent">${recent.map(opt).join("")}</optgroup>`:"")+
     SLF_REGIONS.map(g=>`<optgroup label="${esc(g[0])}">${g[1].map(opt).join("")}</optgroup>`).join("")+
+    `<optgroup label="Countries">${EU_COUNTRIES.map(opt).join("")}</optgroup>`+
     (other.length?`<optgroup label="Earlier entries">${other.map(opt).join("")}</optgroup>`:"")+`</select>`;
 }
+function regionAdd(v){ const r=S.oneLine(v,80).trim(); if(!r) return; setRegions(S.regionList(F).concat(r)); persistDraft(); view.keep=true; render(); view.keep=false; }
+function regionDrop(i){ setRegions(S.regionList(F).filter((_,j)=>j!==i)); persistDraft(); view.keep=true; render(); view.keep=false; }
 function persistDraft(){ if(!F.id) ls.set(DRAFT,F); }
 function bindForm(){
   const f=$("#f");
-  const upd=e=>{const n=e.target.name;if(n){F[n]=e.target.value;persistDraft()}};
+  const upd=e=>{const n=e.target.name;if(n==="regionAdd"){regionAdd(e.target.value);return}if(n){F[n]=e.target.value;persistDraft()}};
   f.addEventListener("input",upd);f.addEventListener("change",upd);
   f.addEventListener("click",e=>{
     const all=e.target.closest("[data-roseall]");
@@ -248,7 +253,7 @@ function bindForm(){
           if(k==="danger") c.style.background=on?DANGER[c.dataset.v].c:""});
       }
       if(k==="plan") syncPlan();
-      if(k==="kind") f.classList.toggle("summer",F.kind==="run");
+      if(k==="kind"){ f.classList.toggle("summer",F.kind==="run"||F.kind==="ride"); $("#fPeaks").classList.toggle("hidden",F.kind==="ride"); $("#fPass").classList.toggle("hidden",F.kind!=="ride"); }
       persistDraft();return;
     }
     const wedge=e.target.closest(".rose path");
@@ -288,7 +293,7 @@ function viewDetail(id){
     ["Core zone",[arr(t.coreAspects).join(" "),t.coreElev?`above ${t.coreElev} m`:""].filter(Boolean).join(", ")],
     ["Wind",L(WIND,t.wind)],["Visibility",L(VIS,t.vis)],["Temperature",L(TEMP,t.temp)],["New snow",L(NEWSNOW,t.newsnow)],
     ["Signs",M(SIGNS,t.signs)],
-    ["Aspects",arr(t.aspects).join(" ")],["Distance",num(t.dist)?fmtKm(num(t.dist))+" km":""],["Gain",num(t.gain)?fmtM(num(t.gain))+" m":""],["Summits",summitLine(t)],["Not reached",t.peakNear?`${t.peakNear.n}${t.peakNear.e?" ("+t.peakNear.e+" m)":""}, ${t.peakNear.d} m from track`:""],["Highest",t.maxElev?t.maxElev+" m":""],["Duration",t.dur||""],["Start",t.startCity?String(t.startCity).replace(/, CH$/,""):""],["Steepest",L(STEEP,t.steep)],["Traps",M(TRAPS,t.traps)],
+    ["Aspects",arr(t.aspects).join(" ")],["Distance",num(t.dist)?fmtKm(num(t.dist))+" km":""],["Gain",num(t.gain)?fmtM(num(t.gain))+" m":""],["Summits",summitLine(t)],["Passes",passLine(t)],["Pass look-up",t.kind==="ride"?t.passesNote:""],["Avg speed",t.kind==="ride"&&S.avgSpeed(t.dist,t.dur)?S.avgSpeed(t.dist,t.dur)+" km/h":""],["Not reached",t.peakNear?`${t.peakNear.n}${t.peakNear.e?" ("+t.peakNear.e+" m)":""}, ${t.peakNear.d} m from track`:""],["Highest",t.maxElev?t.maxElev+" m":""],["Duration",t.dur?t.dur+(timeMode(t)?" ("+timeMode(t)+")":""):""],["Start",t.startCity?String(t.startCity).replace(/, CH$/,""):""],["Steepest",L(STEEP,t.steep)],["Traps",M(TRAPS,t.traps)],
     ["Plan",L(PLAN,t.plan)+((t.plan==="turned"||t.plan==="safer")&&arr(t.peaks).length?` (after reaching ${arr(t.peaks).map(p=>p.n).join(", ")})`:"")],["Felt",L(GUT,t.gut)],["Voiced",L(VOICED,t.voiced)],["Turned because",M(TURN,t.turnReasons)],["Reasons",M(REASONS,t.reasons)],["Pulled by",M(HUMAN,t.human)],
     ["Outcome",L(OUTCOME,t.outcome)],["Same again?",L(HINDSIGHT,t.hindsight)]
   ].filter(r=>r[1]);
@@ -299,7 +304,7 @@ function viewDetail(id){
   h+=`<div class="card"><dl class="kv">${rows.map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join("")||"<dd class='muted'>No details logged.</dd>"}</dl></div>`;
   if(arr(t.stages).length) h+=`<h2>Stages</h2>`+stagesCard(t,false);
   if(primaryStages(t).some(s=>s.trk)) h+=`<h2>Track</h2><div class="card">${trackSvg(primaryStages(t).map(s=>s.trk).filter(Boolean),t.peaks)}<button class="btn block" style="margin-top:10px" data-act="gpx" data-arg="${esc(t.id)}">Download GPX</button></div>`;
-  else if(t.trk) h+=`<h2>Track</h2><div class="card">${trackSvg(t.trk,t.peaks)}${!t.peaksChecked?`<button class="btn block" style="margin-top:10px" data-act="detect" data-arg="${esc(t.id)}">Find summits on this track</button>`:""}<button class="btn block" style="margin-top:10px" data-act="gpx" data-arg="${esc(t.id)}">Download GPX</button></div>`;
+  else if(t.trk) h+=`<h2>Track</h2><div class="card">${trackSvg(t.trk,t.peaks)}${t.kind==="ride"?(!t.passesChecked?`<button class="btn block" style="margin-top:10px" data-act="detectPass" data-arg="${esc(t.id)}">Find passes on this track</button>`:""):!t.peaksChecked?`<button class="btn block" style="margin-top:10px" data-act="detect" data-arg="${esc(t.id)}">Find summits on this track</button>`:""}<button class="btn block" style="margin-top:10px" data-act="gpx" data-arg="${esc(t.id)}">Download GPX</button></div>`;
   h+=`<h2>Photos</h2><div class="card" id="photoBox" data-tour="${t.id}"></div>`;
   if(t.keyDecision) h+=`<h2>Key decision</h2><div class="card">${esc(t.keyDecision).replace(/\n/g,"<br>")}</div>`;
   if(t.story) h+=`<h2>Notes</h2><div class="card">${esc(t.story).replace(/\n/g,"<br>")}</div>`;
@@ -435,10 +440,10 @@ function mileage(T){
 }
 function areaOf(r){const g=SLF_REGIONS.find(g=>g[1].includes(r));return g?g[0]:null}
 function regionStats(T){
-  const by={};T.filter(t=>t.region).forEach(t=>{const o=by[t.region]||(by[t.region]={n:0,g:0});o.n++;o.g+=num(t.gain)});
+  const by={};T.forEach(t=>S.regionList(t).forEach(r=>{const o=by[r]||(by[r]={n:0,g:0});o.n++;o.g+=num(t.gain)})); // a multi-region tour counts once in each region
   const top=Object.entries(by).sort((a,b)=>b[1].n-a[1].n||b[1].g-a[1].g).slice(0,8);
   if(!top.length) return "";
-  const areas=new Set(T.map(t=>areaOf(t.region)).filter(Boolean));
+  const areas=new Set(T.flatMap(t=>S.regionList(t).map(areaOf)).filter(Boolean));
   const items=top.map(([r,o])=>({l:esc(r),v:o.n+"×",parts:[{v:o.n,c:"var(--accent)"}]}));
   let h=`<h2>Regions</h2><div class="card">${bars(items,top[0][1].n)}`;
   const withGain=top.filter(x=>x[1].g).sort((a,b)=>b[1].g-a[1].g);
@@ -463,8 +468,8 @@ function viewPatterns(){
   h+=mileage(T);
   h+=regionStats(T);
   h+=summitStats(T);
-  const runs=T.length; T=T.filter(t=>t.kind!=="run"); // decisions below are about avalanche terrain
-  if(runs>T.length) h+=`<div class="small muted" style="margin-top:8px">Vertical and regions include ${runs-T.length} run${runs-T.length>1?"s":""} or hike${runs-T.length>1?"s":""}; the rest of this page is ski tours only.</div>`;
+  const runs=T.length; T=T.filter(t=>t.kind!=="run"&&t.kind!=="ride"); // decisions below are about avalanche terrain
+  if(runs>T.length) h+=`<div class="small muted" style="margin-top:8px">Vertical and regions include ${runs-T.length} run${runs-T.length>1?"s":""}, hike${runs-T.length>1?"s":""} or ride${runs-T.length>1?"s":""}; the rest of this page is ski tours only.</div>`;
   if(T.length<3){
     return h+`<div class="empty card"><h3>Patterns need a few tours</h3><p class="muted">Log at least 3 debriefs and this page starts showing how your decisions line up with conditions. ${T.length?`You have ${T.length} so far.`:""}</p><button class="btn primary" data-act="newForm">Debrief a tour</button></div>`;
   }
@@ -642,6 +647,7 @@ function cleanW(w){
   if(typeof w.file_url==="string"){ try{ const u=new URL(w.file_url); if(u.protocol==="https:"&&!u.username&&!u.password) o.file_url=u.href }catch(e){} }
   return o;
 }
+const kindOf=sp=>runName(sp)?"run":rideName(sp)?"ride":"";
 const runName=sp=>typeof sp==="string"&&own(NOLIO_RUN,sp)?NOLIO_RUN[sp]:"";
 let nCache=(c=>({at:Number.isFinite(c&&c.at)?c.at:0,list:Array.isArray(c&&c.list)?c.list.slice(0,100).map(cleanW).filter(Boolean):[]}))(ls.get(NCACHE,null)), nBusy=false;
 const fmtDur=s=>{s=Math.round(Number(s)||0);if(!s)return"";const h=Math.floor(s/3600),m=Math.round((s%3600)/60);return m===60?`${h+1}:00`:`${h}:${String(m).padStart(2,"0")}`};
@@ -655,6 +661,8 @@ async function nolioGet(path,params){
   return j;
 }
 const NOLIO_XC=["spt_60FFcXVtSoasCgj","spt_8Wkfia7SvLrqmHc","spt_R2d5EkFA0al5mZB"]; // XC classic, skate, double poling
+const NOLIO_RIDE={"spt_B41yRYTUXKNmWr8":"Road ride","spt_jOetU543JVoHN6Q":"MTB ride","spt_huuRRDBcLJEfV4W":"Gravel ride"}; // outdoor rides only: Home Trainer and Elliptical never
+const rideName=sp=>typeof sp==="string"&&own(NOLIO_RIDE,sp)?NOLIO_RIDE[sp]:"";
 const NOLIO_RUN={"spt_kNYHjuEzDJRiYCX":"Run","spt_YprHS7jgV5vdsz0":"Trail run","spt_H5vx5Of2XbeazSo":"Hike"}; // treadmill never
 const NHI="nolio.hi"; let nHi=(o=>{const r={};if(o&&typeof o==="object"&&!Array.isArray(o))for(const k of Object.keys(o).slice(0,300))if(S.isId(k)&&Number.isFinite(o[k])&&o[k]>=0&&o[k]<9000)r[k]=o[k];return r})(ls.get(NHI,{})); // high point per run, from its FIT file (device only)
 const gainOf=w=>w.elevation_gain?w.elevation_gain.value:0, kmOf=w=>(w.total_distance||w.distance)?(w.total_distance||w.distance).value:0;
@@ -702,7 +710,7 @@ function nolioPending(){
   return arr(nCache.list).filter(w=>isTourish(w)&&!used.has(w.id)&&!skip.has(w.id));
 }
 function skipNolio(id){const s=nSkip();ls.set(NSKIP,{skip:id==="all"?[...new Set([...s,...nolioPending().map(w=>w.id)])]:[...s,id].slice(-300)});render()}
-const wLine=w=>[fmtDate(w.date_start),w.race?"Race":"",NOLIO_XC.includes(w.sport)?"logged as XC ski":runName(w.sport),w.start_city?String(w.start_city).replace(/, CH$/,""):"",w.distance?fmtKm(w.distance.value)+" km":"",w.elevation_gain?"↑"+fmtM(w.elevation_gain.value)+" m":""].filter(Boolean).join(" · ");
+const wLine=w=>[fmtDate(w.date_start),w.race?"Race":"",NOLIO_XC.includes(w.sport)?"logged as XC ski":runName(w.sport)||rideName(w.sport),w.start_city?String(w.start_city).replace(/, CH$/,""):"",w.distance?fmtKm(w.distance.value)+" km":"",w.elevation_gain?"↑"+fmtM(w.elevation_gain.value)+" m":""].filter(Boolean).join(" · ");
 function nolioBanner(){
   const p=nolioPending(); if(!p.length) return "";
   return `<div class="card stack" style="margin-bottom:12px;border-left:4px solid var(--accent)"><div class="row"><b class="grow">New tour${p.length>1?"s":""} in Nolio</b>${p.length>1?`<button class="btn ghost small" data-act="skipNolio" data-arg="all">Skip all</button>`:""}</div>`+
@@ -713,10 +721,10 @@ function nolioBanner(){
 async function nolioPatch(id){
   const w=cleanW(await nolioGet((/^cmp_/.test(id)?"real/competitions/":"real/trainings/")+encodeURIComponent(id)+"/")); // races (Nolio competitions) are a separate collection
   if(!w) throw new Error("Nolio sent a workout this app cannot read");
-  const P={nolio:w.id,sport:w.sport,kind:runName(w.sport)?"run":"",date:w.date_start||"",nolioName:w.name||"",startCity:w.start_city||""};
+  const P={nolio:w.id,sport:w.sport,kind:kindOf(w.sport),date:w.date_start||"",nolioName:w.name||"",startCity:w.start_city||""};
   if(w.total_distance||w.distance) P.dist=String(Math.round((w.total_distance||w.distance).value*10)/10);
   if(w.elevation_gain) P.gain=String(Math.round(w.elevation_gain.value));
-  if(w.total_duration||w.duration) P.dur=fmtDur((w.total_duration||w.duration).value);
+  if(w.total_duration||w.duration){ P.dur=fmtDur((w.total_duration||w.duration).value); P.mv=P.dur; } // Nolio's duration is the default (moving) time
   let at=w.start_latitude!=null?[w.start_latitude,w.start_longitude]:null;
   if(w.file_url){
     try{
@@ -726,8 +734,10 @@ async function nolioPatch(id){
         if(k>=0){for(let i=0;i<raw.length;i++){if(raw[i][2]==null)raw[i][2]=raw[k][2];else k=i}}
         const st=trackStats(raw);
         if(st.hi!=null){P.maxElev=String(st.hi);at=[st.hiAt[0],st.hiAt[1]]}
+        const ts=raw.map(q=>q[3]).filter(v=>v!=null); if(ts.length>1&&ts[ts.length-1]>ts[0]) P.el=fmtDur(ts[ts.length-1]-ts[0]); // elapsed: first to last timestamp
         P.trk=encTrack(simplify(raw,5));
-        try{const r=await findSummits(P.trk);P.peaks=r.peaks;P.peakNear=r.near;P.peaksChecked=1}catch(e){}
+        if(P.kind==="ride"){ try{const r=await findSummits(P.trk,true);P.passes=r.peaks;P.passesChecked=1;P.passesNote=r.note}catch(e){P.passesNote=S.oneLine("Automatic pass lookup failed: "+String(e&&e.message||e),200)} } // rides: passes instead of summits
+        else try{const r=await findSummits(P.trk);P.peaks=r.peaks;P.peakNear=r.near;P.peaksChecked=1}catch(e){}
       }
     }catch(e){P.trkErr=1}
   }
@@ -735,10 +745,10 @@ async function nolioPatch(id){
   return P;
 }
 function applyPatch(T,P){ // measured values win; your own words stay
-  for(const k of ["nolio","date","dist","gain","dur","maxElev","trk","startCity","peaks","peakNear","peaksChecked"]) if(P[k]!==undefined&&P[k]!=="") T[k]=P[k];
+  for(const k of ["nolio","date","dist","gain","dur","mv","el","maxElev","trk","startCity","peaks","peakNear","peaksChecked","passes","passesChecked","passesNote"]) if(P[k]!==undefined&&P[k]!=="") T[k]=P[k];
   if(!String(T.name||"").trim()) T.name=arr(P.peaks).length?P.peaks.map(p=>p.n).join(" – "):(P.nolioName||"");
   if(P.kind!=null) T.kind=P.kind;
-  if(!T.region&&P.region) T.region=P.region;
+  if(!S.regionList(T).length&&P.region){ T.regions=[P.region]; T.region=P.region; }
   return T;
 }
 async function debriefNolio(id){
@@ -754,7 +764,7 @@ async function debriefNolio(id){
 // for the one activity you tap (nolioPatch), never for the list.
 let NB=null;
 const NB_STYLE='style="min-height:44px;padding:10px 13px;border-radius:12px;border:1px solid var(--line);background:var(--surface2);width:100%;box-sizing:border-box"';
-const nbKind=w=>w.race?"race":w.sport===NOLIO_SKI||NOLIO_XC.includes(w.sport)?"ski":w.sport==="spt_H5vx5Of2XbeazSo"?"hike":runName(w.sport)?"run":"other";
+const nbKind=w=>w.race?"race":w.sport===NOLIO_SKI||NOLIO_XC.includes(w.sport)?"ski":w.sport==="spt_H5vx5Of2XbeazSo"?"hike":runName(w.sport)?"run":rideName(w.sport)?"ride":"other";
 const validDay=v=>typeof v==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&v>="2000-01-01"&&v<=today();
 function nbRanges(){
   const o=[["Last 60 days",daysAgo(60),""]], y=new Date().getFullYear(), now=today();
@@ -808,7 +818,7 @@ async function pickNolio(){
   const ranges=nbRanges(); NB={ranges,from:ranges[0][1],to:"",type:"all",q:"",hide:true,multi:false,sel:[],list:[],after:"",more:false,busy:false,err:""};
   box.innerHTML=`<select id="nbRange" class="sel" ${NB_STYLE}>${ranges.map((r,i)=>`<option value="${i}">${esc(r[0])}</option>`).join("")}<option value="c">Custom range…</option></select>
     <div id="nbCustom" class="row hidden"><input type="date" id="nbFrom" aria-label="From" min="2000-01-01" max="${esc(today())}" ${NB_STYLE}><input type="date" id="nbTo" aria-label="To" min="2000-01-01" max="${esc(today())}" ${NB_STYLE}></div>
-    <div class="row"><select id="nbType" class="sel" aria-label="Type" ${NB_STYLE}>${[["all","All types"],["ski","Ski"],["run","Run"],["hike","Hike"],["race","Race"],["other","Other"]].map(t=>`<option value="${t[0]}">${t[1]}</option>`).join("")}</select>
+    <div class="row"><select id="nbType" class="sel" aria-label="Type" ${NB_STYLE}>${[["all","All types"],["ski","Ski"],["run","Run"],["hike","Hike"],["ride","Ride"],["race","Race"],["other","Other"]].map(t=>`<option value="${t[0]}">${t[1]}</option>`).join("")}</select>
       <input type="search" id="nbQ" placeholder="Search name" aria-label="Search name" autocomplete="off" maxlength="60" ${NB_STYLE}></div>
     <label class="small row"><input type="checkbox" id="nbHide" checked> Hide already documented</label>
     <label class="small row"><input type="checkbox" id="nbMulti"> Select several activities (multi-day adventure)</label>
@@ -829,7 +839,8 @@ function applyStages(T){
   T.trk=null; T.nolio=""; T.trkErr=0;
   const pr=primaryStages(T), seen=new Set(); T.peaks=pr.flatMap(s=>arr(s.peaks)).filter(p=>!seen.has(p.n)&&seen.add(p.n)); // headline = primary stages only
   T.peaksChecked=1; T.peakNear=null;
-  T.kind=pr.every(s=>runName(s.sport))?"run":"";
+  const ks=[...new Set(pr.map(s=>kindOf(s.sport)))]; T.kind=ks.length===1?ks[0]:""; // all runs → run, all rides → ride, mixed → ski/other
+  const seenP=new Set(); T.passes=T.kind==="ride"?pr.flatMap(s=>arr(s.passes)).filter(p=>!seenP.has(p.n)&&seenP.add(p.n)):[]; T.passesChecked=T.kind==="ride"?1:0;
   return T;
 }
 async function nbBuild(){
@@ -840,10 +851,10 @@ async function nbBuild(){
     let P; try{P=await nolioPatch(ids[i])}catch(e){toast(e.status===401?"Nolio key not accepted":"Could not load all stages from Nolio, nothing was added");return}
     if(!region&&P.region) region=P.region;
     if(P.trk&&P.trk.p.length>S.LIM.stageTrkChars){P.trk=null;toast("A stage track was too long to keep, its numbers are kept")}
-    got.push({nolio:P.nolio,sport:P.sport||"",date:P.date||(byId.get(ids[i])||{}).date_start||"",name:P.nolioName||"",dist:P.dist||"",gain:P.gain||"",dur:P.dur||"",maxElev:P.maxElev||"",trk:P.trk||null,peaks:arr(P.peaks)});
+    got.push({nolio:P.nolio,sport:P.sport||"",date:P.date||(byId.get(ids[i])||{}).date_start||"",name:P.nolioName||"",dist:P.dist||"",gain:P.gain||"",dur:P.dur||"",mv:P.mv||"",el:P.el||"",maxElev:P.maxElev||"",trk:P.trk||null,peaks:arr(P.peaks),passes:arr(P.passes)});
   }
   F.stages=S.cleanStages(arr(F.stages).concat(got)).sort((a,b)=>(a.date||"")<(b.date||"")?-1:(a.date||"")>(b.date||"")?1:0);
-  applyStages(F); if(!F.region&&region) F.region=region;
+  applyStages(F); if(!S.regionList(F).length&&region){ F.regions=[region]; F.region=region; }
   persistDraft(); NB=null; view.keep=true; render(); view.keep=false; toast(`${F.stages.length} stages, ${S.stageTotals(F.stages).days} days`);
 }
 function stageMove(a){
@@ -857,14 +868,29 @@ function stageSup(i){ // primary <-> supplementary training; the headline totals
 function stageDrop(i){
   F.stages=arr(F.stages).filter((_,j)=>j!==i); applyStages(F); persistDraft(); view.keep=true; render(); view.keep=false;
 }
-const sportName=sp=>runName(sp)||(sp===NOLIO_SKI?"Ski mountaineering":NOLIO_XC.includes(sp)?"XC ski":"");
+const sportName=sp=>runName(sp)||rideName(sp)||(sp===NOLIO_SKI?"Ski mountaineering":NOLIO_XC.includes(sp)?"XC ski":"");
 const stageLine=s=>[fmtDate(s.date),(s.sup?"Supplementary · ":"")+sportName(s.sport),s.dist?fmtKm(+s.dist)+" km":"",s.gain?"↑"+fmtM(+s.gain)+" m":"",s.dur||""].filter(Boolean).join(" · ");
+/* Time in use: Nolio's duration (moving time) by default; Loris can switch a day, or a single tour, to the elapsed time (first to last timestamp
+   of the track) or type any h:mm. dur always holds the time in use, so totals, average speed and the website just read dur. */
+const elapsedOf=o=>{ if(!o) return ""; if(o.el) return o.el; if(!o.trk||!o.trk.t0) return ""; const P=decTrack(o.trk); return P.length>1&&P[P.length-1][3]>P[0][3]?fmtDur(P[P.length-1][3]-P[0][3]):""; };
+const timeMode=o=>{ const el=elapsedOf(o); if(!o||!o.dur||!el) return ""; if(o.dur===el) return o.mv&&o.mv!==el?"elapsed":""; return o.mv&&o.dur!==o.mv?"adjusted":""; };
+function durToggle(o,key){ const el=elapsedOf(o), mov=o.dur===el?o.mv:o.dur; if(!el||!mov||el===mov) return "";
+  return `<button type="button" class="btn ghost small" style="margin-top:6px" data-act="durSwitch" data-arg="${key}">${o.dur===el?"Elapsed "+esc(el)+" · back to moving "+esc(mov):"Moving time · switch to elapsed "+esc(el)}</button>`; }
+function switchTime(o){ const el=elapsedOf(o); if(!el) return; o.el=o.el||el; if(o.dur!==el&&!o.mv) o.mv=o.dur; o.dur=o.dur===el?(o.mv||o.dur):el; }
+function durSwitch(a){ if(a==="form") switchTime(F); else { const i=parseInt(a,10); if(!(i>=0&&F.stages&&F.stages[i])) return; F.stages=F.stages.map((s,j)=>{if(j!==i)return s;const n=Object.assign({},s);switchTime(n);return n}); applyStages(F); }
+  persistDraft(); view.keep=true; render(); view.keep=false; }
+function stageDur(i,v){ v=String(v).trim(); if(!/^\d{1,3}:\d{2}$/.test(v)){toast("Time should look like 4:30");return} i=+i; if(!(i>=0&&F.stages&&F.stages[i])) return;
+  F.stages=F.stages.map((s,j)=>{if(j!==i)return s;const n=Object.assign({},s);if(!n.mv&&n.dur&&n.dur!==elapsedOf(n)) n.mv=n.dur; n.dur=v;return n}); applyStages(F); persistDraft(); view.keep=true; render(); view.keep=false; }
+function stageLabel(i,v){ i=+i; if(!(i>=0&&F.stages&&F.stages[i])) return; const lb=S.oneLine(v,30).trim();
+  F.stages=F.stages.map((s,j)=>{if(j!==i)return s;const n=Object.assign({},s);if(lb) n.label=lb; else delete n.label;return n}); persistDraft(); }
 function stagesCard(T,edit){
   const st=arr(T.stages); if(!st.length) return "";
   const x=S.stageTotals(st);
   return `<div class="card stack"><div class="small muted">${x.days} day${x.days>1?"s":""}, ${st.length} recorded stage${st.length>1?"s":""}${edit?". Totals follow the stages.":""}</div>`+
-    st.map((s,i)=>`<div class="row" ${s.sup?'style="opacity:.8"':""}><div class="grow" style="min-width:0"><div class="ellipsis"><b>${esc(s.name||"Stage "+(i+1))}</b></div><div class="small muted ellipsis">${esc(stageLine(s))}</div></div>`+
-      (edit?`<button type="button" class="btn ghost small" aria-label="${s.sup?"Make primary stage":"Mark as supplementary training"}" data-act="stageSup" data-arg="${i}">${s.sup?"Primary":"Suppl."}</button><button type="button" class="btn ghost small" aria-label="Move up" data-act="stageMove" data-arg="${i}:-1">↑</button><button type="button" class="btn ghost small" aria-label="Move down" data-act="stageMove" data-arg="${i}:1">↓</button><button type="button" class="btn ghost small" aria-label="Remove stage" data-act="stageDrop" data-arg="${i}">✕</button>`:"")+`</div>`).join("")+
+    st.map((s,i)=>`<div class="row" ${s.sup?'style="opacity:.8"':""}><div class="grow" style="min-width:0"><div class="ellipsis"><b>${esc(s.name||"Stage "+(i+1))}</b></div><div class="small muted ellipsis">${esc(stageLine(s))}${timeMode(s)?" ("+timeMode(s)+")":""}</div></div>`+
+      (edit?`<button type="button" class="btn ghost small" aria-label="${s.sup?"Make primary stage":"Mark as supplementary training"}" data-act="stageSup" data-arg="${i}">${s.sup?"Primary":"Suppl."}</button><button type="button" class="btn ghost small" aria-label="Move up" data-act="stageMove" data-arg="${i}:-1">↑</button><button type="button" class="btn ghost small" aria-label="Move down" data-act="stageMove" data-arg="${i}:1">↓</button><button type="button" class="btn ghost small" aria-label="Remove stage" data-act="stageDrop" data-arg="${i}">✕</button>`:"")+`</div>`+
+      (edit?`<div class="row small" style="gap:8px;margin:2px 0 6px"><label class="muted">Time <input type="text" inputmode="numeric" size="5" value="${esc(s.dur||"")}" placeholder="h:mm" data-stagedur="${i}" aria-label="Time in use for stage ${i+1}" style="min-height:36px;padding:4px 8px;border-radius:10px;border:1px solid var(--line);background:var(--surface2)"></label>${durToggle(s,String(i)).replace('margin-top:6px','margin-top:0')}`+
+        (s.sup?`<label class="muted grow">Public label <input type="text" maxlength="30" value="${esc(s.label||"")}" placeholder="e.g. evening run" data-stagelabel="${i}" aria-label="Public label for stage ${i+1}" style="min-height:36px;padding:4px 8px;border-radius:10px;border:1px solid var(--line);background:var(--surface2);width:60%"></label>`:"")+`</div>`:"")).join("")+
     (x.sup.length?`<div class="small muted">Supplementary: ${esc(x.sup.map(k=>`${sportName(k.sport)||"other"} ${k.n}× · ${fmtKm(+k.dist)} km${+k.gain?" · ↑"+fmtM(+k.gain)+" m":""}${k.dur?" · "+k.dur:""}`).join("; "))}</div>`:"")+`</div>`;
 }
 async function fillNolio(id){
@@ -928,7 +954,7 @@ window.addEventListener("online",()=>checkNolio());
 // Swiss tours: swisstopo's official names (swissNAMES3D) and heights. Elsewhere, or if swisstopo fails: OpenStreetMap via Overpass,
 // trying several public servers, each with a time limit (the main Overpass server is often overloaded or refuses requests).
 const OVERPASS=["https://overpass-api.de/api/interpreter","https://overpass.private.coffee/api/interpreter","https://maps.mail.ru/osm/tools/overpass/api/interpreter","https://overpass.kumi.systems/api/interpreter"];
-const SUMMIT_M=80, NEAR_M=400; // reached when the track passes within 80 m; a "near miss" within 400 m
+const SUMMIT_M=80, NEAR_M=400, PASS_M=120; // passes: the track must come within 120 m of the pass point (a pass is a saddle, the road or trail may cross it a little off the mapped point) // reached when the track passes within 80 m; a "near miss" within 400 m
 const GEO="https://api3.geo.admin.ch/rest/services";
 // Every answer from swisstopo / Overpass is cached for this visit (same track, same question: no second request),
 // and lookups run a few at a time, so a long track cannot fire hundreds of requests at once.
@@ -950,19 +976,20 @@ function toLV95(lat,lon){ // swisstopo's approximate formulas, about 1 m
   const f=(lat*3600-169028.66)/1e4, l=(lon*3600-26782.5)/1e4;
   return [2600072.37+211455.93*l-10938.51*l*f-0.36*l*f*f-44.54*l*l*l, 1200147.07+308807.95*f+3745.25*l*l+76.63*f*f-194.56*l*l*f+119.79*f*f*f];
 }
-async function swissPeaks(P){
+async function swissPeaks(P,re,tolM){
+  re=re||/gipfel|h(ue|ü)gel/i; tolM=tolM||NEAR_M;
   const b=bboxOf(P), k=111320, c=Math.cos(b.s*Math.PI/180);
   const pad=.006, ext=[b.w-pad,b.s-pad,b.e+pad,b.n+pad];
   const wpx=Math.max(50,Math.round((ext[2]-ext[0])*k*c/10)), hpx=Math.max(50,Math.round((ext[3]-ext[1])*k/10)); // about 10 m per pixel
   const line=simplify(P,25).map(p=>[+p[1].toFixed(5),+p[0].toFixed(5)]);
   const common=`${GEO}/api/MapServer/identify?sr=4326&layers=all:ch.swisstopo.swissnames3d&returnGeometry=false&limit=200`;
-  const along=common+`&geometryType=esriGeometryPolyline&tolerance=${Math.round(NEAR_M/10)}&mapExtent=${ext.map(v=>v.toFixed(5)).join(",")}&imageDisplay=${wpx},${hpx},96&geometry=${encodeURIComponent(JSON.stringify({paths:[line]}))}`;
+  const along=common+`&geometryType=esriGeometryPolyline&tolerance=${Math.round(tolM/10)}&mapExtent=${ext.map(v=>v.toFixed(5)).join(",")}&imageDisplay=${wpx},${hpx},96&geometry=${encodeURIComponent(JSON.stringify({paths:[line]}))}`;
   const box=common+`&geometryType=esriGeometryEnvelope&tolerance=0&geometry=${ext.map(v=>v.toFixed(5)).join(",")}`;
   const ids=new Map();
   const collect=async base=>{ let seen=0;
     for(let off=0;off<2000;off+=200){
       const j=await getJSON(base+"&offset="+off,null,20000), R=arr(j.results);
-      R.forEach(f=>{const a=f.attributes||f.properties||{}; if(/gipfel|h(ue|ü)gel/i.test(a.objektart||"")&&typeof a.name==="string"&&/^\d{1,12}$/.test(String(f.featureId))&&!ids.has(f.featureId)) ids.set(f.featureId,{name:a.name,off:a.status==="offiziell"})});
+      R.forEach(f=>{const a=f.attributes||f.properties||{}; if(re.test(a.objektart||"")&&typeof a.name==="string"&&/^\d{1,12}$/.test(String(f.featureId))&&!ids.has(f.featureId)) ids.set(f.featureId,{name:a.name,off:a.status==="offiziell"})});
       seen+=R.length; if(R.length<200) break;
     }
     return seen;
@@ -984,9 +1011,9 @@ async function swissPeaks(P){
   });
   return uniq;
 }
-async function osmPeaks(P){
+async function osmPeaks(P,pass){
   const b=bboxOf(P);
-  const q=`[out:json][timeout:25];node["natural"~"^(peak|volcano)$"]["name"](${(b.s-.005).toFixed(4)},${(b.w-.007).toFixed(4)},${(b.n+.005).toFixed(4)},${(b.e+.007).toFixed(4)});out;`;
+  const q=`[out:json][timeout:25];node${pass?'["mountain_pass"="yes"]':'["natural"~"^(peak|volcano)$"]'}["name"](${(b.s-.005).toFixed(4)},${(b.w-.007).toFixed(4)},${(b.n+.005).toFixed(4)},${(b.e+.007).toFixed(4)});out;`;
   for(const url of OVERPASS){
     try{const j=await getJSON(url,{method:"POST",body:"data="+encodeURIComponent(q),headers:{"Content-Type":"application/x-www-form-urlencoded"}},15000); if(j&&Array.isArray(j.elements)) return j.elements}catch(e){}
   }
@@ -997,9 +1024,20 @@ async function peaksNear(P){
   if(inCH(bboxOf(P))){ try{ch=await swissPeaks(P); if(ch.length) return ch}catch(e){} }
   try{return await osmPeaks(P)}catch(e){ if(ch) return ch; throw e } // swisstopo answered "no peaks" and OSM is down: trust swisstopo
 }
-async function findSummits(trk){
+/* Passes (rides): swisstopo's "Pass" names for Swiss tracks, OpenStreetMap mountain_pass nodes elsewhere or if swisstopo fails.
+   A long ride is looked up in pieces of about 20 km, because swisstopo answers at most 2000 names per question. Limits: only named
+   passes are found, and a pass is "crossed" when the track comes within PASS_M of the mapped point. */
+const PASS_RE=/^pass$/i;
+function trackChunks(P,km){ const out=[]; let cur=[P[0]], d=0; for(let i=1;i<P.length;i++){ d+=Math.hypot((P[i][0]-P[i-1][0])*111.32,(P[i][1]-P[i-1][1])*111.32*Math.cos(P[i][0]*Math.PI/180)); cur.push(P[i]); if(d>=km&&i<P.length-1){ out.push(cur); cur=[P[i]]; d=0; } } if(cur.length>1||!out.length) out.push(cur); return out; }
+let LOOK={};
+async function passesNear(P){
+  let ch=null; LOOK={ch:inCH(bboxOf(P))?"in Switzerland":"outside Switzerland",chunks:0};
+  if(inCH(bboxOf(P))){ try{ const all=[], cs=trackChunks(P,20); LOOK.chunks=cs.length; for(const c of cs) all.push(...await swissPeaks(c,PASS_RE,PASS_M)); const seen=new Set(); ch=all.filter(p=>!seen.has(p.id)&&seen.add(p.id)); LOOK.swiss=ch.length; if(ch.length) return ch; }catch(e){ LOOK.swissErr=String(e&&e.message||e).slice(0,40); } }
+  try{ const o=await osmPeaks(P,true); LOOK.osm=o.length; return o }catch(e){ LOOK.osmErr=String(e&&e.message||e).slice(0,40); if(ch) return ch; throw e }
+}
+async function findSummits(trk,pass){
   const P=decTrack(trk); if(P.length<2) return {peaks:[],near:null};
-  const els=await peaksNear(P), k=111320;
+  const els=await (pass?passesNear(P):peaksNear(P)), k=111320;
   const res=[];
   for(const el of els.slice(0,300)){
     if(!el||!el.tags||typeof el.tags.name!=="string"||!isFinite(el.lat)||!isFinite(el.lon)||Math.abs(el.lat)>90||Math.abs(el.lon)>180) continue; // external data: skip anything malformed
@@ -1014,13 +1052,15 @@ async function findSummits(trk){
     const ele=parseFloat(String(el.tags.ele||"").replace(",","."))||null;
     res.push({n:S.oneLine(el.tags.name,100).trim(),e:ele&&ele>0&&ele<9000?Math.round(ele):null,lat:+el.lat.toFixed(5),lon:+el.lon.toFixed(5),d:Math.round(best),i:bi});
   }
-  const peaks=res.filter(p=>p.n&&p.d<=SUMMIT_M).sort((a,b)=>a.i-b.i).map(({n,e,lat,lon})=>({n,e,lat,lon}));
+  const peaks=res.filter(p=>p.n&&p.d<=(pass?PASS_M:SUMMIT_M)).sort((a,b)=>a.i-b.i).map(({n,e,lat,lon})=>({n,e,lat,lon}));
   // closest summit not reached, e.g. after turning back or leaving skis at a depot
-  const miss=res.filter(p=>p.n&&p.d>SUMMIT_M&&p.d<=NEAR_M).sort((a,b)=>(b.e||0)-(a.e||0)||a.d-b.d)[0];
+  const miss=pass?null:res.filter(p=>p.n&&p.d>SUMMIT_M&&p.d<=NEAR_M).sort((a,b)=>(b.e||0)-(a.e||0)||a.d-b.d)[0];
   const top=peaks.reduce((m,p)=>Math.max(m,p.e||0),0);
   const near=miss&&(!peaks.length||(miss.e||0)>top)?{n:miss.n,e:miss.e,d:miss.d}:null;
-  return {peaks:peaks.slice(0,S.LIM.peaks),near};
+  const note=pass?S.oneLine(`Looked up ${new Date().toISOString().slice(0,16).replace("T"," ")}: track ${LOOK.ch}, ${LOOK.chunks||1} part(s); swisstopo ${LOOK.swissErr?"error ("+LOOK.swissErr+")":(LOOK.swiss==null?"not asked":LOOK.swiss+" pass names")}; OSM ${LOOK.osmErr?"error ("+LOOK.osmErr+")":(LOOK.osm==null?"not asked":LOOK.osm+" pass nodes")}; ${res.length} candidate(s), nearest ${res.length?Math.round(Math.min(...res.map(p=>p.d)))+" m ("+res.reduce((a,b)=>b.d<a.d?b:a).n+")":"-"}; limit ${PASS_M} m; ${peaks.length} crossed`,200):null;
+  return {peaks:peaks.slice(0,S.LIM.peaks),near,note};
 }
+const passLine=t=>arr(t.passes).map(p=>p.n+(p.e?` (${p.e} m)`:"")).join(" · ");
 const summitLine=t=>arr(t.peaks).map(p=>p.n+(p.e?` (${p.e} m)`:"")).join(" · ");
 async function detectSummits(target){ // target: "form" (working copy) or a saved tour id
   const T=target==="form"?F:tours.find(x=>x.id===target); if(!T||!T.trk) return;
@@ -1031,12 +1071,32 @@ async function detectSummits(target){ // target: "form" (working copy) or a save
   else {T.updated=Date.now();save();render()}
   toast(r.peaks.length?`${r.peaks.length} summit${r.peaks.length>1?"s":""} found`:"No summit on this track");
 }
+async function detectPasses(target){
+  const T=target==="form"?F:tours.find(x=>x.id===target); if(!T||!T.trk) return;
+  toast("Looking for passes…");
+  let r; try{r=await findSummits(T.trk,true)}catch(e){toast(navigator.onLine?"Could not reach the pass databases. Try again in a minute.":"You're offline. Try again with a connection.");return}
+  T.passes=r.peaks; T.passesChecked=1; T.passesNote=r.note;
+  if(target==="form"){persistDraft();view.keep=true;render();view.keep=false}
+  else {T.updated=Date.now();save();render()}
+  toast(r.peaks.length?`${r.peaks.length} pass${r.peaks.length>1?"es":""} found`:"No pass on this track");
+}
+function dropPass(i){F.passes=arr(F.passes).filter((_,j)=>j!==i);persistDraft();view.keep=true;render();view.keep=false}
+function addPass(){const inp=$("#passIn"),n=S.oneLine(inp&&inp.value||"",100).trim();if(!n||arr(F.passes).length>=S.LIM.peaks)return;const e0=parseInt(($("#passEle")||{}).value),e=e0>0&&e0<9000?e0:null;
+  F.passes=[...arr(F.passes),{n,e}];persistDraft();view.keep=true;render();view.keep=false}
+function passesField(){
+  const inp='min-height:44px;padding:10px 13px;border-radius:12px;border:1px solid var(--line);background:var(--surface2)';
+  let h=`<div class="chips">`+arr(F.passes).map((p,i)=>`<button type="button" class="chip on" data-act="dropPass" data-arg="${i}">⛰ ${esc(p.n)}${p.e?` <small style="display:inline">${esc(p.e)} m</small>`:""} ✕</button>`).join("")+`</div>`;
+  h+=`<div class="row" style="margin-top:8px"><input type="text" id="passIn" placeholder="Add a pass" class="grow" style="${inp};min-width:0"><input type="number" id="passEle" inputmode="numeric" placeholder="m" style="width:80px;${inp}"><button type="button" class="btn" data-act="addPass">Add</button></div>`;
+  if(F.passesNote) h+=`<p class="muted" style="font-size:12px;margin:6px 0 0">${esc(F.passesNote)}</p>`;
+  if(F.trk) h+=`<button type="button" class="btn ghost small" style="margin-top:6px" data-act="detectPass" data-arg="form">${F.passesChecked?"↻ Detect again from track":"Detect from track"}</button>`;
+  return h;
+}
 // Summits for saved tours that have a track but were never checked (e.g. saved before summit detection).
 // Turning back says nothing about summits: a tour can reach a peak and turn around later, so every tour is checked.
 let sBusy=false, sFailAt=0;
 async function backfillSummits(){
   if(sBusy||!navigator.onLine||Date.now()-sFailAt<5*60e3) return;
-  const todo=tours.filter(t=>t.trk&&!t.peaksChecked).map(t=>t.id); if(!todo.length) return;
+  const todo=tours.filter(t=>t.trk&&!t.peaksChecked&&t.kind!=="ride").map(t=>t.id); if(!todo.length) return;
   sBusy=true; let changed=0;
   try{
     for(const id of todo){
@@ -1076,6 +1136,7 @@ const ACTS={
   restore:a=>{const i=parseInt(a,10);if(i>=0)restoreCopy(i)},
   skipNolio:a=>(a==="all"||S.isId(a))&&skipNolio(a), debriefNolio:a=>S.isId(a)&&debriefNolio(a), fillNolio:a=>S.isId(a)&&fillNolio(a),
   nbMore:()=>nbLoad(false), nbToggle:a=>S.isId(a)&&nbToggle(a), nbBuild, stageMove:a=>stageMove(a), stageSup:a=>{const i=parseInt(a,10);if(i>=0)stageSup(i)}, stageDrop:a=>{const i=parseInt(a,10);if(i>=0)stageDrop(i)}, pickNolio, testNolio:()=>testNolio(), removeNolio:()=>setNolio(""), setNolio:()=>setNolio(($("#nolioKeyIn")||{}).value),
+  regionDrop:a=>{const i=parseInt(a,10);if(i>=0)regionDrop(i)}, durSwitch:a=>(a==="form"||/^\d{1,2}$/.test(a))&&durSwitch(a), detectPass:a=>(a==="form"||S.isId(a))&&detectPasses(a), dropPass:a=>{const i=parseInt(a,10);if(i>=0)dropPass(i)}, addPass,
   dropTrack, dropPeak:a=>{const i=parseInt(a,10);if(i>=0)dropPeak(i)}, addPeak,
   dismissNote:a=>{if(own(notes,a)){delete notes[a];render()}},
 };
@@ -1085,6 +1146,8 @@ document.addEventListener("click",e=>{
 });
 document.addEventListener("change",e=>{ const t=e.target; if(!NB||!t||!t.closest||!t.closest("#nolioPick")) return;
   if(t.id==="nbRange") nbRange(t.value); else if(t.id==="nbFrom"||t.id==="nbTo") nbCustom(); else if(t.id==="nbType"){NB.type=t.value;nbDraw()} else if(t.id==="nbHide"){NB.hide=t.checked;nbDraw()} else if(t.id==="nbMulti"){NB.multi=t.checked;NB.sel=[];nbDraw()} });
+document.addEventListener("change",e=>{ const t=e.target; if(!t||!t.dataset||!F) return;
+  if(t.dataset.stagedur!==undefined) stageDur(t.dataset.stagedur,t.value); else if(t.dataset.stagelabel!==undefined) stageLabel(t.dataset.stagelabel,t.value); });
 document.addEventListener("keydown",e=>{ if(e.key==="Enter"&&e.target&&e.target.id==="nbQ") e.preventDefault(); });
 document.addEventListener("input",e=>{ const t=e.target; if(t&&t.id==="nbQ"&&NB){NB.q=String(t.value).slice(0,60);nbDraw()} });
 document.addEventListener("input",e=>{ const t=e.target; if(t&&t.dataset&&t.dataset.input==="filter") filterTours(t.value); });

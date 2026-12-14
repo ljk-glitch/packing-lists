@@ -441,6 +441,7 @@ function tourbook_el_defaults() {
 		'activity'   => 'ski',
 		'subtitle'   => '',
 		'region'     => '',
+		'passes'     => '',
 		'start'      => '',
 		'distance'   => '',
 		'vert'       => '',
@@ -556,6 +557,7 @@ add_action(
 		$document->add_control( 'tb_activity', array( 'label' => __( 'Activity', 'tourbook' ), 'type' => $cm::SELECT, 'options' => tourbook_activities(), 'default' => $def['activity'] ) );
 		$text( 'subtitle', __( 'Subtitle', 'tourbook' ) );
 		$text( 'region', __( 'Region', 'tourbook' ) );
+		$text( 'passes', __( 'Passes crossed (rides)', 'tourbook' ) );
 		$text( 'start', __( 'Start', 'tourbook' ) );
 		$text( 'distance', __( 'Distance (km)', 'tourbook' ) );
 		$text( 'vert', __( 'Vertical (m)', 'tourbook' ) );
@@ -616,7 +618,7 @@ add_action(
 			return array_key_exists( 'tb_' . $k, $s ) ? $s[ 'tb_' . $k ] : ( isset( $def[ $k ] ) ? $def[ $k ] : '' );
 		};
 		$in = array();
-		foreach ( array( 'date', 'activity', 'subtitle', 'region', 'start', 'distance', 'vert', 'high', 'time', 'grade', 'danger', 'badge', 'badge_text', 'goal', 'conditions', 'gear', 'fueling', 'race_cat', 'result', 'outcome', 'race_url', 'seo_desc' ) as $k ) {
+		foreach ( array( 'date', 'activity', 'subtitle', 'region', 'passes', 'start', 'distance', 'vert', 'high', 'time', 'grade', 'danger', 'badge', 'badge_text', 'goal', 'conditions', 'gear', 'fueling', 'race_cat', 'result', 'outcome', 'race_url', 'seo_desc' ) as $k ) {
 			if ( $has( $k ) ) {
 				$in[ $k ] = (string) $get( $k );
 			}

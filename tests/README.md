@@ -8,6 +8,7 @@ node tests/schema.test.js                 # validation, merge rules, FIT parser 
 node tests/browser.test.js                # Chromium via Playwright: XSS, CSP, credentials, two-device sync,
                                           # interrupted sync, repo visibility, photos, offline, image metadata
 php tourbook-wp/tests/multiday-checks.php    # multi-day stages: no joining, sums, importer allowlist (plain php, no WordPress)
+php tourbook-wp/tests/cycling-checks.php      # rides, passes, labels, day list, profile map points, every includes file is loaded, versions agree (plain php)
 php tourbook-wp/tests/photo-ack-checks.php   # website side of the photo acknowledgement
 ```
 

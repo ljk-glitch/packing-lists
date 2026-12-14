@@ -113,21 +113,33 @@
 			pt = +svg.dataset.pt, pb = +svg.dataset.pb, km = P[P.length - 1][0];
 		var g = svg.querySelector('.tb-hover'), line = g.querySelector('line'), dot = g.querySelector('circle');
 		var out = svg.closest('figure').querySelector('.tb-readout');
+		var PM = []; try { PM = JSON.parse(svg.dataset.pm || '[]'); } catch (err) { PM = []; }
+		var mark = null;
+		/* The matching point on the route map (public route points only, see tourbook_profile_map_points). */
+		function onMap(i) {
+			var m = document.querySelector('.tb-map');
+			var ll = PM[i];
+			if (!m || !m.tbMap || !window.L || !ll) { if (mark) { mark.remove(); mark = null; } return; }
+			if (!mark) { mark = L.circleMarker(ll, { radius: 7, color: '#fff', weight: 2, fillColor: '#111', fillOpacity: 1, interactive: false }).addTo(m.tbMap); } else { mark.setLatLng(ll); }
+		}
+		function offMap() { if (mark) { mark.remove(); mark = null; } }
 		function at(clientX) {
 			var r = svg.getBoundingClientRect();
 			var vx = (clientX - r.left) / r.width * vb.width;
 			var d = Math.max(0, Math.min(km, (vx - x0) / (x1 - x0) * km));
-			var best = P[0];
-			for (var i = 1; i < P.length; i++) { if (Math.abs(P[i][0] - d) < Math.abs(best[0] - d)) { best = P[i]; } }
+			var best = P[0], bi = 0;
+			for (var i = 1; i < P.length; i++) { if (Math.abs(P[i][0] - d) < Math.abs(best[0] - d)) { best = P[i]; bi = i; } }
 			var X = x0 + best[0] / km * (x1 - x0), Y = vb.height - pb - (best[1] - lo) / (hi - lo) * (vb.height - pt - pb);
 			line.setAttribute('x1', X); line.setAttribute('x2', X);
 			dot.setAttribute('cx', X); dot.setAttribute('cy', Y);
 			g.removeAttribute('hidden');
 			out.textContent = fmt(best[0], 1) + ' km · ' + fmt(best[1]) + ' m';
+			if (PM.length) { onMap(bi); }
 		}
 		svg.addEventListener('pointermove', function (e) { at(e.clientX); });
 		svg.addEventListener('pointerdown', function (e) { at(e.clientX); });
-		svg.addEventListener('pointerleave', function () { g.setAttribute('hidden', ''); out.textContent = ''; });
+		/* Mouse: everything goes away when the pointer leaves. Touch: the point stays after lifting the finger (pointerleave follows every touch end) until the next touch. */
+		svg.addEventListener('pointerleave', function (e) { if (e.pointerType && e.pointerType !== 'mouse') { return; } g.setAttribute('hidden', ''); out.textContent = ''; offMap(); });
 	});
 
 	/* Summit labels on the profile: keep them inside the box, lift the ones that would overlap,
@@ -333,6 +345,7 @@
 				maxZoom: 17, subdomains: 'abc', attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, <a href="https://opentopomap.org">OpenTopoMap</a>'
 			});
 			var map = L.map(el, { scrollWheelZoom: false, layers: [inCH ? swiss : topo] });
+			el.tbMap = map; /* the elevation profile puts its scrub marker on this map */
 			L.control.layers({ 'swisstopo': swiss, 'OpenTopoMap': topo }, null, { position: 'topright' }).addTo(map);
 			var color = el.dataset.winter === '1' ? '#1b5fcf' : '#d2352b';
 			var route = L.featureGroup();

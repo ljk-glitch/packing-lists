@@ -52,6 +52,7 @@ function tourbook_seo_type_label( $t ) {
 		'run'      => __( 'Trail Running', 'tourbook' ),
 		'fastpack' => __( 'Fastpacking', 'tourbook' ),
 		'hike'     => __( 'Hiking', 'tourbook' ),
+		'ride'     => __( 'Cycling', 'tourbook' ),
 		'race'     => __( 'Race Report', 'tourbook' ),
 	);
 	$a = $t['activity'];
@@ -113,12 +114,17 @@ function tourbook_seo_description( $t ) {
 	$t['title'] = tourbook_seo_text( $t['title'] );
 	$race   = tourbook_is_race( $t );
 	$peaks  = array_values( array_filter( array_map( function ( $p ) { return is_object( $p ) ? tourbook_seo_text( $p->name ) : ''; }, (array) $t['peaks'] ) ) );
+	if ( 'ride' === $t['activity'] ) {
+		// Rides name the passes they cross where other reports name summits.
+		$peaks = array_values( array_filter( array_map( function ( $x ) { return tourbook_seo_text( preg_replace( '/\s*\(.*\)\s*$/', '', $x ) ); }, tourbook_passes_list( $t ) ) ) );
+	}
 	$region = trim( (string) $t['region'] );
 	$verb   = array(
 		'ski'      => array( __( 'Ski touring on', 'tourbook' ), __( 'Ski tour', 'tourbook' ) ),
 		'run'      => array( __( 'Trail run on', 'tourbook' ), __( 'Trail run', 'tourbook' ) ),
 		'fastpack' => array( __( 'Fastpacking over', 'tourbook' ), __( 'Fastpacking trip', 'tourbook' ) ),
 		'hike'     => array( __( 'Hike up', 'tourbook' ), __( 'Hike', 'tourbook' ) ),
+		'ride'     => array( __( 'Cycling over', 'tourbook' ), __( 'Bike ride', 'tourbook' ) ),
 	);
 	$vk = isset( $verb[ $t['activity'] ] ) ? $verb[ $t['activity'] ] : array( tourbook_label( $t ) . ' on', tourbook_label( $t ) );
 	$in = '' !== $region ? ' ' . sprintf( /* translators: %s: region */ __( 'in %s', 'tourbook' ), $region ) : '';
@@ -353,7 +359,7 @@ function tourbook_seo_tour_graph( $t, $desc, $url, $img ) {
 	if ( $t['date'] ) {
 		$post['temporalCoverage'] = $t['date'];
 	}
-	$kw = array_filter( array_merge( array( tourbook_seo_type_label( $t ) ), array_map( 'tourbook_seo_text', wp_list_pluck( (array) $t['peaks'], 'name' ) ) ) );
+	$kw = array_filter( array_merge( array( tourbook_seo_type_label( $t ) ), array_map( 'tourbook_seo_text', wp_list_pluck( (array) $t['peaks'], 'name' ) ), 'ride' === $t['activity'] ? array_map( function ( $x ) { return tourbook_seo_text( preg_replace( '/\s*\(.*\)\s*$/', '', $x ) ); }, tourbook_passes_list( $t ) ) : array() ) );
 	if ( $kw ) {
 		$post['keywords'] = implode( ', ', $kw );
 	}

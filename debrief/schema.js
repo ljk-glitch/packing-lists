@@ -90,6 +90,10 @@ function cleanPeaks(v){
   }
   return out;
 }
+function cleanRegions(v){ const out=[]; if(!Array.isArray(v)) return out; for(const x of v.slice(0,8)){ const r=oneLine(x,80).trim(); if(r&&!out.includes(r)) out.push(r); } return out; }
+const regionList=t=>t&&Array.isArray(t.regions)&&t.regions.length?t.regions:(t&&t.region?[t.region]:[]);
+/* Average speed in km/h = distance / time in use (moving time unless switched to elapsed), never a mean of speeds. */
+function avgSpeed(dist,dur){ const d=parseFloat(dist)||0, m=(x=>x?+x[1]*60+ +x[2]:0)(/^(\d+):(\d{2})$/.exec(dur||"")); return d>0&&m>0?Math.round(d/(m/60)*10)/10:0; }
 function cleanNear(p){ if(!isObj(p)) return null; const n=oneLine(p.n,100).trim(); if(!n) return null; return {n,e:p.e==null?null:int(Math.round(+p.e||0),0,9000)||null,d:int(Math.round(+p.d||0),0,100000)||0}; }
 
 /* Multi-day adventure: optional list of stages (one per Nolio activity). Each keeps its own sport, date, numbers and track.
@@ -99,6 +103,9 @@ function cleanStage(s){
   const o={nolio:s.nolio, sport:typeof s.sport==="string"&&/^[\w-]{1,40}$/.test(s.sport)?s.sport:"", date:date(s.date),
     name:oneLine(s.name,100), dist:numStr(s.dist,5000,1), gain:numStr(s.gain,50000), dur:/^\d{1,3}:\d{2}$/.test(s.dur||"")?s.dur:"",
     maxElev:numStr(s.maxElev,9000), trk:cleanTrk(s.trk,LIM.stageTrkChars), peaks:cleanPeaks(s.peaks)};
+  const ps=cleanPeaks(s.passes); if(ps.length) o.passes=ps; // passes crossed (rides)
+  const lb=oneLine(s.label,30).trim(); if(lb) o.label=lb;   // public label for the day list, e.g. "evening run"; the stage name itself stays private
+  const el=hm(s.el), mv=hm(s.mv); if(el) o.el=el; if(mv) o.mv=mv; // elapsed time (FIT file) and the imported moving time; dur is the one in use
   if(s.sup) o.sup=1; // supplementary training (e.g. an evening run in a cycling week); absent = primary stage
   return o;
 }
@@ -107,6 +114,7 @@ function cleanStages(v){
   for(const x of v.slice(0,LIM.stages)){ const c=cleanStage(x); if(c&&!seen.has(c.nolio)){ seen.add(c.nolio); out.push(c); } }
   return out;
 }
+const hm=v=>/^\d{1,3}:\d{2}$/.test(v||"")?v:"";
 const durMin=d=>{ const m=/^(\d+):(\d{2})$/.exec(d||""); return m?+m[1]*60+ +m[2]:0; };
 /* Totals of a stage list: plain sums (gaps and transport between stages are never part of a stage), highest point = max,
    calendar days from first to last stage date (rest days count as days). Average speed is distance / moving time, not a mean of speeds. */
@@ -128,7 +136,7 @@ function stageTotals(stages){
 /* every Nolio activity id a tour has used (the single one and all stages) */
 const nolioIds=t=>[t&&t.nolio].concat(((t&&t.stages)||[]).map(s=>s.nolio)).filter(Boolean);
 
-const FIELDS=["stages","dateEnd","id","created","updated","kind","date","name","region","group","partners","danger","dangerSub","problems","coreAspects","coreElev","wind","vis","temp","newsnow","signs","aspects","maxElev","dist","gain","steep","traps","plan","keyDecision","gut","voiced","human","reasons","turnReasons","outcome","story","hindsight","lesson","dur","nolio","nolioName","startCity","trk","trkErr","peaks","peakNear","peaksChecked"];
+const FIELDS=["regions","passes","passesChecked","passesNote","el","mv","stages","dateEnd","id","created","updated","kind","date","name","region","group","partners","danger","dangerSub","problems","coreAspects","coreElev","wind","vis","temp","newsnow","signs","aspects","maxElev","dist","gain","steep","traps","plan","keyDecision","gut","voiced","human","reasons","turnReasons","outcome","story","hindsight","lesson","dur","nolio","nolioName","startCity","trk","trkErr","peaks","peakNear","peaksChecked"];
 
 /* Returns {tour, ignored:[field names dropped]} or null when the record cannot be used. */
 function cleanTour(t){
@@ -137,8 +145,8 @@ function cleanTour(t){
   const ign=Object.keys(t).filter(k=>!FIELDS.includes(k));
   const o={
     id, created:int(t.created,0,4e12)||0, updated:int(t.updated,0,4e12)||0,
-    kind:t.kind==="run"?"run":"", date:date(t.date),
-    name:oneLine(t.name,200), region:oneLine(t.region,80), group:enumOf(V.GROUP,t.group), partners:oneLine(t.partners,200),
+    kind:t.kind==="run"||t.kind==="ride"?t.kind:"", date:date(t.date),
+    name:oneLine(t.name,200), region:oneLine(t.region,200), group:enumOf(V.GROUP,t.group), partners:oneLine(t.partners,200),
     danger:int(typeof t.danger==="string"?+t.danger:t.danger,1,5), dangerSub:["-","=","+"].includes(t.dangerSub)?t.dangerSub:"",
     problems:enumList(V.PROBLEMS,t.problems), coreAspects:aspectList(t.coreAspects), coreElev:numStr(t.coreElev,9000),
     wind:enumOf(V.WIND,t.wind), vis:enumOf(V.VIS,t.vis), temp:enumOf(V.TEMP,t.temp), newsnow:enumOf(V.NEWSNOW,t.newsnow),
@@ -151,6 +159,11 @@ function cleanTour(t){
     nolio:isId(t.nolio)?t.nolio:"", nolioName:oneLine(t.nolioName,200), startCity:oneLine(t.startCity,100),
     trk:cleanTrk(t.trk), peaks:cleanPeaks(t.peaks), peakNear:cleanNear(t.peakNear),
   };
+  const rg=cleanRegions(t.regions); if(rg.length){ o.regions=rg; o.region=oneLine(rg.join(", "),200); } // region = the regions joined, for everything that reads one string
+  const ps=cleanPeaks(t.passes); if(ps.length) o.passes=ps;
+  if(t.passesChecked) o.passesChecked=1;
+  if(typeof t.passesNote==='string'&&t.passesNote) o.passesNote=oneLine(t.passesNote,200); // diagnostics of the pass look-up, never public
+  const el=hm(t.el), mv=hm(t.mv); if(el) o.el=el; if(mv) o.mv=mv;
   const st=cleanStages(t.stages);
   if(st.length){ o.stages=st; o.dateEnd=date(t.dateEnd); if(o.dateEnd&&o.date&&o.dateEnd<o.date) o.dateEnd=""; }
   if(t.peaksChecked) o.peaksChecked=1;
@@ -350,7 +363,7 @@ function addHistory(entries){
   return false;
 }
 
-const api={addHistory,oneLine,V,LIM,ID_RE,isId,hasDangerousKey,cleanTour,cleanTours,parseBackup,cleanTombs,cleanHistory,cleanTrk,cleanStages,stageTotals,nolioIds,mergeTours,validateKey,syncMerge,siteUrl,canon,parseFit,KEYS,SECRET_KEYS,FIT_MAX,trackPointCount};
+const api={addHistory,oneLine,V,LIM,ID_RE,isId,hasDangerousKey,cleanTour,cleanTours,parseBackup,cleanTombs,cleanHistory,cleanTrk,cleanStages,stageTotals,regionList,avgSpeed,cleanRegions,nolioIds,mergeTours,validateKey,syncMerge,siteUrl,canon,parseFit,KEYS,SECRET_KEYS,FIT_MAX,trackPointCount};
 if(typeof module==="object"&&module.exports) module.exports=api; else root.DebriefSchema=api;
 if(root.Sync&&root.Sync.register) root.Sync.register({validate:validateKey,merge:syncMerge,secrets:SECRET_KEYS,onReplaced:addHistory});
 })(typeof window!=="undefined"?window:globalThis);

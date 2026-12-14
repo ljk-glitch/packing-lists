@@ -250,7 +250,7 @@ function tourbook_fill_draft( $pid, $t ) {
 		return false;
 	}
 	$changed = false;
-	foreach ( array( 'date_end', 'region', 'start', 'distance', 'vert', 'high', 'time', 'danger', 'danger_sub', 'conditions', 'goal' ) as $k ) {
+	foreach ( array( 'date_end', 'region', 'passes', 'start', 'distance', 'vert', 'high', 'time', 'danger', 'danger_sub', 'conditions', 'goal' ) as $k ) {
 		if ( '' !== (string) $t[ $k ] && '' === (string) get_post_meta( $pid, '_tb_' . $k, true ) ) {
 			tourbook_save_fields( $pid, array( $k => $t[ $k ] ), true );
 			$changed = true;

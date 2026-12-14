@@ -135,4 +135,21 @@ ok("ids that are prototype keys are rejected (__proto__, constructor, prototype)
   const merged=S.mergeTours([],[m],{},{}); ok("stages survive the cloud merge", (merged.tours||merged.list||merged)[0]&&JSON.stringify((merged.tours||merged.list||merged)[0].stages)===JSON.stringify(m.stages));
 }
 
+/* ---- rides, passes, regions, time in use (debrief-v26) ---- */
+{
+  const r=S.cleanTour(T({kind:"ride",dist:"120.5",dur:"5:30",el:"6:10",mv:"5:30",passes:[{n:"Grimselpass",e:2164,lat:46.56,lon:8.34},{n:"<b>x</b>",e:"x"}],passesChecked:1,regions:["Uri","Switzerland","Uri","<x>"]})).tour;
+  ok("kind ride kept, other kinds dropped", r.kind==="ride"&&S.cleanTour(T({kind:"boat"})).tour.kind==="");
+  ok("passes validated like peaks", r.passes.length===2&&r.passes[0].n==="Grimselpass"&&r.passesChecked===1);
+  ok("el and mv kept only as h:mm", r.el==="6:10"&&r.mv==="5:30"&&!("el" in S.cleanTour(T({el:"<x>"})).tour));
+  ok("regions list de-duplicated, region = joined string", r.regions.length===3&&r.region==="Uri, Switzerland, <x>"&&S.regionList(r).length===3);
+  ok("old record with one region still reads as a list", JSON.stringify(S.regionList(S.cleanTour(T({region:"Oberengadin"})).tour))==='["Oberengadin"]');
+  ok("average speed = distance / time in use", S.avgSpeed("120.5","5:30")===21.9&&S.avgSpeed("","5:30")===0&&S.avgSpeed("50","")===0);
+  const st=S.cleanTour(T({stages:[{nolio:"a1",sport:"spt_B41yRYTUXKNmWr8",date:"2026-06-01",dist:"100",gain:"1500",dur:"4:00",el:"4:40",mv:"4:00",passes:[{n:"Furka",e:2429}]},
+    {nolio:"a2",sport:"spt_kNYHjuEzDJRiYCX",date:"2026-06-01",dur:"0:40",sup:1,label:"evening run <b>"+"x".repeat(60)}]})).tour;
+  ok("stage keeps passes, el, mv, label (30 chars)", st.stages[0].passes[0].n==="Furka"&&st.stages[0].el==="4:40"&&st.stages[1].label.length===30);
+  const x=S.stageTotals(st.stages); ok("totals use the time in use, supplementary stays out", x.dur==="4:00"&&x.sup[0].dur==="0:40");
+}
+
+
+ok("passesNote kept short, one line",(()=>{const t=(S.cleanTour(T({kind:"ride",passesNote:"line1\nline2 "+"x".repeat(300)}))||{}).tour;return !!t&&!!t.passesNote&&t.passesNote.length<=200&&!/\n/.test(t.passesNote)})());
 console.log(fails?"\n"+fails+" FAILED":"\nall passed"); process.exit(fails?1:0);
