@@ -6,7 +6,7 @@ const SLF_REGIONS=[["Waadtland & Freiburg", ["Préalpes vaudoises", "Pays-d'Enha
 const REGION_RENAMED={"Vaud Prealps": "Préalpes vaudoises", "Pays d'Enhaut": "Pays-d'Enhaut", "Western Bernese Prealps": "Westliche Berner Voralpen", "Eastern Bernese Prealps": "Östliche Berner Voralpen", "Grimsel Pass": "Grimselpass", "Northern Urseren": "Nördliches Urseren", "Southern Urseren": "Südliches Urseren", "Northern Glarus": "Glarus Nord", "Southern Glarus-Grosstal": "Glarus Süd-Grosstal", "Southern Glarus-Sernftal": "Glarus Süd-Sernftal", "Central Glarus": "Glarus Mitte", "Appenzell Alps": "Appenzeller Alpen", "Konkordia region": "Konkordiagebiet", "Lower Visp valleys": "Untere Vispertäler", "Northern Simplon region": "Nördliches Simplongebiet", "Southern Simplon region": "Südliches Simplongebiet", "Northern Obergoms": "Nördliches Obergoms", "Southern Obergoms": "Südliches Obergoms", "Northern Prättigau": "Nördliches Prättigau", "Southern Prättigau": "Südliches Prättigau", "Western Silvretta": "Westliche Silvretta", "Eastern Silvretta": "Östliche Silvretta", "Northern Tujetsch": "Nördliches Tujetsch", "Southern Tujetsch": "Südliches Tujetsch", "Obersaxen - Safien Valley": "Obersaxen - Safiental", "Upper Valle Leventina": "Alta Leventina", "Lower Valle Leventina": "Bassa Leventina", "Upper Valle Maggia": "Alta Valle Maggia", "Lower Valle Maggia": "Bassa Valle Maggia", "Lugano area": "Luganese", "Upper Val Poschiavo": "Alta Valposchiavo", "Lower Val Poschiavo": "Bassa Valposchiavo"};
 
 /* ---------- storage ---------- */
-const APP_VER="debrief-v32"; // keep equal to the cache name in sw.js (tests/schema.test.js checks it); shown in the Data tab
+const APP_VER="debrief-v33"; // keep equal to the cache name in sw.js (tests/schema.test.js checks it); shown in the Data tab
 const KEY=S.KEYS.tours, TOMBS=S.KEYS.tombs, DRAFT="avy.draft.v1", META=S.KEYS.meta, HIST="debrief.hist.v1", REJECT="debrief.rejected.v1";
 /* Where a failure is shown: a toast, and a bar at the top of the Tours tab that stays until dismissed. */
 const notes={};
@@ -675,7 +675,9 @@ const isTourish=w=>w.sport===NOLIO_SKI||(NOLIO_XC.includes(w.sport)&&gainOf(w)>=
 const needsHi=w=>!!runName(w.sport)&&!isTourish(w)&&gainOf(w)>=300&&!own(nHi,w.id);
 // FIT download: https only, refuses anything over the size limit before and while reading.
 async function fetchFit(url){
-  const r=await fetch(url,{credentials:"omit",referrerPolicy:"no-referrer"}); if(!r.ok) throw new Error("FIT download failed ("+r.status+")");
+  const ac=new AbortController(), tm=setTimeout(()=>ac.abort(),90000); // a stuck download must end with a message
+  let r; try{ r=await fetch(url,{credentials:"omit",referrerPolicy:"no-referrer",signal:ac.signal}) }catch(e){ throw new Error(e&&e.name==="AbortError"?"FIT download timed out after 90 s":(e&&e.message||"FIT download failed")) } finally{ clearTimeout(tm) }
+  if(!r.ok) throw new Error("FIT download failed ("+r.status+")");
   const len=+r.headers.get("content-length"); if(len>S.FIT_MAX) throw new Error("FIT file too large");
   const buf=await r.arrayBuffer(); if(buf.byteLength>S.FIT_MAX) throw new Error("FIT file too large"); return buf;
 }
@@ -720,7 +722,7 @@ function nolioBanner(){
       <button class="btn ghost" aria-label="Skip" data-act="skipNolio" data-arg="${esc(w.id)}">✕</button><button class="btn primary" data-act="debriefNolio" data-arg="${esc(w.id)}">Debrief</button></div>`).join("")+(p.length>3?`<div class="small muted">+ ${p.length-3} more, they show up here once you've done these</div>`:"")+`</div>`;
 }
 // Everything the debrief can take from one Nolio workout, track included
-async function nolioPatch(id){
+async function nolioPatch(id,opt){ // opt.quick: no peak/pass look-up (it can take minutes, the caller does it separately)
   const w=cleanW(await nolioGet((/^cmp_/.test(id)?"real/competitions/":"real/trainings/")+encodeURIComponent(id)+"/")); // races (Nolio competitions) are a separate collection
   if(!w) throw new Error("Nolio sent a workout this app cannot read");
   const P={nolio:w.id,sport:w.sport,kind:kindOf(w.sport),date:w.date_start||"",nolioName:w.name||"",startCity:w.start_city||""};
@@ -740,7 +742,7 @@ async function nolioPatch(id){
         if(st.hi!=null){P.maxElev=String(st.hi);at=[st.hiAt[0],st.hiAt[1]]}
         const ts=raw.map(q=>q[3]).filter(v=>v!=null); if(ts.length>1&&ts[ts.length-1]>ts[0]) P.el=fmtDur(ts[ts.length-1]-ts[0]); // elapsed: first to last timestamp
         P.trk=encTrack(simplify(raw,5));
-        if(P.kind==="ride"){ try{const r=await findSummits(P.trk,true);P.passes=r.peaks;P.passesChecked=1;P.passesNote=r.note}catch(e){P.passesNote=S.oneLine("Automatic pass lookup failed: "+String(e&&e.message||e),400)} } // rides: passes instead of summits
+        if(opt&&opt.quick){} else if(P.kind==="ride"){ try{const r=await findSummits(P.trk,true);P.passes=r.peaks;P.passesChecked=1;P.passesNote=r.note}catch(e){P.passesNote=S.oneLine("Automatic pass lookup failed: "+String(e&&e.message||e),400)} } // rides: passes instead of summits
         else try{const r=await findSummits(P.trk);P.peaks=r.peaks;P.peakNear=r.near;P.peaksChecked=1}catch(e){}
       }
     }catch(e){P.trkErr=1;P.trkMsg=String(e&&e.message||e).slice(0,60)}
@@ -886,15 +888,18 @@ function durSwitch(a){ if(a==="form") switchTime(F); else { const i=parseInt(a,1
   persistDraft(); view.keep=true; render(); view.keep=false; }
 function stageDur(i,v){ v=String(v).trim(); if(!/^\d{1,3}:\d{2}$/.test(v)){toast("Time should look like 4:30");return} i=+i; if(!(i>=0&&F.stages&&F.stages[i])) return;
   F.stages=F.stages.map((s,j)=>{if(j!==i)return s;const n=Object.assign({},s);if(!n.mv&&n.dur&&n.dur!==elapsedOf(n)) n.mv=n.dur; n.dur=v;return n}); applyStages(F); persistDraft(); view.keep=true; render(); view.keep=false; }
-async function stageTrack(i){ // a stage saved without a track: fetch its FIT file again
-  i=+i; const s=F.stages&&F.stages[i]; if(!(i>=0&&s&&s.nolio)) return;
-  toast("Loading the track from Nolio…");
-  let P; try{P=await nolioPatch(s.nolio)}catch(e){TRKNOTE[s.nolio]=(e.status===401?"Nolio key not accepted":"Could not reach Nolio")+" ("+String(e&&e.message||e).slice(0,60)+")"; view.keep=true; render(); view.keep=false; toast(TRKNOTE[s.nolio]);return}
-  if(!P.trk){TRKNOTE[s.nolio]="No track: "+(P.trkMsg||"the file has no GPS points"); view.keep=true; render(); view.keep=false; toast(TRKNOTE[s.nolio]);return}
-  delete TRKNOTE[s.nolio];
-  if(P.trk.p.length>S.LIM.stageTrkChars){toast("The track is too long to keep");return}
-  F.stages=F.stages.map((x,j)=>j!==i?x:Object.assign({},x,{trk:P.trk,passes:arr(P.passes),peaks:arr(P.peaks)},P.el&&!x.el?{el:P.el}:{}));
-  applyStages(F); persistDraft(); view.keep=true; render(); view.keep=false; toast("Track stored for stage "+(i+1));
+async function stageTrack(i){ // a stage saved without a track: fetch its FIT file again (no pass look-up here: press Detect afterwards)
+  i=+i; const s=F.stages&&F.stages[i]; if(!(i>=0&&s&&s.nolio)) return; const id=s.nolio;
+  const show=m=>{ TRKNOTE[id]=m; view.keep=true; render(); view.keep=false; };
+  show("Loading the track from Nolio…"); toast("Loading the track from Nolio…");
+  try{
+    let P; try{P=await nolioPatch(id,{quick:true})}catch(e){ return void show((e.status===401?"Nolio key not accepted":"Could not reach Nolio")+" ("+String(e&&e.message||e).slice(0,60)+")") }
+    if(!P.trk) return void show("No track: "+(P.trkMsg||"the file has no GPS points"));
+    if(P.trk.p.length>S.LIM.stageTrkChars) return void show("The track is too long to keep");
+    const k=F.stages.findIndex(x=>x.nolio===id); if(k<0) return;
+    F.stages=F.stages.map((x,j)=>j!==k?x:Object.assign({},x,{trk:P.trk},P.el&&!x.el?{el:P.el}:{}));
+    delete TRKNOTE[id]; applyStages(F); persistDraft(); view.keep=true; render(); view.keep=false; toast("Track stored for stage "+(k+1)+". Press Detect from track to look up its passes.");
+  }catch(e){ show("Unexpected error: "+String(e&&e.message||e).slice(0,80)); }
 }
 function stageLabel(i,v){ i=+i; if(!(i>=0&&F.stages&&F.stages[i])) return; const lb=S.oneLine(v,30).trim();
   F.stages=F.stages.map((s,j)=>{if(j!==i)return s;const n=Object.assign({},s);if(lb) n.label=lb; else delete n.label;return n}); persistDraft(); }
