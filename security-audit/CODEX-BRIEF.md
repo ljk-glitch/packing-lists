@@ -6,6 +6,7 @@ Entry point for the reviewer. Everything you need is in this package; you do not
 - Do not merge, push, open or comment on pull requests, or change any branch, especially `main`. Work on the unzipped package.
 - No credentials are provided or needed. If you find a credential or personal data in code, docs or history, report it; do not use it. The private data repo `app-data` and the live website are out of reach and out of scope.
 - Do not fix anything and do not run a new development pass: report only.
+- Never dismiss a user-reported bug solely because the source code looks correct or the existing tests pass. Attempt to reproduce the actual user experience first. If you cannot reproduce it from the package, list it as Inferred with what you would need.
 
 ## Read in this order
 1. `AGENTS.md` (rules, commands, links) and this brief.

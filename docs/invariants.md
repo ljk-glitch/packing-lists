@@ -28,3 +28,4 @@ Single list for humans and agents. Each line says where it is enforced, so a rev
 | 22 | Always name versions in file names and hand-off messages. | `CLAUDE.md` rule 10 |
 | 23 | Merging to `main` publishes the apps: never merge or deploy without the owner's explicit approval. | process |
 | 24 | On the live site, data before fixes: make the problem observable first; mark guesses **Unverified**. | `CLAUDE.md` rule 11 |
+| 25 | Never dismiss a user-reported bug solely because the source code looks correct or the existing tests pass. Attempt to reproduce the actual user experience first. | `CLAUDE.md` rule 12 |

@@ -10,6 +10,7 @@ Read-only. Do not merge, push, open or comment on pull requests, or change `main
 - Private debrief fields never become public; only `tourbook_debrief_public()` (`includes/import.php`) crosses. Imported tours stay drafts.
 - Nolio is the data source; never Strava data. No credentials, tokens or real records in code, tests, docs or logs.
 - Styling values come from [STYLE_GUIDE.md](STYLE_GUIDE.md); a review reports inconsistencies, it does not invent values.
+- Never dismiss a user-reported bug solely because the source code looks correct or the existing tests pass. Attempt to reproduce the actual user experience first.
 - Statements are tagged Implemented / Planned / Unverified. Hosting facts that cannot be seen are Unverified.
 
 ## Security boundaries

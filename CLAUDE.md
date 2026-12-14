@@ -18,6 +18,8 @@ Personal mountain-documentation ecosystem for loriskaufmann.ch. Static apps (thi
 
 11. **Data before fixes on the live site.** Claude cannot see WordPress, so for a bug there: first make the problem observable (version line, editor badge, Elementor layout overview, console output, error log, screenshots), ask Loris for that data, then fix. No speculative fixes shipped as if they were solutions; if a guess is shipped, say so and mark it **Unverified**. See [docs/runbook.md](docs/runbook.md#debugging-the-live-site).
 
+12. **Reproduce before dismissing.** Never dismiss a user-reported bug solely because the source code looks correct or the existing tests pass. Attempt to reproduce the actual user experience first. If it cannot be reproduced here (no WordPress, no device), say so and ask for observable data (rule 11); do not conclude "works as designed".
+
 ## Where things are
 
 | Need | File |
