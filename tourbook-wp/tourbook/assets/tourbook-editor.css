@@ -4,6 +4,7 @@
 .editor-styles-wrapper .is-root-container > .alignwide { max-width: var(--tb-w-wide); }
 .editor-styles-wrapper p, .editor-styles-wrapper li, .editor-styles-wrapper blockquote { font-size: var(--tb-fs-l); line-height: 1.75; }
 .editor-styles-wrapper .tb-intro { font-size: 20px; font-weight: 700; line-height: 1.45; text-align: center; }
+@media (max-width: 767px) { .editor-styles-wrapper .tb-intro { font-size: 16px; } }
 .editor-styles-wrapper h2, .editor-styles-wrapper h3, .editor-styles-wrapper h4 { font-family: var(--tb-font-head); font-weight: 700; line-height: 1.2; text-align: center; text-transform: lowercase; }
 .editor-styles-wrapper h2 { font-size: var(--tb-fs-xl); }
 .editor-styles-wrapper h3, .editor-styles-wrapper h4 { font-size: var(--tb-fs-xl); }

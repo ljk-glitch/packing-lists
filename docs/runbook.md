@@ -110,7 +110,7 @@ A tour page must start with the logo: no theme header or menu, no second title, 
 
 ## Block patterns for reports (plugin 1.3.80)
 
-The plugin registers the patterns itself: in a tour's editor open the inserter (+) → Patterns → category *Tour Book*: *Stage*, *Section*, *Image*, *Wide image*, *Gallery, 2 columns*, *Gallery, 3 columns*, *Quote or note*. This is the route to use; they update with the plugin, existing tours are not changed.
+The plugin registers the patterns itself: in a tour's editor open the inserter (+) → Patterns → category *Tour Book*: *Intro*, *Stage*, *Section*, *Image*, *Wide image*, *Gallery, 2 columns*, *Gallery, 3 columns*, *Quote or note*. This is the route to use; they update with the plugin, existing tours are not changed.
 
 Your own saved patterns (*stage*, *section*) are separate copies in the database and do not change by themselves. Either stop using them and use the plugin's, or replace them: delete the old ones (Patterns → Manage patterns, the list of "my patterns") and import the JSON files `tourbook-pattern-<name>-1.3.80.json` (Manage patterns → import from JSON; the label in the German admin may be *Aus JSON importieren*, **Unverified**). Posts already written with the old patterns keep their content.
 

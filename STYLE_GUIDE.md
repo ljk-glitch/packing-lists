@@ -100,7 +100,7 @@ Day label look can also come from the paragraph style *Day label* (`is-style-tb-
 | Image centring | figures and galleries centred in the column; wide images centred on the 850 px column | Implemented, not re-checked visually in 1.3.60 |
 | Spacing | figures and galleries 1.8 em above and below (zero-specificity top, so block gap and editor spacing win) | Implemented |
 | Gallery gap | 10 px (`--tb-gap`); mosaic 1 column up to 600 px | Implemented |
-| Captions | News Cycle 400, 14 px, centred, rgba(58,58,58,.7) | Confirmed | (font confirmed again by Loris 2026-12-14: captions use the same font as the narrative, News Cycle). In the code: `tourbook.css` sets `font:400 var(--tb-fs-s)/1.35 var(--tb-font-text)` (News Cycle 14 px) on gallery and Elementor gallery captions and in the Tour report widget, and `tourbook-editor.css` in the editor. Not covered by a caption rule (**Unverified**, not rendered): a single image block's caption on a page that uses the clean template without the report widget; it may inherit the theme's figcaption font. Open: colour (`rgba(58,58,58,.7)` vs the original page's `#666`) and line height (1.35 vs 1.5) only |
+| Captions | News Cycle 400, 14 px, centred, rgba(58,58,58,.7) | Confirmed | (font confirmed again by Loris 2026-12-14: captions use the same font as the narrative, News Cycle). In the code: `tourbook.css` sets `font:400 var(--tb-fs-s)/1.35 var(--tb-font-text)` (News Cycle 14 px) on gallery and Elementor gallery captions and in the Tour report widget, and `tourbook-editor.css` in the editor. Not covered by a caption rule (**Unverified**, not rendered): a single image block's caption on a page that uses the clean template without the report widget; it may inherit the theme's figcaption font. Settled by Loris 2026-12-14: colour `#6B6B6B` (kit grey), line height 1.35 |
 | Elementor galleries | columns 1 / 2 / 3 / 4; 4 or more become 2 on phones | Implemented |
 
 ## Colours
@@ -199,11 +199,11 @@ Gutenberg patterns exist only for Gutenberg; the Elementor equivalent is the *To
 | Narrative paragraph | plain paragraph | 18 px / 1.75 | inherits widget size | size from page, 1.75 | own template size not set by the plugin: **Unverified** |
 | Single image, centred, caption | *Tour Book – Image* | yes | yes (figure 1.8 em) | figure 1.8 em since 1.3.80 (was 1.5) | |
 | Wide image | *Tour Book – Wide image* | alignwide | needs the widget's wide option | `.alignwide` rule added in 1.3.80 | |
-| Gallery 2 / 3 columns | *Tour Book – Gallery, 2 / 3 columns* (empty `tb-photos` gallery: shows the tour photos if left empty, images added replace it) | core gallery | yes | gap 10 px, 1.8 em | an empty gallery claims the tour photos: say if this is unwanted |
-| Captions | inside image / gallery | News Cycle 14, `#6B6B6B` | same | same | line height 1.35 vs 1.5 original: **open** |
+| Gallery 2 / 3 columns | *Tour Book – Gallery, 2 / 3 columns* (empty `tb-photos` gallery: shows the tour photos if left empty, images added replace it) | core gallery | yes | gap 10 px, 1.8 em | empty gallery shows the tour photos, images added replace them: **confirmed by Loris** |
+| Captions | inside image / gallery | News Cycle 14, `#6B6B6B`, line height 1.35 | same | same | **settled** (Loris 2026-12-14: 1.35 stays, original page had 1.5) |
 | Quote or note | *Tour Book – Quote or note* | editor rule | widget rule | `.tb-report` rule added in 1.3.80 (same values as the widget) | |
 | Lists | no pattern (core list block) | styled by the theme in the editor | widget rule | `.tb-report` rule added in 1.3.80 | |
-| Intro paragraph (`tb-intro`) | none | 20 px bold | 20 px / 16 px | clamp(1.15 em, 3.6 vw, 1.45 em), muted colour | **Decision needed**: three different values; the old Elementor page uses 21 px / 16 px bold `#3a3a3a` |
+| Intro paragraph (`tb-intro`) | *Tour Book – Intro* (1.3.80) | 20 px bold 700, line height 1.45, 16 px up to 767 px | same | same since 1.3.80 (was a scaling size in muted colour; colour now inherited as in the widget) | **settled** (Loris: 20 px, scaling to 16 px on phones); the old Elementor page still has its own 21 px / 16 px |
 | Stats strip, map, profile, facts, stage list | none: generated from the debrief data by widgets or the template | | widgets | template | not content, no pattern needed |
 
 ## Unresolved values (still needed, as of plugin 1.3.79)

@@ -81,6 +81,7 @@ foreach ( tourbook_element_patterns() as $slug => $def ) {
 	ok( "$slug: pattern markup exists and block comments balanced", '' !== $m && preg_match_all( '/<!-- wp:/', $m ) === preg_match_all( '/<!-- \/wp:/', $m ) );
 }
 ok( 'galleries are empty and carry tb-photos (empty shows the tour photos, images added replace that)', false !== strpos( tourbook_element_markup( 'gallery-3' ), 'columns-3 is-cropped tb-photos"></figure>' ) && false !== strpos( tourbook_element_markup( 'gallery-2' ), 'columns-2' ) );
+ok( 'intro pattern: paragraph with class tb-intro', false !== strpos( tourbook_element_markup( 'intro' ), 'class="tb-intro"' ) );
 ok( 'wide image uses alignwide, image is centred', false !== strpos( tourbook_element_markup( 'image-wide' ), 'alignwide' ) && false !== strpos( tourbook_element_markup( 'image' ), 'aligncenter' ) );
 if ( ( $argv[1] ?? '' ) === 'export' ) {
 	$all = array( 'stage' => array( 'Tour Book – Stage', $st ), 'section' => array( 'Tour Book – Section', $se ) );

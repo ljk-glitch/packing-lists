@@ -99,6 +99,8 @@ function tourbook_stage_markup( $filled = true, $with_date = true ) {
  */
 function tourbook_element_markup( $name ) {
 	switch ( $name ) {
+		case 'intro':
+			return '<!-- wp:paragraph {"className":"tb-intro"} -->' . "\n" . '<p class="tb-intro">' . esc_html__( 'one or two lines about the day', 'tourbook' ) . '</p>' . "\n" . '<!-- /wp:paragraph -->';
 		case 'image':
 			return '<!-- wp:image {"sizeSlug":"large","linkDestination":"none","align":"center"} -->' . "\n" . '<figure class="wp-block-image aligncenter size-large"><img alt=""/><figcaption class="wp-element-caption">' . esc_html__( 'caption', 'tourbook' ) . '</figcaption></figure>' . "\n" . '<!-- /wp:image -->';
 		case 'image-wide':
@@ -115,6 +117,7 @@ function tourbook_element_markup( $name ) {
 
 function tourbook_element_patterns() {
 	return array(
+		'intro'      => array( __( 'Tour Book – Intro', 'tourbook' ), __( 'One or two lines about the day, centred and bold (20 px, 16 px on phones).', 'tourbook' ) ),
 		'image'      => array( __( 'Tour Book – Image', 'tourbook' ), __( 'One photo in the text column, centred, with a caption.', 'tourbook' ) ),
 		'image-wide' => array( __( 'Tour Book – Wide image', 'tourbook' ), __( 'One photo on the wide column (850 px), with a caption.', 'tourbook' ) ),
 		'gallery-2'  => array( __( 'Tour Book – Gallery, 2 columns', 'tourbook' ), __( 'Wide gallery with 2 columns. Add photos, or leave it empty to show the tour photos on the page.', 'tourbook' ) ),
