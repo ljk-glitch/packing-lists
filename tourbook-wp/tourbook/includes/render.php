@@ -13,7 +13,8 @@ function tourbook_register_assets() {
 	wp_register_style( 'tourbook-leaflet', TOURBOOK_URL . 'vendor/leaflet/leaflet.css', array(), '1.9.4' );
 	wp_register_script( 'tourbook-leaflet', TOURBOOK_URL . 'vendor/leaflet/leaflet.js', array(), '1.9.4', array( 'in_footer' => true, 'strategy' => 'defer' ) );
 	$min = ! ( defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG ) && file_exists( TOURBOOK_DIR . 'assets/tourbook.min.css' ) ? 'tourbook.min.css' : 'tourbook.css';
-	wp_register_style( 'tourbook', TOURBOOK_URL . 'assets/' . $min, array(), TOURBOOK_VERSION );
+	wp_register_style( 'tourbook-tokens', TOURBOOK_URL . 'assets/tourbook-tokens.css', array(), TOURBOOK_VERSION );
+	wp_register_style( 'tourbook', TOURBOOK_URL . 'assets/' . $min, array( 'tourbook-tokens' ), TOURBOOK_VERSION );
 	wp_register_script( 'tourbook', TOURBOOK_URL . 'assets/tourbook.js', array(), TOURBOOK_VERSION, array( 'in_footer' => true, 'strategy' => 'defer' ) );
 }
 
@@ -53,6 +54,82 @@ add_action(
 	}
 );
 
+/*
+ * Elementor copies the rendered page into post_content every time a built page is saved in its editor. That would
+ * replace the report written in the block editor (and show the page inside itself in the Tour report widget).
+ * For tours, an Elementor save keeps the existing content.
+ */
+add_filter(
+	'wp_insert_post_data',
+	function ( $data, $postarr ) {
+		if ( 'tour' === $data['post_type'] && ! empty( $postarr['ID'] ) && isset( $_REQUEST['action'] ) && 'elementor_ajax' === $_REQUEST['action'] ) { // phpcs:ignore WordPress.Security.NonceVerification
+			$old = get_post_field( 'post_content', (int) $postarr['ID'], 'raw' );
+			if ( is_string( $old ) && $old !== $data['post_content'] ) {
+				$data['post_content'] = wp_slash( $old );
+			}
+		}
+		return $data;
+	},
+	10,
+	2
+);
+
+/*
+ * One-time repair (plugin 1.3.51): earlier versions let Elementor copy the rendered page (header, facts, ...) into
+ * post_content, and the Tour report widget then drew that copy inside the next copy, so the content doubled with
+ * every save and could grow to many megabytes. A real report is always block markup (tours open in the block
+ * editor), so an Elementor-built tour whose content has no block comment is such a copy. Done in SQL, before any
+ * tour is loaded: those tours get the empty block layout back and copied pages in their revisions are deleted
+ * (older revisions with the real text stay).
+ */
+add_action(
+	'init',
+	function () {
+		if ( get_option( 'tourbook_copied_pages_fixed_2' ) ) {
+			return;
+		}
+		global $wpdb;
+		$blk = '%' . $wpdb->esc_like( '<!-- wp:' ) . '%';
+		$mk  = '%' . $wpdb->esc_like( 'elementor-widget-' ) . '%';
+		// phpcs:disable WordPress.DB
+		$wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->posts} p INNER JOIN {$wpdb->postmeta} m ON m.post_id = p.ID AND m.meta_key = '_elementor_edit_mode' AND m.meta_value = 'builder' SET p.post_content = %s WHERE p.post_type = 'tour' AND p.post_content <> '' AND p.post_content NOT LIKE %s", tourbook_template_markup(), $blk ) );
+		$wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->posts} SET post_content = %s WHERE post_type = 'tour' AND post_content LIKE %s", tourbook_template_markup(), $mk ) );
+		$wpdb->query( $wpdb->prepare( "DELETE r FROM {$wpdb->posts} r INNER JOIN {$wpdb->posts} t ON t.ID = r.post_parent AND t.post_type = 'tour' INNER JOIN {$wpdb->postmeta} m ON m.post_id = t.ID AND m.meta_key = '_elementor_edit_mode' AND m.meta_value = 'builder' WHERE r.post_type = 'revision' AND r.post_content <> '' AND ( r.post_content NOT LIKE %s OR r.post_content LIKE %s )", $blk, $mk ) );
+		// phpcs:enable WordPress.DB
+		update_option( 'tourbook_copied_pages_fixed_2', 1, false );
+	},
+	1
+);
+
+/*
+ * One-time (plugin 1.3.53): remove block locks ("lock" and "templateLock" attributes) from the saved content of
+ * tours, so every paragraph, photo and gallery can be moved and deleted. Only tours that have such attributes are
+ * touched, and only those attributes.
+ */
+add_action(
+	'init',
+	function () {
+		if ( get_option( 'tourbook_unlocked_1' ) ) {
+			return;
+		}
+		global $wpdb;
+		$like = '%' . $wpdb->esc_like( '"lock":{' ) . '%';
+		$tl   = '%' . $wpdb->esc_like( '"templateLock":' ) . '%';
+		$ids  = $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_type = 'tour' AND post_status <> 'trash' AND ( post_content LIKE %s OR post_content LIKE %s )", $like, $tl ) ); // phpcs:ignore WordPress.DB
+		foreach ( (array) $ids as $id ) {
+			$c = (string) $wpdb->get_var( $wpdb->prepare( "SELECT post_content FROM {$wpdb->posts} WHERE ID = %d", $id ) ); // phpcs:ignore WordPress.DB
+			$n = preg_replace( '/,\s*"(?:lock":\{[^{}]*\}|templateLock":"[a-zA-Z]*"|templateLock":false)/', '', $c );
+			$n = preg_replace( '/"(?:lock":\{[^{}]*\}|templateLock":"[a-zA-Z]*"|templateLock":false),?\s*/', '', (string) $n );
+			if ( is_string( $n ) && $n !== $c ) {
+				$wpdb->update( $wpdb->posts, array( 'post_content' => $n ), array( 'ID' => (int) $id ) ); // phpcs:ignore WordPress.DB
+				clean_post_cache( (int) $id );
+			}
+		}
+		update_option( 'tourbook_unlocked_1', 1, false );
+	},
+	2
+);
+
 /**
  * The report of a tour (what is written in the block editor) as HTML, with the native block renderer. Not
  * the_content: Elementor hooks into that and would draw the whole page again inside itself.
@@ -63,7 +140,10 @@ function tourbook_report_html( $post_id ) {
 		return '';
 	}
 	$c = (string) $post->post_content;
-	$c = has_blocks( $c ) ? do_blocks( $c ) : wpautop( $c );
+	if ( ! has_blocks( $c ) || false !== strpos( $c, 'elementor-widget-' ) ) {
+		return ''; // The report is block markup. Anything else is a page Elementor copied into the content: never draw it.
+	}
+	$c = do_blocks( $c );
 	$c = wptexturize( $c );
 	$c = shortcode_unautop( $c );
 	$c = do_shortcode( $c );
@@ -460,7 +540,7 @@ function tourbook_part_stages( $t ) {
 		return '';
 	}
 	$prim = array_values( array_filter( $st, function ( $s ) { return empty( $s['sup'] ); } ) );
-	$h = '<table class="tb-stages"><thead><tr><th>' . esc_html__( 'stage', 'tourbook' ) . '</th><th>' . esc_html__( 'date', 'tourbook' ) . '</th><th>km</th><th>' . esc_html__( 'vertical', 'tourbook' ) . '</th><th>' . esc_html__( 'time', 'tourbook' ) . '</th></tr></thead><tbody>';
+	$h = '<div class="tb-stages-wrap"><table class="tb-stages"><thead><tr><th>' . esc_html__( 'stage', 'tourbook' ) . '</th><th>' . esc_html__( 'date', 'tourbook' ) . '</th><th>km</th><th>' . esc_html__( 'vertical', 'tourbook' ) . '</th><th>' . esc_html__( 'time', 'tourbook' ) . '</th></tr></thead><tbody>';
 	$n   = 0;
 	$sup = array();
 	foreach ( $st as $i => $s ) {
@@ -474,7 +554,7 @@ function tourbook_part_stages( $t ) {
 		}
 		$h .= '<tr' . ( $is_sup ? ' class="tb-sup"' : '' ) . '><td>' . ( $is_sup ? esc_html( tourbook_sport_label( $s['sport'] ) ) : ++$n ) . '</td><td>' . esc_html( $s['date'] ? tourbook_date( $s['date'] ) : '' ) . '</td><td>' . ( $s['dist'] ? esc_html( tourbook_km( $s['dist'] ) ) : '' ) . '</td><td>' . ( $s['gain'] ? esc_html( tourbook_num( $s['gain'] ) ) . ' m' : '' ) . '</td><td>' . esc_html( $s['time'] ) . '</td></tr>';
 	}
-	$h .= '</tbody></table>';
+	$h .= '</tbody></table></div>';
 	if ( $sup ) {
 		$parts = array();
 		foreach ( $sup as $k => $v ) {

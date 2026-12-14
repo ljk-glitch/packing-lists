@@ -104,7 +104,7 @@ function tourbook_claim_photos( $post_id ) {
 add_filter(
 	'render_block',
 	function ( $html, $block ) {
-		if ( 'core/gallery' !== $block['blockName'] || ! empty( $block['innerBlocks'] ) || 'tour' !== get_post_type() ) {
+		if ( 'core/gallery' !== $block['blockName'] || ! empty( $block['innerBlocks'] ) || 'tour' !== get_post_type() || ! empty( $GLOBALS['tourbook_report_widget'] ) ) {
 			return $html;
 		}
 		$attrs = $block['attrs'];

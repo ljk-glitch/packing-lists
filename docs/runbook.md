@@ -6,7 +6,7 @@ Step-by-step procedures. Status tags: see [README](README.md#status-legend). Any
 
 1. Branch from `main`, make the change, **update the matching document in `docs/` and `CHANGELOG.md` in the same PR** (project rule). Keep `CLAUDE.md` short, link instead of copying.
 2. For an app: bump the app's service-worker cache name (`<app>-vN`).
-3. For the plugin: bump the version in `tourbook.php` (header + `TOURBOOK_VERSION`) and `readme.txt` (Stable tag), run the tests that apply, rebuild CSS and zip (below).
+3. For the plugin: bump the version in `tourbook.php` (header + `TOURBOOK_VERSION`) and `readme.txt` (Stable tag), run the tests that apply, rebuild CSS and zip (below). **Lint every PHP file in the final zip** (unzip it, `php -l` on each file) after the last edit: a syntax error blanks the whole site.
 4. Open a PR. Merging a PR (deploys the static apps) needs Loris's explicit go-ahead.
 5. After merging an app change, open the app once online so the service worker picks it up (the worker is network-first with `no-cache`, so the first reload shows the update).
 
@@ -15,15 +15,15 @@ Step-by-step procedures. Status tags: see [README](README.md#status-legend). Any
 ```sh
 cd tourbook-wp
 python3 tools/minify-css.py tourbook/assets/tourbook.css tourbook/assets/tourbook.min.css
-rm -f tourbook.zip && zip -rq tourbook.zip tourbook -x '*.DS_Store'
+V=$(sed -n "s/^ \* Version: *//p" tourbook/tourbook.php); rm -f tourbook-$V.zip && zip -rq tourbook-$V.zip tourbook -x '*.DS_Store'   # the folder inside stays `tourbook`
 ```
 
 1. WordPress admin → **take a backup first** (database + `wp-content/uploads`).
-2. Plugins → Add New Plugin → Upload Plugin → choose `tourbook.zip` → "Replace current with uploaded".
+2. Plugins → Add New Plugin → Upload Plugin → choose `tourbook-<version>.zip` → "Replace current with uploaded".
 3. Check Plugins list shows the new version; open Tour book → Settings (the last import result and error line), Tour pages, Search (SEO), Privacy.
 4. Open one published tour on a phone and the overview page. Clear any page cache.
 5. Check **Search Console → URL inspection** if SEO output changed.
-6. Keep a copy of the zip in the project files (`tourbook-wp/tourbook.zip`); it is git-ignored.
+6. Keep a copy of the zip in the project files as `tourbook-wp/tourbook-<version>.zip` (git-ignored). **Always name the version** in the file name and in the hand-off message; never hand over an unversioned zip.
 
 Pair updates: the debrief app and the plugin (1.3.44 and later) use `photo-ack`; update the plugin when the app's photo protocol changes and vice versa. If PR numbers touch the plugin version or `tourbook.zip`, the later merge keeps the higher version and rebuilds the zip.
 
@@ -89,4 +89,13 @@ Open PR (plugin 1.3.49). Write the report in the normal WordPress editor of the 
 4. Update; reload the live page and check phone width.
 5. For all new tours: do the same in the saved template (Templates, the one picked in Tour book → Settings). Tours without the widget keep working as before.
 
-An empty `tb-photos` gallery block in the report shows the tour photos once; do not also keep the *Tour photos* widget unless you want them twice.
+Since 1.3.54 the *Tour report* widget shows only what is written in the editor; the tour photos are placed with the *Tour photos* widget (kept below the report in the built-in design). Old empty `tb-photos` gallery placeholders in existing tours render nothing in the report widget.
+
+## Shared typography in Elementor
+
+Open PR (plugin 1.3.56). The plugin does not write into Elementor's site settings. Two ways to use the shared sizes:
+
+1. **CSS class (nothing to configure):** select a widget → Advanced → CSS Classes → type one of `tb-t-xs`, `tb-t-s`, `tb-t-m`, `tb-t-l`, `tb-t-xl`, `tb-t-xxl` (size), `tb-t-text` (News Cycle 400), `tb-t-head` (Roboto 700), or `tb-t-date` (XS, News Cycle, capitals: for the day label "DAY 03 · 17.06.2026"). Phones get the mobile value automatically (L = 15 px, XXL = 28 px). Typography set in the widget's own Style tab still wins.
+2. **Global Fonts (optional):** Elementor menu → Site Settings → Global Fonts → Custom Fonts → add XS 11, S 14, M 16, L 18 (phone 15), XL 24, XXL 32 (phone 28), family News Cycle (Roboto for XL/XXL), weight 400/700. Then pick them in any widget's Typography globe icon. The values are copies; the plugin's source of truth is `assets/tourbook-tokens.css`.
+
+In the tour editor (Gutenberg) the block sidebar → Typography shows the same six sizes.

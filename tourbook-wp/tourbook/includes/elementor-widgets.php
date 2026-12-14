@@ -371,18 +371,19 @@ class Tourbook_Widget_Report extends Tourbook_Widget {
 	}
 	protected function register_controls() {
 		$this->start_controls_section( 'content', array( 'label' => __( 'Tour report', 'tourbook' ) ) );
-		$this->add_control( 'note', array( 'type' => Controls_Manager::RAW_HTML, 'raw' => esc_html__( 'Shows what you write in the normal WordPress editor of this tour: text, headings, photos, galleries, quotes. Empty photo galleries with the class tb-photos show the tour photos.', 'tourbook' ) ) );
+		$this->add_control( 'note', array( 'type' => Controls_Manager::RAW_HTML, 'raw' => esc_html__( 'Shows what you write in the normal WordPress editor of this tour: text, headings, photos, galleries, quotes. Add photos inside the text only; place the tour photos with the Tour photos widget.', 'tourbook' ) ) );
 		$this->switch_control( 'show_intro', __( 'Show the intro paragraph (class tb-intro)', 'tourbook' ) );
 		$this->switch_control( 'wide', __( 'Wide images use 850 px (Gutenberg "wide" alignment)', 'tourbook' ), '' );
 		$this->end_controls_section();
 
 		$sel = '{{WRAPPER}} .tb-rep';
 		$this->start_controls_section( 'style', array( 'label' => __( 'Text', 'tourbook' ), 'tab' => Controls_Manager::TAB_STYLE ) );
-		$this->add_control( 'style_note', array( 'type' => Controls_Manager::RAW_HTML, 'raw' => esc_html__( 'Empty = built-in look: News Cycle, 18 px (15 px on phones), 640 px wide.', 'tourbook' ) ) );
+		$this->add_control( 'style_note', array( 'type' => Controls_Manager::RAW_HTML, 'raw' => esc_html__( 'Empty = built-in look: News Cycle, 18 px (15 px on phones), line height 1.6, paragraph spacing 20 px, the width of the column.', 'tourbook' ) ) );
 		$this->add_group_control( \Elementor\Group_Control_Typography::get_type(), array( 'name' => 'text', 'label' => __( 'Typography', 'tourbook' ), 'selector' => $sel . ', ' . $sel . ' p, ' . $sel . ' li, ' . $sel . ' blockquote' ) );
 		$this->add_control( 'text_color', array( 'label' => __( 'Text colour', 'tourbook' ), 'type' => Controls_Manager::COLOR, 'selectors' => array( $sel => 'color: {{VALUE}};' ) ) );
 		$this->add_control( 'link_color', array( 'label' => __( 'Link colour', 'tourbook' ), 'type' => Controls_Manager::COLOR, 'selectors' => array( $sel . ' a' => 'color: {{VALUE}};' ) ) );
-		$this->add_responsive_control( 'width', array( 'label' => __( 'Text width', 'tourbook' ), 'type' => Controls_Manager::SLIDER, 'size_units' => array( 'px' ), 'range' => array( 'px' => array( 'min' => 320, 'max' => 1000 ) ), 'selectors' => array( $sel => 'max-width: {{SIZE}}{{UNIT}};' ) ) );
+		$this->add_control( 'width_preset', array( 'label' => __( 'Text width', 'tourbook' ), 'type' => Controls_Manager::SELECT, 'default' => '', 'options' => array( '' => __( 'Width of the column (like the Text Editor)', 'tourbook' ), '640px' => __( '640 px (narrow)', 'tourbook' ), '850px' => __( '850 px (wide)', 'tourbook' ) ), 'selectors' => array( $sel => 'max-width: {{VALUE}};' ) ) );
+		$this->add_responsive_control( 'width', array( 'label' => __( 'Text width (custom)', 'tourbook' ), 'type' => Controls_Manager::SLIDER, 'size_units' => array( 'px' ), 'range' => array( 'px' => array( 'min' => 320, 'max' => 1000 ) ), 'selectors' => array( $sel => 'max-width: {{SIZE}}{{UNIT}};' ) ) );
 		$this->add_group_control( \Elementor\Group_Control_Typography::get_type(), array( 'name' => 'heading', 'label' => __( 'Headings', 'tourbook' ), 'selector' => $sel . ' h2, ' . $sel . ' h3, ' . $sel . ' h4' ) );
 		$this->add_group_control( \Elementor\Group_Control_Typography::get_type(), array( 'name' => 'caption', 'label' => __( 'Image captions (built-in 14 px)', 'tourbook' ), 'selector' => $sel . ' figcaption' ) );
 		$this->end_controls_section();
@@ -398,13 +399,15 @@ class Tourbook_Widget_Report extends Tourbook_Widget {
 			return;
 		}
 		$s    = $this->get_settings_for_display();
-		$html = tourbook_report_html( $t['id'] );
+		$GLOBALS['tourbook_report_widget'] = true; // Photos are placed with the Tour photos widget, not filled in here.
+		$html                              = tourbook_report_html( $t['id'] );
+		unset( $GLOBALS['tourbook_report_widget'] );
 		if ( 'yes' !== $s['show_intro'] ) {
 			$html = preg_replace( '#<p[^>]*class="[^"]*tb-intro[^"]*"[^>]*>.*?</p>#s', '', $html, 1 );
 		}
 		if ( '' === trim( wp_strip_all_tags( $html ) ) && false === strpos( $html, '<img' ) ) {
 			if ( \Elementor\Plugin::$instance->editor->is_edit_mode() ) {
-				echo '<p class="tb-empty">' . esc_html__( 'The report is empty. Write it in the normal WordPress editor of this tour (Edit tour → Gutenberg), then reload the preview.', 'tourbook' ) . '</p>';
+				echo '<p class="tb-empty">' . esc_html__( 'The report is empty. Write it in the normal WordPress editor of this tour (Edit tour → Gutenberg), then reload the preview. If it was written before, restore it from the revisions of the tour.', 'tourbook' ) . '</p>';
 			}
 			return;
 		}

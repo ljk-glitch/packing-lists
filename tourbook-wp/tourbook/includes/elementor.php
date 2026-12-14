@@ -126,6 +126,7 @@ function tourbook_elementor_design() {
 		$sec( array( tourbook_el_widget( 'tourbook-header', array( 'show_image' => 'yes', 'show_title' => '', 'show_kicker' => '', 'show_sub' => '' ) ) ), false ),
 		$sec( array( tourbook_el_widget( 'tourbook-stats' ) ) ),
 		$sec( array( tourbook_el_widget( 'tourbook-report' ) ) ),
+		$sec( array( tourbook_el_widget( 'tourbook-photos', array( 'layout' => 'mosaic' ) ) ), false ),
 		$sec( array( $head( __( 'route', 'tourbook' ) ), tourbook_el_widget( 'tourbook-route', array( 'show_heading' => '', 'show_map' => 'yes', 'show_profile' => 'yes' ) ) ) ),
 		$sec( array( tourbook_el_widget( 'tourbook-facts' ) ) ),
 		$sec( array( tourbook_el_widget( 'tourbook-gpx' ), tourbook_el_widget( 'tourbook-pager' ) ) ),
