@@ -21,8 +21,8 @@ Status of the match with the original Elementor reports (plugin 1.3.58, Open PR,
 |---|---|---|
 | Font | News Cycle 400, 18 px, 15 px on phones | Confirmed |
 | Width | width of the parent column (Style tab: 640 / 850 px / custom) | Confirmed (Loris: width and wrapping correct in 1.3.57) |
-| Line height | 1.75 (31.5 px at 18 px) | Measured: about 31 px in the screenshot, Loris: "approximately 32 px"; the original Elementor widget sets **no** line height (read from `post-125.css`), so the original comes from the kit (`post-3.css`) or the theme: **Unresolved** until `post-3.css` or a computed value is sent |
-| Paragraph spacing | 0.6 em (10.8 px at 18 px) | The original Elementor rule is `p{margin-block-end:10px}` (read from `post-125.css`, a rule, not a computed value). The plugin's 0.6 em is 0.8 px more; **Open: Loris decides** whether to change it to 10 px |
+| Line height | 1.75 (31.5 px at 18 px) | Measured: about 31 px in the screenshot, Loris: "approximately 32 px"; **Measured live (Safari inspector, Pizzo Lucendro, old Elementor layout, 2026-12-14): line height 1.75, set by the plugin rule `.single-tour .elementor-widget-text-editor p {line-height:var(--tb-lh,1.75) !important}` in `tourbook.min.css`**. Elementor itself sets none. Settled for this layout |
+| Paragraph spacing | 0.6 em (10.8 px at 18 px) | Measured live on the old Elementor layout: bottom margin **10 px** (Elementor rule `p{margin-block-end:10px}` in `post-125.css`), top margin 18 px, no padding. The 18 px is 1 em: the browser's default paragraph margin, which nothing overrides (inferred from the absence of any rule in the inspector, **Unverified**). The plugin's own 0.6 em (10.8 px) applies to the Tour report widget and the block editor, not to this layout. Open only if Loris wants the widget to use 10 px |
 | Spacing set in the editor | always wins: block gap, per-block margin and padding override the defaults above (the plugin sets only the bottom paragraph margin; photo and gallery defaults are zero-specificity) | Implemented in 1.3.59 |
 | Letter spacing, colour | inherited from Elementor kit, colour #3a3a3a | Colour as in the saved template; the widget sets no letter spacing (`post-125.css`); kit or theme value **Unresolved** |
 
@@ -171,12 +171,12 @@ No styling decision is taken in this file.
 
 | Value | Status | Needed |
 |---|---|---|
-| Narrative line height | not in `post-125.css` or `post-3.css` | computed `line-height` of a narrative paragraph (Safari inspector), or the theme CSS |
+| Narrative line height | **settled**: 1.75 from the plugin (`--tb-lh`), measured live | nothing |
 | Letter spacing | none in `post-125.css` or `post-3.css`, so none is set by Elementor (settled: no Elementor value to copy) | computed value only if it looks wrong |
-| Heading space 60 / 37 px | not fully explained: sections 16 px padding + 20 px widget gap | computed margin and padding of the heading and its parent (Safari inspector) |
+| Heading space 60 / 37 px | probably explained, **Unverified**: heading to text 20 px widget gap + 18 px paragraph top margin = 38 px (measured about 37); before a heading about 10 + 20 + 16 + 16 = 62 px (measured about 60) | computed margins of a heading only if the numbers matter |
 | Day label colour | **settled**: Loris chose the kit grey `#6B6B6B` (2026-12-14); the plugin still renders `#6e6e6e` | a plugin CSS change and a new zip, only if Loris wants it |
 | XS preset missing in the Gutenberg picker | confirmed missing on 1.3.79 (Loris); **decided: keep the workaround** (`tb-date` / *Day label* style / `tb-t-xs`), no investigation | nothing |
-| Paragraph spacing 10.8 px vs original 10 px; caption colour and line height | differences found, no decision | Loris decides |
+| Plugin's report widget spacing 0.6 em (10.8 px) vs 10 px on the old layout; caption colour and line height | differences found, no decision | Loris decides |
 
 ## How to settle the Unresolved values
 
