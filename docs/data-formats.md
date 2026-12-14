@@ -12,10 +12,10 @@ Stored in `localStorage["avy.tours.v1"]` as an array. Defaults come from `blank(
 | `date` | `YYYY-MM-DD` | **Yes** |
 | `name` | Tour name | **Yes** (post title) |
 | `region` | Regions joined with ", " (SLF warning region, or a European country); derived from `regions[]` when that exists | **Yes** (text, as is) |
-| `regions[]` | Open PR (`debrief-v26`): up to 8 regions of one tour (SLF regions auto-detected for Swiss tracks, countries picked by hand); each counts once in the region statistics of the app | No (only the joined `region` string goes public) |
-| `kind` | `""` (ski tour), `"run"` or `"ride"` (Open PR, `debrief-v26`) | **Yes** (→ activity `ski` / `run` / `ride`; rides carry no avalanche fields) |
+| `regions[]` | merged (`debrief-v26`): up to 8 regions of one tour (SLF regions auto-detected for Swiss tracks, countries picked by hand); each counts once in the region statistics of the app | No (only the joined `region` string goes public) |
+| `kind` | `""` (ski tour), `"run"` or `"ride"` (merged, `debrief-v26`) | **Yes** (→ activity `ski` / `run` / `ride`; rides carry no avalanche fields) |
 | `passes[]`, `passesChecked` | Passes the track crosses `{n,e,lat,lon}`: rides always, runs/hikes/ski tours only after *Find passes (saddles)* (`debrief-v34`). Found in the browser (swisstopo `Strassenpass`/`Pass` names for rides, `Pass` only for other activities, OpenStreetMap `mountain_pass` elsewhere, track within 120 m) | **Yes**, names and heights only, as the text `_tb_passes` ("Name (2164 m), …") |
-| `el`, `mv` | Open PR: elapsed time (first to last timestamp of the FIT track) and the imported moving time, kept so the time can be switched back; `dur` is always the time in use | No (only `dur`) |
+| `el`, `mv` | merged: elapsed time (first to last timestamp of the FIT track) and the imported moving time, kept so the time can be switched back; `dur` is always the time in use | No (only `dur`) |
 | `danger`, `dangerSub` | SLF level 1-5, `-`/`=`/`+` | **Yes** (not for runs) |
 | `problems[]` | `newsnow`, `wind`, `pwl`, `wet`, `glide` | **Yes**, as text in "Conditions" (not for runs) |
 | `wind`, `vis`, `temp`, `newsnow` | Weather and snow enums | **Yes**, as text in "Conditions" |
@@ -25,7 +25,7 @@ Stored in `localStorage["avy.tours.v1"]` as an array. Defaults come from `blank(
 | `startCity` | Start town from Nolio | **Yes** (`start`) |
 | `plan` | `asplanned`, `safer`, `turned`, `bigger` | Only whether it equals `turned` (→ `turned` flag) |
 | `trk` | Encoded GPS track `{v,t0,p}` | **Yes, indirectly**: stored privately, only the privacy-cut part becomes public |
-| `stages[]` | Multi-day adventure (optional, merged in PR 39): one entry per Nolio activity `{nolio, sport, date, name, dist, gain, dur, mv, el, maxElev, trk, peaks, passes, sup, label}`; `sup:1` marks supplementary training (**Open PR**; absent = primary stage). The tour's totals, dates, summits and route use primary stages only; supplementary stages keep everything for the yearbook, at most 30, no duplicate `nolio` ids. The tour's own `dist`, `gain`, `dur`, `maxElev` are then the sums over the stages (highest point = maximum), `date` the first and `dateEnd` the last stage date, `trk` is empty (each stage keeps its own track). Calendar days = `dateEnd` − `date` + 1, so rest days count. Records without `stages` are unchanged. | **Yes, only** `date`, `sport`, `dist`, `gain`, `dur`, `maxElev`, `sup`, and `trk` of primary stages; stage `name` and everything else is dropped |
+| `stages[]` | Multi-day adventure (optional, merged in PR 39): one entry per Nolio activity `{nolio, sport, date, name, dist, gain, dur, mv, el, maxElev, trk, peaks, passes, sup, label}`; `sup:1` marks supplementary training (**merged**; absent = primary stage). The tour's totals, dates, summits and route use primary stages only; supplementary stages keep everything for the yearbook, at most 30, no duplicate `nolio` ids. The tour's own `dist`, `gain`, `dur`, `maxElev` are then the sums over the stages (highest point = maximum), `date` the first and `dateEnd` the last stage date, `trk` is empty (each stage keeps its own track). Calendar days = `dateEnd` − `date` + 1, so rest days count. Records without `stages` are unchanged. | **Yes, only** `date`, `sport`, `dist`, `gain`, `dur`, `maxElev`, `sup`, and `trk` of primary stages; stage `name` and everything else is dropped |
 | `dateEnd` | Last day of a multi-day adventure | **Yes** (`date_end`), only together with stages |
 | `peaks[]` | Summits reached `{n,e,lat,lon}` | **Yes** (peak terms; lat/lon only used for profile labels, stored on the peak term) |
 | `peakNear` | `{n,e,d}` nearest summit not reached | **Yes** only as the "goal" of a turned-back tour without summits |
@@ -93,7 +93,7 @@ Source of truth: `tourbook_debrief_public()` in `tourbook-wp/tourbook/includes/i
 | `dur` | `_tb_time` | must match `H:MM` / `HHH:MM` |
 | `startCity` | `_tb_start` | text |
 | `plan` | `_tb_turned` | set only if value is `turned` |
-| `passes` | `_tb_passes` (text) | every activity (1.3.79, Open PR; before: rides only); ≤ 40 passes, name ≤ 80 chars with commas and tags removed, height 1-8999 |
+| `passes` | `_tb_passes` (text) | every activity (1.3.79, merged; before: rides only); ≤ 40 passes, name ≤ 80 chars with commas and tags removed, height 1-8999 |
 | `stages[]` | `_tb_stages` (public numbers: date, sport id, km, gain, time, high, and for supplementary stages the public `label`, ≤ 30 chars; the stage `name` is still never imported) and the stage tracks as separate segments of `_tb_raw` (private, boundaries in `_tb_segs`) | ≤ 30 stages; per stage the same `trk` rules as below; stage distance ≤ 1000 km; tour distance ≤ 5000 km when stages exist |
 | `dateEnd` | `_tb_date_end` | valid date after `date`, only with stages |
 | `trk` | `_tb_raw` (private) | `p` must match `^[\x3f-\x7e]+$`; decoded; < 2 points → ignored; ≤ 20 000 points kept |

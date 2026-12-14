@@ -1,5 +1,7 @@
 # Security audit report: Tour Debrief, sync and Tour Book plugin
 
+> **Status 2026-12-14:** this report describes the first audit (hardening PR 32, now merged; plugin 1.3.44). It was not rewritten. Current code is debrief-v36 / plugin 1.3.79; what changed and what was re-tested is in `TEST-RESULTS.md`, `ARCHITECTURE.md` and `SECURITY-LIMITATIONS.md`, and the reviewer brief is `CODEX-BRIEF.md`.
+
 Base commit (before hardening): `b3895eb`. Hardening is the series of commits on branch `claude/project-thread-2v8cwl` (PR #32, **not merged** when this was written); `git log b3895eb..HEAD` lists them. Release-hardening round 2 (sync local-write failure, photo cleanup retry, test fixtures) is in the commit that adds findings 26 and 27.
 
 This report is written by the same party that made the fixes. It is not an independent audit, and passing tests do not show the apps are secure. See `SECURITY-LIMITATIONS.md`.

@@ -11,7 +11,7 @@ Minimalist editorial personal mountain journal, not an athlete portfolio or dash
 | Use | Font | Size / weight |
 |---|---|---|
 | Tour title (T3 style) | Space Grotesk, bundled (`assets/fonts`, SIL OFL, latin subset, loaded as "Tourbook Grotesk", no Google request) | 34 px, 300 with 700 for the bold line, tight line height 1.05 |
-| **Shared tokens (Open PR, 1.3.56)** | `assets/tourbook-tokens.css` defines `--tb-fs-xs/s/m/l/xl/xxl` = 11 / 14 / 16 / 18 (15 on phones) / 24 / 32 (28 on phones) px, `--tb-font-text` (News Cycle), `--tb-font-head` (Roboto), `--tb-w-narrow` 640 px, `--tb-w-wide` 850 px. Fonts bundled (News Cycle 400/700, Roboto variable, latin, SIL OFL, no Google request). Used by the front end, the Elementor widgets and the tour editor; scoped to tour pages, Tour book widgets and the tour editor | see below |
+| **Shared tokens (merged, 1.3.56)** | `assets/tourbook-tokens.css` defines `--tb-fs-xs/s/m/l/xl/xxl` = 11 / 14 / 16 / 18 (15 on phones) / 24 / 32 (28 on phones) px, `--tb-font-text` (News Cycle), `--tb-font-head` (Roboto), `--tb-w-narrow` 640 px, `--tb-w-wide` 850 px. Fonts bundled (News Cycle 400/700, Roboto variable, latin, SIL OFL, no Google request). Used by the front end, the Elementor widgets and the tour editor; scoped to tour pages, Tour book widgets and the tour editor | see below |
 | Narrative (Tour report widget, editor) | News Cycle | L: 18 px, 15 px on phones, 400, line height 1.6, paragraph spacing 20 px, width of the parent column (optional 640 / 850 px in the Style tab); report headings Roboto 24 px bold |
 | Tour facts and conditions (widget) | Roboto (unchanged) | 16 px, semibold, as before |
 | Image captions | News Cycle | S: 14 px, 400 (was Roboto 13) |

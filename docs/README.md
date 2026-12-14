@@ -8,7 +8,8 @@ Written 2026-12-09 and reconciled with the released state of `main` of `ljk-glit
 | Tag | Meaning |
 |---|---|
 | **Implemented** | Found in the code on `main` and read during this documentation pass. |
-| **Open PR** | Exists in an unmerged pull request. Not live. (None is open for code at the time of the last reconciliation.) |
+| **Open PR** | Exists in an unmerged pull request. Not live. (None is open for code as of 2026-12-14.) |
+| **merged** | In `main`. For the apps that means published (GitHub Pages); for the plugin it means built into the zip, whether Loris installed it on the live site is **Unverified** unless stated. |
 | **Planned** | Wished for (roadmap, memory notes) but not found in code. |
 | **Unverified** | Cannot be inspected from the repositories (hosting, DNS, live settings). Needs a manual check. See [hosting.md](hosting.md#manual-verification-checklist). |
 

@@ -81,7 +81,7 @@ Rotation routine: every six months for all credentials. Last done 9 December 202
 
 ## Tour report widget in an existing Elementor layout
 
-Open PR (plugin 1.3.49). Write the report in the normal WordPress editor of the tour (intro paragraph, text, photos, galleries). Then show it in Elementor:
+merged (plugin 1.3.49). Write the report in the normal WordPress editor of the tour (intro paragraph, text, photos, galleries). Then show it in Elementor:
 
 1. Edit the tour with Elementor. In the section that holds the report text, delete the old *Text Editor* widget (and the separate intro text and photos widget if the block content now carries them).
 2. Search the widget panel for *Tour report* (category Tour book) and drag it in. Keep the section content width at 640 px.
@@ -93,14 +93,14 @@ Since 1.3.54 the *Tour report* widget shows only what is written in the editor; 
 
 ## Shared typography in Elementor
 
-Open PR (plugin 1.3.56). The plugin does not write into Elementor's site settings. Two ways to use the shared sizes:
+merged (plugin 1.3.56). The plugin does not write into Elementor's site settings. Two ways to use the shared sizes:
 
 1. **CSS class (nothing to configure):** select a widget → Advanced → CSS Classes → type one of `tb-t-xs`, `tb-t-s`, `tb-t-m`, `tb-t-l`, `tb-t-xl`, `tb-t-xxl` (size), `tb-t-text` (News Cycle 400), `tb-t-head` (Roboto 700), or `tb-t-date` (XS, News Cycle, capitals: for the day label "DAY 03 · 17.06.2026"). Phones get the mobile value automatically (L = 15 px, XXL = 28 px). Typography set in the widget's own Style tab still wins.
 2. **Global Fonts (optional):** Elementor menu → Site Settings → Global Fonts → Custom Fonts → add XS 11, S 14, M 16, L 18 (phone 15), XL 24, XXL 32 (phone 28), family News Cycle (Roboto for XL/XXL), weight 400/700. Then pick them in any widget's Typography globe icon. The values are copies; the plugin's source of truth is `assets/tourbook-tokens.css`.
 
 In the tour editor (Gutenberg) the block sidebar → Typography shows the same six sizes.
 
-## Clean tour page (Open PR, plugin 1.3.63)
+## Clean tour page (merged, plugin 1.3.63)
 
 A tour page must start with the logo: no theme header or menu, no second title, no date, no theme space above.
 
@@ -108,7 +108,7 @@ A tour page must start with the logo: no theme header or menu, no second title, 
 - **If a theme element still shows** on a new tour: Inspect the element, note its class or id and add it to the `body.tb-clean :is(...)` rule in `assets/tourbook.css` (then rebuild the CSS). Theme and Elementor Pro header settings are not readable from here (Unverified).
 - Tours without Elementor use the plugin template `templates/tour-clean.php`; Elementor-built tours use their page layout (Tour book → Tour pages) and the CSS hides the theme header.
 
-## Writing a report: hybrid Gutenberg and Elementor workflow (Open PR, 1.3.63)
+## Writing a report: hybrid Gutenberg and Elementor workflow (merged, 1.3.63)
 
 1. **Write in Gutenberg** (the tour's normal editor): the new tour starts with one empty stage (add the intro later in Elementor). Add more stages with the block inserter → Patterns → *Tour Book – Stage*. Narrative paragraphs, photos and galleries can be added, moved and deleted freely.
 2. **Day label:** a paragraph with the *Day label* style (Styles panel), the class `tb-date`, or the XS size; all look the same.
@@ -116,7 +116,7 @@ A tour page must start with the logo: no theme header or menu, no second title, 
 4. **Elementor is optional:** use it only for advanced gallery arrangements and final visual tweaks. The *Tour report* widget shows the Gutenberg text with the same typography; Elementor saves never overwrite the Gutenberg content.
 5. **One editor at a time.** The WordPress editor saves the text (post content), Elementor saves the layout (its own data); each tab works from the copy it loaded. With both open, a later save or autosave from the older tab can overwrite what the other saved. Rule: finish in one editor, press Update, close that tab, then open the other (or reload it) before continuing. The plugin already stops an Elementor save from replacing the written text (since 1.3.49), but not a stale block-editor tab from replacing text, and not a stale Elementor tab from replacing the layout. WordPress's "someone is editing" lock does not warn when it is the same user in two tabs, so the plugin cannot cheaply detect this (**Planned** only if it keeps happening: a notice when the tour was saved by the other editor after this tab loaded).
 
-## Tour editor: cannot type, or the canvas is tiny (Open PR, plugin 1.3.72)
+## Tour editor: cannot type, or the canvas is tiny (merged, plugin 1.3.72)
 
 1. Collapse the *Tour details* box (since 1.3.70 it starts collapsed): its panel can take most of the editor height, and the console or a small window leave almost no canvas.
 2. The plugin version is in the title of that box. A red-flag badge in the bottom-left corner appears only if the editor script did not run or a lock was found; add `&tbdebug=1` to the editor address to always show the check.
@@ -128,6 +128,18 @@ Clean page on an old Elementor tour (plugin 1.3.75): turning it on also makes su
 Adjusting spacing yourself in Elementor (fallback): edit the tour with Elementor, click a section's six-dot handle, Layout/Advanced tab: *Padding* (top/bottom) and *Margin* of the section; the logo section should be 17/16/0/16 px, the title (Tour header) section 16/12/16/12 px; the same dialog has *Height* (should be Default). A fixed height or a Spacer/empty widget above the logo makes the gap. **Elementor layout overview** in the Tour details box lists these values for every section, to compare Andorra with a good tour (plugin 1.3.76).
 
 Why an old tour can look different from a new one (plugin 1.3.77): a new tour has the Elementor page layout (Tour book → Tour pages) as its page template; an old tour may have none, and the theme's single-post template (Single Posts in the editor sidebar, *Template*) then adds its own header, title, date and spacing. *Use clean page* sets the same Elementor template on such a tour; *use old page* puts the old value back. You can also pick the template yourself: block editor sidebar → Template (or Elementor → page settings → Layout: *Elementor Full Width*).
+
+## Re-import a tour that was deleted in WordPress
+
+The automatic import skips every debrief id listed in the option `tourbook_seen`, so a deleted tour does not come back by itself. Steps (Implemented, `import.php`):
+
+1. In the debrief app: Data → Export backup (`.json`). For a ride-only file untick the peak register.
+2. In WordPress: Tour book → Import debriefs, upload that file. The import fills a new draft from the record.
+3. Photos are not part of the backup; add them again from the inbox or the media library.
+
+## Debrief app stuck on an old version
+
+The Data tab shows *App version: debrief-vN* (same as the cache name in `debrief/sw.js`). If it is older than the latest release: on a Mac use Cmd+Option+R in Safari (reload without cache). On iPhone close the bookmark tab and open it again online. **Never clear Safari website data**: tours are stored there and would be lost. An old version that syncs can overwrite newer fields: since `debrief-v34` on an equal `updated` timestamp the copy with more data wins, but fields an old version drops can still be lost on a device that never updated. Which device ran an old version on 2026-12-14 is unidentified.
 
 ## Debugging the live site
 

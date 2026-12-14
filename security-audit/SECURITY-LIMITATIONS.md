@@ -12,9 +12,18 @@ Nothing here is claimed secure. This file is written to be safe in a public repo
 7. 31 `phpcs:ignore EscapeOutput` suppressions in the plugin are covered by dynamic tests (17 output surfaces) but were not each reviewed one by one.
 8. Static pages cannot hold secrets; anyone with an unlocked device can use the apps.
 
+## Added for the second audit (2026-12-14, debrief-v36 / plugin 1.3.79)
+9. **Pass and summit look-up sends track coordinates** (windows of the route, bbox) from the browser to swisstopo and to public Overpass servers. This is a deliberate privacy trade-off of the owner; the data leaves the device only when the look-up runs. Debrief CSP `connect-src https:` stays broad.
+10. **Old app versions on a second device** can sync a stripped copy. Since `debrief-v34` the copy with more data wins on an equal timestamp; a device that never updates can still drop fields. One such device is not identified.
+11. **Plugin edits Elementor layouts** (clean page, report widget insertion) on explicit admin action. Original data is backed up in post meta and restorable; behaviour on layouts other than the owner's two was tested with fixtures only.
+12. **New admin actions** (`clean-page.php`, `elementor.php`) check capability and nonce in the code (read by hand), but have no dynamic security test in `tests/`.
+13. **Plugin 1.3.79 was never run in a real WordPress by the author's tests**: its checks are plain php with stubs (`clean-page-checks`, `cycling-checks`, `multiday-checks`, `photo-ack-checks`). The WordPress-based suites (security 51, privacy 27, webp 15, handoff 33 checks, run on 1.3.44-1.3.45 with WordPress 6.7.12) were **not re-run** because this sandbox has no WordPress, database or Imagick.
+14. Photo and track privacy stripping in PHP is unchanged from the first audit; Imagick paths remain untested.
+
 ## Not tested
 - WebKit/Safari (no binary in the sandbox) and any real iOS device.
 - HEIC photos (no decoder). The app re-encodes through a canvas, so behaviour depends on the browser.
 - Real GitHub (rate limits, conflicts) and real Nolio: simulated by in-memory fakes only.
 - Elementor-rendered pages, Wordfence, real hosting, the live site, real credentials and real records (by instruction).
 - A full multi-browser matrix; GPX import in Debrief (the feature does not exist).
+- Live swisstopo, Overpass and Nolio answers (sources stubbed; sandbox network blocks them).
