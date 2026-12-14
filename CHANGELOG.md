@@ -2,6 +2,10 @@
 
 Newest first. Update in the same PR as every change (project rule). Plugin history before 2026-12-09 is in `tourbook-wp/README.md`.
 
+## 2026-12-14 · Plugin 1.3.85: built-in design for new tours has a pre-loaded intro text window (Open PR, stacked on PR 66)
+
+- Loris's request (replaces the Subtitle restyle of PR 67/1.3.84, which is not wanted any more): a Text Editor widget in its own section below the facts strip, set up like the intro of Pizzo Lucendro (his screenshot of the widget): News Cycle 21 px bold, 16 px on phones, centred, class `tb-intro` (grey from the plugin CSS), placeholder text to overwrite. The Lucendro values are used as seen in the screenshot (21 px, matches STYLE_GUIDE intro text row); line height was empty there. Existing tours and the saved template file are unchanged (new tours only). Test: `tests/design-checks.php`. **Unverified** on the live site. Rollback `tourbook-1.3.83.zip`.
+
 ## 2026-12-14 · Plugin 1.3.83: new tours get the logo and the title block in one section (Open PR)
 
 - Cause (Loris: Andorra, Bikepack and a fresh test tour all had it): the built-in design for new tours (and the saved template file) put the logo in its own section and the title block in a second one (16 px padding), a gap the finished tour Pizzo Lucendro does not have. Now both are in one section with the finished tour's padding 17 / 16 / 0 / 16 px (from Loris's layout overview, 1.3.78). Existing tours are not touched. Test: `php tourbook-wp/tests/design-checks.php` (fails before, passes after). **Unverified** on the live site: Loris compares a fresh test tour with Pizzo Lucendro. The separate saved template `tourbook-tour-template.json` (project files, not in the repo) still has two sections; a tour made from a saved Elementor template (Tour book → Settings) keeps whatever that template has.
