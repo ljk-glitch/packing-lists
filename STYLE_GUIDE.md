@@ -165,6 +165,7 @@ Differences from what the plugin ships (read from `includes/clean-page.php` and 
 |---|---|---|
 | Topo line colour, summer / winter | `#b4532a` / `#2f5d9e` at 18 % opacity | existing, unchanged |
 | Topo line colour, rides (`activity` ride) | `#848482` (battleship grey) at 18 % opacity | decided by Loris 2026-12-14, hex chosen by Claude as the standard battleship grey, **confirm** |
+| Topo line colour per activity | changeable for each activity type in Tour book → Tour pages (colour picker, default shown); defaults: ski `#2f5d9e`, rides `#848482`, all others `#b4532a`; no per-tour override | requested by Loris 2026-12-14; stored in option `tourbook_design` key `topo` (only changed colours), CSS `body .tb-title.tb-act-<activity>` |
 | Title block height | min-height 2.1 em on the h1 (two lines at line height 1.05: 92 px desktop, 71 px mobile), content centred vertically, padding 30/22 px | decided by Loris 2026-12-14 (one-line titles as high as Pizzo Lucendro's two lines); the tour book overview title is excluded |
 
 ## Read from the original page (`post-125.css`, Pizzo Lucendro, 2026-12-14)

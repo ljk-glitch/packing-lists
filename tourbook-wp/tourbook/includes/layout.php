@@ -32,6 +32,7 @@ function tourbook_design_defaults() {
 		'webp'       => 1,    // Photos as WebP.
 		'img_max'    => 3000, // Longest side of the biggest copy (px).
 		'webp_q'     => 88,   // WebP quality (40-100).
+		'topo'       => array(), // Topo line colour per activity (hex), only the ones changed; see tourbook_topo_colour().
 		'redirect'   => 1,
 		'redirect_from' => 'tourbook',
 		'redirect_to'   => '/tour-book/',
@@ -59,6 +60,32 @@ function tourbook_editor_extras() {
 function tourbook_layout_template() {
 	$l = tourbook_design( 'layout' );
 	return in_array( $l, array( 'elementor_header_footer', 'elementor_canvas', 'default' ), true ) ? $l : 'elementor_header_footer';
+}
+
+/** Default topo line colour of an activity: rides battleship grey, winter blue, everything else summer red. */
+function tourbook_topo_default( $activity ) {
+	if ( 'ride' === $activity ) {
+		return '#848482';
+	}
+	return function_exists( 'tourbook_is_winter' ) && tourbook_is_winter( $activity ) ? '#2f5d9e' : '#b4532a';
+}
+
+/** Topo line colour of an activity: the colour set in Tour book → Tour pages, else the default. */
+function tourbook_topo_colour( $activity ) {
+	$set = tourbook_design( 'topo' );
+	if ( is_array( $set ) && isset( $set[ $activity ] ) && is_string( $set[ $activity ] ) && preg_match( '/^#[0-9a-f]{6}$/', $set[ $activity ] ) ) {
+		return $set[ $activity ];
+	}
+	return tourbook_topo_default( $activity );
+}
+
+/** CSS rules for the topo line colours (one per activity). Only hex colours and sanitised class names go in. */
+function tourbook_topo_css() {
+	$css = '';
+	foreach ( array_keys( tourbook_activities() ) as $a ) {
+		$css .= 'body .tb-title.tb-act-' . sanitize_html_class( $a ) . '{--tb-rule:' . tourbook_topo_colour( $a ) . '}';
+	}
+	return $css;
 }
 
 /** Sanitise the settings form. */
@@ -94,6 +121,13 @@ function tourbook_design_sanitize( $in ) {
 		'redirect_from' => isset( $in['redirect_from'] ) ? trim( preg_replace( '#[^a-z0-9/_-]#', '', strtolower( (string) $in['redirect_from'] ) ), '/' ) : $d['redirect_from'],
 		'redirect_to' => isset( $in['redirect_to'] ) ? tourbook_local_path( (string) $in['redirect_to'] ) : $d['redirect_to'],
 	);
+	$out['topo'] = array();
+	foreach ( array_keys( tourbook_activities() ) as $a ) {
+		$c = isset( $in['topo'][ $a ] ) && is_string( $in['topo'][ $a ] ) ? strtolower( trim( $in['topo'][ $a ] ) ) : '';
+		if ( preg_match( '/^#[0-9a-f]{6}$/', $c ) && $c !== tourbook_topo_default( $a ) ) {
+			$out['topo'][ $a ] = $c; // Only changed colours are stored; the rest follow the defaults.
+		}
+	}
 	if ( $out['wide'] < $out['text'] ) {
 		$out['wide'] = $out['text'];
 	}
@@ -125,6 +159,7 @@ add_action(
 			$d['pad_t'],
 			$d['pad_m']
 		);
+		$css .= tourbook_topo_css();
 		echo '<style id="tourbook-design">' . $css . "</style>\n"; // phpcs:ignore WordPress.Security.EscapeOutput -- numbers only.
 	},
 	4
@@ -297,6 +332,14 @@ function tourbook_design_page() {
 	$num( 'map_h_m', __( 'Route map height, phone', 'tourbook' ) );
 	echo '<tr><th scope="row"><label for="tbd_back_text">' . esc_html__( 'Link at the bottom', 'tourbook' ) . '</label></th><td><input id="tbd_back_text" name="back_text" class="regular-text" value="' . esc_attr( $d['back_text'] ) . '"><br><input name="back_url" class="regular-text" placeholder="' . esc_attr( tourbook_overview_url() ) . '" value="' . esc_attr( $d['back_url'] ) . '"><p class="description">' . esc_html__( 'Text and address of the link back to the tour book (address empty = the overview page). Text empty = no link.', 'tourbook' ) . '</p></td></tr>';
 	echo '<tr><th scope="row">' . esc_html__( 'Tour editor extras', 'tourbook' ) . '</th><td><label><input type="checkbox" name="editor_extras" value="1"' . checked( $d['editor_extras'], 1, false ) . '> ' . esc_html__( 'Size presets XS to XXL, the report look in the editor, the Day label style and the lock check', 'tourbook' ) . '</label><p class="description">' . esc_html__( 'Switch off to get the plain WordPress editor in tours (to find out whether one of these extras gets in the way of writing).', 'tourbook' ) . '</p></td></tr>';
+	echo '</tbody></table><h2>' . esc_html__( 'Topo line colour of the tour title', 'tourbook' ) . '</h2><table class="form-table"><tbody>';
+	foreach ( tourbook_activities() as $a => $label ) {
+		$cur = tourbook_topo_colour( $a );
+		if ( ! empty( $d['topo'][ $a ] ) && preg_match( '/^#[0-9a-f]{6}$/', (string) $d['topo'][ $a ] ) ) {
+			$cur = $d['topo'][ $a ];
+		}
+		echo '<tr><th scope="row"><label for="tbd_topo_' . esc_attr( $a ) . '">' . esc_html( $label ) . '</label></th><td><input id="tbd_topo_' . esc_attr( $a ) . '" name="topo[' . esc_attr( $a ) . ']" type="color" value="' . esc_attr( $cur ) . '"> <span class="description">' . esc_html( sprintf( /* translators: %s: hex colour */ __( 'Default %s', 'tourbook' ), tourbook_topo_default( $a ) ) ) . '</span></td></tr>';
+	}
 	echo '</tbody></table><h2>' . esc_html__( 'Photos', 'tourbook' ) . '</h2><table class="form-table"><tbody>';
 	echo '<tr><th scope="row">' . esc_html__( 'WebP', 'tourbook' ) . '</th><td><label><input type="checkbox" name="webp" value="1"' . checked( $d['webp'], 1, false ) . '> ' . esc_html__( 'Save new photos as WebP (JPEG and HEIC; PNG stays as it is)', 'tourbook' ) . '</label><p class="description">' . esc_html( wp_image_editor_supports( array( 'mime_type' => 'image/webp' ) ) ? __( 'This server can write WebP.', 'tourbook' ) : __( 'This server cannot write WebP, so photos stay as they are.', 'tourbook' ) ) . '</p></td></tr>';
 	$num( 'img_max', __( 'Longest side of the biggest copy', 'tourbook' ), 'px', 100, __( 'Bigger photos are scaled down to this when uploaded; this is also the copy the big view opens. Smaller sizes for phones are made automatically.', 'tourbook' ) );

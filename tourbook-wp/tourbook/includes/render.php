@@ -230,7 +230,7 @@ function tourbook_title_html( $t ) {
 		$main = $m[1];
 		$rest = $m[2];
 	}
-	$h = '<div class="tb-title tb-' . ( tourbook_is_winter( $t['activity'] ) ? 'winter' : 'summer' ) . ( 'ride' === $t['activity'] ? ' tb-ride' : '' ) . '">' . tourbook_contours( $t['id'] );
+	$h = '<div class="tb-title tb-' . ( tourbook_is_winter( $t['activity'] ) ? 'winter' : 'summer' ) . ' tb-act-' . sanitize_html_class( (string) $t['activity'] ) . '">' . tourbook_contours( $t['id'] );
 	$h .= '<h1 class="tb-el-title"><b>' . esc_html( $main ) . '</b>' . ( $rest ? '<span>' . esc_html( $rest ) . '</span>' : '' ) . '</h1></div>';
 	return $h;
 }
