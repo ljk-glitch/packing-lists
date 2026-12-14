@@ -100,7 +100,7 @@ Day label look can also come from the paragraph style *Day label* (`is-style-tb-
 | Image centring | figures and galleries centred in the column; wide images centred on the 850 px column | Implemented, not re-checked visually in 1.3.60 |
 | Spacing | figures and galleries 1.8 em above and below (zero-specificity top, so block gap and editor spacing win) | Implemented |
 | Gallery gap | 10 px (`--tb-gap`); mosaic 1 column up to 600 px | Implemented |
-| Captions | News Cycle 400, 14 px, centred, rgba(58,58,58,.7) | Confirmed |
+| Captions | News Cycle 400, 14 px, centred, rgba(58,58,58,.7) | Confirmed | (font confirmed again by Loris 2026-12-14: captions use the same font as the narrative, News Cycle). In the code: `tourbook.css` sets `font:400 var(--tb-fs-s)/1.35 var(--tb-font-text)` (News Cycle 14 px) on gallery and Elementor gallery captions and in the Tour report widget, and `tourbook-editor.css` in the editor. Not covered by a caption rule (**Unverified**, not rendered): a single image block's caption on a page that uses the clean template without the report widget; it may inherit the theme's figcaption font. Open: colour (`rgba(58,58,58,.7)` vs the original page's `#666`) and line height (1.35 vs 1.5) only |
 | Elementor galleries | columns 1 / 2 / 3 / 4; 4 or more become 2 on phones | Implemented |
 
 ## Colours
