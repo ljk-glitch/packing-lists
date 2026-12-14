@@ -1,5 +1,5 @@
 <?php
-/* Security + integration checks against a REAL WordPress (core 6.7 + MariaDB), GitHub mocked via the pre_http_request filter.
+/* Security + integration checks against a REAL WordPress (disposable local database), GitHub mocked via the pre_http_request filter.
    Synthetic tour, dummy token, a dummy photo. Needs /tmp/wp (see tests/README.md). Run: php tourbook-wp/tests/wp-handoff-checks.php */
 $_SERVER['HTTP_HOST'] = 'localhost:8080';
 require '/tmp/wp/wp-load.php';
@@ -21,7 +21,8 @@ $X = array( '<img src=x onerror=window.__x=1>', '"><svg onload=window.__x=2>', '
 $hostile = $tour; $hostile['id'] = 'xss1'; $hostile['name'] = $X[0] . ' ' . $X[2]; $hostile['region'] = $X[1]; $hostile['startCity'] = $X[3]; $hostile['peaks'] = array( array( 'n' => $X[0], 'e' => 2600 ), array( 'n' => $X[1], 'e' => 2700 ) ); $hostile['nolioName'] = $X[1];
 $doc = json_encode( array( 'app' => 'debrief', 'data' => array( 'avy.tours.v1' => array( $tour, $hostile ) ), 't' => new stdClass ) );
 $webp = file_get_contents( '/tmp/wptools/nogps.jpg' ); $gpsjpg = file_get_contents( '/tmp/wptools/gps.jpg' ); $webp_sha = sha1( 'blob ' . strlen( $webp ) . "\0" . $webp );
-$inbox = array( 'inbox/e2e1/k1-aaaaaaaaaaaa.jpg' => $webp, 'inbox/e2e1/k2-bbbbbbbbbbbb.jpg' => $gpsjpg );  // a clean photo and one that still carries GPS (must be refused)
+$inbox = array( 'inbox/e2e1/k1-aaaaaaaaaaaa.jpg' => $webp, 'inbox/e2e1/k2-bbbbbbbbbbbb.jpg' => $gpsjpg,
+	'inbox/e2e1/k3-cccccccccccc.jpg' => "\xFF\xD8\xFF" . str_repeat( 'broken', 200 ) );
 $calls = array();
 add_filter( 'pre_http_request', function ( $pre, $args, $url ) use ( &$calls, $doc, &$inbox, $DUMMY ) {
 	if ( false !== $pre ) { return $pre; } $calls[] = $url; $auth = $args['headers']['Authorization'] ?? '';
@@ -52,15 +53,44 @@ ok( 'E2E: repeated imports create no duplicate', $count() === $before + 2 );
 delete_transient( 'tourbook_inbox_lock' ); tourbook_inbox_run();
 $att1 = (array) get_option( 'tourbook_inbox_done' );
 ok( 'E2E: clean photo imported and recorded', isset( $att1['aaaaaaaaaaaa'] ) && $att1['aaaaaaaaaaaa'] > 0, json_encode( get_option( 'tourbook_inbox_last' ) ) );
-ok( 'E2E: photo that still has GPS is refused, not imported, not acknowledged', ! isset( $att1['bbbbbbbbbbbb'] ) );
+$expected = array( 'aaaaaaaaaaaa' => $webp_sha );
+if ( class_exists( 'Imagick' ) ) {
+	$expected['bbbbbbbbbbbb'] = sha1( 'blob ' . strlen( $gpsjpg ) . "\0" . $gpsjpg );
+}
+ok( 'E2E: tagged source really has GPS', true === tourbook_image_has_location( '/tmp/wptools/gps.jpg' ) );
+ok( 'E2E: broken input rejected and only cleanable images accepted', ! array_diff_key( $expected, $att1 ) && ! array_diff_key( $att1, $expected ) );
+foreach ( $expected as $key => $digest ) {
+	$attachment = (int) ( $att1[ $key ] ?? 0 );
+	$files = $attachment ? tourbook_image_files( $attachment ) : array();
+	$clean = $files && (int) wp_get_post_parent_id( $attachment ) === $pid;
+	foreach ( $files as $file ) {
+		$clean = $clean && getimagesize( $file ) && false === tourbook_image_has_location( $file );
+		echo 'Stored ' . basename( $file ) . ' ' . hash_file( 'sha256', $file ) . "\n";
+	}
+	ok( "E2E: readable GPS-free files on the correct parent for $key", $clean );
+}
 ok( 'E2E: photo attached to the tour it belongs to', (int) wp_get_post_parent_id( (int) $att1['aaaaaaaaaaaa'] ) === $pid );
 ok( 'E2E: draft photo list contains it', ! empty( $att1['aaaaaaaaaaaa'] ) && in_array( (int) $att1['aaaaaaaaaaaa'], array_map( 'intval', explode( ',', (string) get_post_meta( $pid, '_tb_photos', true ) ) ), true ) );
+$children = function () use ( $pid ) {
+	$ids = get_posts( array( 'post_type' => 'attachment', 'post_parent' => $pid, 'numberposts' => -1, 'post_status' => 'any', 'fields' => 'ids' ) );
+	$ids = array_map( 'intval', $ids );
+	sort( $ids );
+	return $ids;
+};
+$initial = $children();
+$expected_ids = array_map( 'intval', array_values( $att1 ) );
+sort( $expected_ids );
 delete_transient( 'tourbook_inbox_lock' ); tourbook_inbox_run();
-ok( 'E2E: repeating the photo import adds no duplicate', 1 === count( (array) get_posts( array( 'post_type' => 'attachment', 'post_parent' => $pid, 'numberposts' => -1, 'post_status' => 'any' ) ) ) );
+echo 'Attachment IDs before and after retry ' . wp_json_encode( array( $initial, $children() ) ) . "\n";
+ok( 'E2E: exactly one distinct attachment per accepted input and identical IDs after retry',
+	count( $initial ) === count( $expected ) && $initial === $expected_ids &&
+	$initial === $children() && $att1 === get_option( 'tourbook_inbox_done' ) );
 $rest = function ( $m, $route, $params = array() ) { $rq = new WP_REST_Request( $m, $route ); foreach ( $params as $k => $v ) { $rq->set_param( $k, $v ); } return rest_do_request( $rq ); };
 wp_set_current_user( 0 );
-$a = $rest( 'GET', '/tourbook/v1/photo-ack', array( 'ids' => 'aaaaaaaaaaaa,bbbbbbbbbbbb' ) )->get_data();
-ok( 'ACK: anonymous ask returns the git fingerprint of the imported file only', isset( $a['ack']->aaaaaaaaaaaa ) && $a['ack']->aaaaaaaaaaaa === $webp_sha && ! isset( $a['ack']->bbbbbbbbbbbb ), json_encode( $a ) );
+$a = $rest( 'GET', '/tourbook/v1/photo-ack', array( 'ids' => 'aaaaaaaaaaaa,bbbbbbbbbbbb,cccccccccccc' ) )->get_data();
+$ack = (array) ( $a['ack'] ?? array() );
+ksort( $ack );
+ok( 'ACK: exact source blob fingerprints of accepted files only', $ack === $expected, json_encode( $a ) );
 ok( 'ACK: bad / list-style requests rejected', 400 === $rest( 'GET', '/tourbook/v1/photo-ack', array( 'ids' => '*' ) )->get_status() && 400 === $rest( 'GET', '/tourbook/v1/photo-ack', array() )->get_status() );
 ok( 'ACK: the old public id list no longer exists', 404 === $rest( 'GET', '/tourbook/v1/photo-ids' )->get_status() );
 /* ---- draft invisible to the public; publish: no private data in any public surface ---- */

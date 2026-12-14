@@ -120,8 +120,8 @@ const durMin=d=>{ const m=/^(\d+):(\d{2})$/.exec(d||""); return m?+m[1]*60+ +m[2
    calendar days from first to last stage date (rest days count as days). Average speed is distance / moving time, not a mean of speeds. */
 function stageTotals(stages){
   let dist=0,gain=0,min=0,hi=0,d0="",d1=""; const sup={};
-  const all=stages||[], prim=all.filter(s=>!s.sup), main=prim.length?prim:all; // the headline journey = primary stages only
-  for(const s of all) if(s.sup&&prim.length){ // supplementary: separate totals per sport, never in the headline
+  const all=stages||[], prim=all.filter(s=>!s.sup), main=prim; // the headline journey = primary stages only
+  for(const s of all) if(s.sup){ // supplementary: separate totals per sport, never in the headline
     const k=sup[s.sport||"other"]||(sup[s.sport||"other"]={sport:s.sport||"other",n:0,dist:0,gain:0,min:0}); k.n++; k.dist+=parseFloat(s.dist)||0; k.gain+=parseFloat(s.gain)||0; k.min+=durMin(s.dur);
   }
   for(const s of main){
@@ -173,6 +173,15 @@ function cleanTour(t){
   return {tour:o,ignored:ign};
 }
 
+// Do not normalize a legacy journey into fewer activities or an empty headline.
+function needsStageReview(t){
+  if(!isObj(t)||!Array.isArray(t.stages)||!t.stages.length) return false;
+  const stages=cleanStages(t.stages);
+  if(stages.length!==t.stages.length || !stages.some(s=>!s.sup)) return true;
+  const totals=stageTotals(stages);
+  return [t,...t.stages,totals].some(s=>Number(String(s.dist).replace(",","."))>5000 ||
+    Number(String(s.gain).replace(",","."))>50000 || parseInt(s.dur,10)>999);
+}
 /* A list of records. Bad ones are dropped and counted, never repaired into something executable. */
 function cleanTours(list){
   const out=[], seen=new Set(); let dropped=0, ignored=0;
@@ -197,6 +206,7 @@ function parseBackup(text){
     list=data.tours;
   } else throw new Error("Not a backup");
   if(!Array.isArray(list)) throw new Error("No tours found");
+  if(list.some(needsStageReview)) throw new Error("Review primary stages, workout IDs and journey limits in a copy before import.");
   const r=cleanTours(list); return r;
 }
 
@@ -263,7 +273,9 @@ const SECRET_KEYS=["avy.nolio.key","nolio.key"];
 function validateKey(k,v){
   if(SECRET_KEYS.includes(k)) return undefined;     // credentials are never synced
   switch(k){
-    case KEYS.tours: { const r=cleanTours(v); return r.bad?undefined:r.list; }
+    case KEYS.tours: {
+      if(Array.isArray(v)&&v.some(needsStageReview)) throw new Error("Cloud stages need review. Sync paused.");
+      const r=cleanTours(v); return r.bad?undefined:r.list; }
     case KEYS.tombs: return cleanTombs(v);
     case KEYS.meta: return isObj(v)?{lastExport:int(v.lastExport,0,4e12)||0}:undefined;
     case KEYS.nolio: return isObj(v)&&Array.isArray(v.skip)?{skip:v.skip.filter(isId).slice(-300)}:undefined;
@@ -282,6 +294,7 @@ function syncMerge(localLs,remoteLs,now){
   const P=s=>{ try{ return s==null?null:JSON.parse(s); }catch(e){ return null; } };
   const lt=cleanTours(P(localLs[KEYS.tours])||[]).list, rt=cleanTours(P(remoteLs[KEYS.tours])||[]).list;
   const m=mergeTours(lt,rt,P(localLs[KEYS.tombs]),P(remoteLs[KEYS.tombs]),now);
+  if(m.tours.length>LIM.tours) throw new Error("Too many tours. Sync paused.");
   const ls={}; ls[KEYS.tours]=JSON.stringify(m.tours); ls[KEYS.tombs]=JSON.stringify(m.tombs);
   return {ls,replaced:m.replaced};
 }
@@ -361,15 +374,24 @@ function parseFit(buf){
 
 /* Recoverable history on this device only (not synced, not shared): tours that were deleted or replaced. */
 const HIST="debrief.hist.v1";
+function readHistory(){
+  const raw=root.localStorage.getItem(HIST);
+  const entries=raw===null?[]:JSON.parse(raw);
+  const clean=cleanHistory(entries);
+  if(!Array.isArray(entries)||clean.length!==entries.length) throw new Error("Unreadable recovery history");
+  return clean;
+}
 function addHistory(entries){
   try{
-    let cur=[]; try{ cur=cleanHistory(JSON.parse(root.localStorage.getItem(HIST)||"[]")); }catch(e){}
-    const seen=new Set(cur.map(e=>e.rec.id+":"+upd(e.rec)));
-    for(const e of entries){ if(!e||!e.rec||seen.has(e.rec.id+":"+upd(e.rec))) continue; cur.push({rec:e.rec,reason:e.reason||"",at:e.at||Date.now()}); }
-    cur=cur.slice(-LIM.hist);
-    while(cur.length){ try{ root.localStorage.setItem(HIST,JSON.stringify(cur)); return true; }catch(e){ cur.shift(); } }  // quota: drop the oldest first
-  }catch(e){}
-  return false;
+    if(entries.length>LIM.hist) return false;
+    const cur=readHistory(), seen=new Set(cur.map(e=>canon(e.rec)));
+    for(const e of entries){
+      const key=canon(e.rec);
+      if(!seen.has(key)){cur.push(e);seen.add(key)}
+    }
+    root.localStorage.setItem(HIST,JSON.stringify(cur.slice(-LIM.hist)));
+    return true;
+  }catch(e){ return false; }
 }
 
 /* Where a pass can be on a track: the high points. A top is confirmed once the track has climbed at least `rise` metres to it and then
@@ -404,7 +426,7 @@ function passWindows(P,rise,radiusM){
   for(const r of rs){ if(m.length&&r[0]<=m[m.length-1][1]) m[m.length-1][1]=Math.max(m[m.length-1][1],r[1]); else m.push(r.slice()); }
   return m.map(([a,b])=>P.slice(a,b+1));
 }
-const api={passTops,passWindows,addHistory,oneLine,V,LIM,ID_RE,isId,hasDangerousKey,cleanTour,cleanTours,parseBackup,cleanTombs,cleanHistory,cleanTrk,cleanStages,stageTotals,regionList,avgSpeed,cleanRegions,nolioIds,mergeTours,validateKey,syncMerge,siteUrl,canon,parseFit,KEYS,SECRET_KEYS,FIT_MAX,trackPointCount};
+const api={needsStageReview,readHistory,passTops,passWindows,addHistory,oneLine,V,LIM,ID_RE,isId,hasDangerousKey,cleanTour,cleanTours,parseBackup,cleanTombs,cleanHistory,cleanTrk,cleanStages,stageTotals,regionList,avgSpeed,cleanRegions,nolioIds,mergeTours,validateKey,syncMerge,siteUrl,canon,parseFit,KEYS,SECRET_KEYS,FIT_MAX,trackPointCount};
 if(typeof module==="object"&&module.exports) module.exports=api; else root.DebriefSchema=api;
 if(root.Sync&&root.Sync.register) root.Sync.register({validate:validateKey,merge:syncMerge,secrets:SECRET_KEYS,onReplaced:addHistory});
 })(typeof window!=="undefined"?window:globalThis);

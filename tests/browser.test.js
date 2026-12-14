@@ -144,7 +144,10 @@ let base;
     const namesBefore=(await toursOf(B.page)).map(x=>x.id).join();
     await B.page.locator("[data-act=restore]").first().click(); await settle(B,200);
     const nAfter=(await toursOf(B.page)).length, histAfter=JSON.parse(await ls(B.page,"debrief.hist.v1")||"[]");
-    ok("Restore brings a removed tour back and takes it off the list", nAfter>=namesBefore.split(",").length&&histAfter.length===histB.length-1, namesBefore+" -> "+(await toursOf(B.page)).map(x=>x.id).join()+" hist "+histAfter.length+"/"+histB.length);
+    const restored=histB.at(-1).rec, displaced=tb.find(t=>t.id===restored.id);
+    ok("Restore consumes the selected version and preserves the displaced one", nAfter>=namesBefore.split(",").length &&
+      histAfter.length===histB.length-1+Number(!!displaced) && !histAfter.some(e=>e.rec.id===restored.id && e.rec.updated===restored.updated) &&
+      (!displaced || histAfter.some(e=>e.rec.id===displaced.id && e.rec.name===displaced.name && e.rec.updated===displaced.updated)), namesBefore+" -> "+(await toursOf(B.page)).map(x=>x.id).join()+" hist "+histAfter.length+"/"+histB.length);
     await A.ctx.close(); await B.ctx.close();
   }
 

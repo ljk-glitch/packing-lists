@@ -1,11 +1,13 @@
 # Packing Lists and other apps, shared cloud sync
 
+See [1.3.81 behavior](stabilization.md). Cloud data for Race Notes requires all three text stores. Audio stays out of the GitHub copy. Full recording backups restore embedded data URLs locally in the same IndexedDB transaction as their notes.
+
 All apps are static pages in `ljk-glitch/packing-lists` served by GitHub Pages at `https://ljk-glitch.github.io/packing-lists/`. Loris uses them as Safari bookmarks (no Home Screen icons), offline. Status tags: see [README](README.md#status-legend).
 
 | App | Path | Storage | Synced via `sync.js` |
 |---|---|---|---|
 | Packing Lists | `/` (`index.html`, ~162 KB incl. fonts) | `localStorage` `pk.data`, `pk.trip` | yes → `packing.json` |
-| Gel Lab (DIY gel/drink calculator, race fuelling plan) | `/gels/` | `gel.cur`, `gel.ing`, `gel.recipes` | yes → `gel-lab.json` |
+| Gel Lab (DIY gel/drink calculator, race fuelling plan) | `/gels/` | `gel.cur`, `gel.ing`, `gel.recipes`, `gel.races`, `gel.race`, `gel.seed`, `gel.tab` | yes → `gel-lab.json` |
 | Race Notes (voice journal) | `/voice-notes/` | IndexedDB `race-notes` (races, notes, lessons, audio) + `rn.*` | yes (text only; audio never) → `race-notes.json` |
 | Tour Debrief | `/debrief/` | see [debrief-app.md](debrief-app.md) | yes → `debrief.json` |
 | App launcher | `/apps/` (links to the apps and `/sync/`) | none | no |
@@ -19,7 +21,7 @@ Seeded activities (ski tour with add-on modules, race prep Core + Short trail + 
 
 ## Gel Lab
 
-Single-file calculator for DIY gels/drinks (ingredients, recipes, carb/sodium targets) and a race fuelling plan. Pure client-side, no external requests.
+Single-file calculator for DIY gels/drinks (ingredients, recipes, carb/sodium targets) and a race fuelling plan. Calculation runs locally. Personal sync can contact GitHub. The separate public deployment is outside this candidate.
 
 ## Race Notes
 

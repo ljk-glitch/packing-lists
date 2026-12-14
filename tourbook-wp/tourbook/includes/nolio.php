@@ -208,13 +208,15 @@ function tourbook_nolio_fetch( $from, $to, $group, $state = null ) {
 	if ( ! $sports ) {
 		return array( 'error' => __( 'No Nolio sport set for this line.', 'tourbook' ) );
 	}
-	$st = is_array( $state ) ? $state : array();
+	// Old partial sums cannot be deduplicated. Restart that bounded interval once.
+	$st = is_array( $state ) && isset( $state['seen'] ) ? $state : array();
 	$st = wp_parse_args(
 		$st,
 		array(
 			'i'     => 0,
 			'after' => '',
 			'pages' => 0,
+			'seen'  => array(),
 			'n'     => 0,
 			'vert'  => 0,
 			'km'    => 0,
@@ -226,11 +228,8 @@ function tourbook_nolio_fetch( $from, $to, $group, $state = null ) {
 		if ( microtime( true ) - $start > 25 ) {
 			return array( 'partial' => $st );
 		}
-		if ( $st['pages'] >= 30 ) { // 3,000 sessions per sport is plenty for one season.
-			++$st['i'];
-			$st['after'] = '';
-			$st['pages'] = 0;
-			continue;
+		if ( $st['pages'] >= 30 ) {
+			return array( 'error' => __( 'Incomplete Nolio totals. Page limit reached.', 'tourbook' ) );
 		}
 		$q = array(
 			'sport'  => $sports[ $st['i'] ],
@@ -251,11 +250,23 @@ function tourbook_nolio_fetch( $from, $to, $group, $state = null ) {
 			return $j;
 		}
 		++$st['pages'];
-		$rows = isset( $j['data'] ) && is_array( $j['data'] ) ? $j['data'] : array();
+		$rows = isset( $j['data'] ) ? $j['data'] : null;
+		$incomplete = array( 'error' => __( 'Incomplete Nolio totals. Check the training pages before retrying.', 'tourbook' ) );
+		if ( ! is_array( $rows ) || ( ! $rows && ! empty( $j['has_more'] ) ) ) {
+			return $incomplete;
+		}
+		$previous = $st['after'];
 		foreach ( $rows as $w ) {
-			if ( ! is_array( $w ) ) {
+			if ( ! is_array( $w ) || ! isset( $w['id'] ) || ! is_string( $w['id'] ) || ! preg_match( '/^[A-Za-z0-9_-]{1,80}$/', $w['id'] ) ) {
+				return $incomplete;
+			}
+			$st['after'] = $w['id'];
+			// Persist only a digest for duplicate detection across resumed batches.
+			$key = hash( 'sha256', $w['id'] );
+			if ( isset( $st['seen'][ $key ] ) ) {
 				continue;
 			}
+			$st['seen'][ $key ] = true;
 			++$st['n'];
 			if ( isset( $w['date_start'] ) && preg_match( '/^\d{4}-\d{2}-\d{2}$/', (string) $w['date_start'] ) ) {
 				$st['days'][ $w['date_start'] ] = 1;
@@ -268,9 +279,9 @@ function tourbook_nolio_fetch( $from, $to, $group, $state = null ) {
 			if ( $d > 0 && $d < 1000 ) {
 				$st['km'] += $d;
 			}
-			if ( isset( $w['id'] ) && preg_match( '/^[A-Za-z0-9_]+$/', (string) $w['id'] ) ) {
-				$st['after'] = (string) $w['id'];
-			}
+		}
+		if ( ! empty( $j['has_more'] ) && $st['after'] === $previous ) {
+			return $incomplete;
 		}
 		if ( empty( $j['has_more'] ) || ! $rows ) {
 			++$st['i'];

@@ -307,8 +307,14 @@ const DEFAULT_RACES = [{
   ]}];
 
 /* ---------- storage ---------- */
+let unreadable=false;
 const store = {
-  get(k,d){ try{ const v=localStorage.getItem("gel."+k); return v==null?d:JSON.parse(v);}catch(e){return d;} },
+  get(k,d){ try{ const v=localStorage.getItem("gel."+k); if(v==null)return d;
+    const parsed=JSON.parse(v);
+    if(Array.isArray(d) && (!Array.isArray(parsed)||parsed.some(x=>!x||typeof x!=="object"))) throw new Error();
+    if(k==="cur" && (!parsed||typeof parsed!=="object"||Array.isArray(parsed))) throw new Error();
+    return parsed;
+  }catch(e){if(k!=="tab") unreadable=true; return d;} },
   set(k,v){ try{ localStorage.setItem("gel."+k, JSON.stringify(v)); }catch(e){} }
 };
 const clone = o => JSON.parse(JSON.stringify(o));
@@ -320,17 +326,32 @@ const S = {
   races: store.get("races", clone(DEFAULT_RACES)),
   race: store.get("race", "puglia")
 };
-/* one-time update of the gel flask defaults (Loris's detailed recipe, Dec 2026) */
-if (store.get("seed", 1) < 2){
-  for (const id of ["malto","sucrose"]){ const k = S.ing.findIndex(x => x.id===id); if (k>=0) S.ing[k] = clone(DEFAULT_ING.find(x => x.id===id)); }
-  for (const d of DEFAULT_RECIPES.filter(r => r.id.startsWith("gel"))){
-    const k = S.recipes.findIndex(x => x.id===d.id); if (k>=0) S.recipes[k] = clone(d); else S.recipes.push(clone(d));
-    if (S.cur.id===d.id) S.cur = clone(d);
-  }
-  store.set("seed", 2);
-  try{ localStorage.setItem("gel.ing", JSON.stringify(S.ing)); localStorage.setItem("gel.recipes", JSON.stringify(S.recipes)); localStorage.setItem("gel.cur", JSON.stringify(S.cur)); }catch(e){}
+// User copies can retain a factory ID. Only add absent defaults, and commit the marker last.
+let unsaved=false;
+const priorSeed=store.get("seed",1);
+if(unreadable){
+  const warning="Gel Lab could not read saved data. Saving and sync are paused. Preserve the original data before recovery.";
+  window.Sync?.pause(warning);
+  const message=document.createElement("p");message.role="alert";message.textContent=warning;
+  document.body.prepend(message);
 }
-const save = () => { store.set("ing",S.ing); store.set("recipes",S.recipes); store.set("cur",S.cur); store.set("races",S.races); store.set("race",S.race); };
+function save(migrating=false){
+  if(unreadable){unsaved=true;return false}
+  const writes={};
+  for(const key of ["ing","recipes","cur","races","race"]) writes["gel."+key]=JSON.stringify(S[key]);
+  if(migrating || store.get("seed",1)<2) writes["gel.seed"]="2";
+  try{window.Sync.commit(writes);unsaved=false;return true}
+  catch(e){unsaved=true;toast("Changes not saved. Free device storage and retry.");return false}
+}
+if(priorSeed<2 && !unreadable){
+  for(const ingredient of DEFAULT_ING.filter(i=>["malto","sucrose"].includes(i.id))){
+    if(!S.ing.some(i=>i.id===ingredient.id)) S.ing.push(clone(ingredient));
+  }
+  for(const recipe of DEFAULT_RECIPES.filter(r=>r.id.startsWith("gel"))){
+    if(!S.recipes.some(r=>r.id===recipe.id)) S.recipes.push(clone(recipe));
+  }
+  save(true);
+}
 const ingById = id => S.ing.find(i => i.id===id);
 
 /* ---------- helpers ---------- */
@@ -345,7 +366,7 @@ function fmtG(g){
   return (Math.round(g*100)/100).toString();
 }
 const fmt = (n,d=0) => isFinite(n) ? Number(n.toFixed(d)).toString() : "–";
-function toast(t){ const el=$("#toast"); el.textContent=t; el.classList.add("on"); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove("on"),1800); }
+function toast(t){ if(unreadable)t="Saving paused. Preserve the original data."; else if(unsaved)t="Changes not saved. Free device storage and retry."; const el=$("#toast"); el.textContent=t; el.classList.add("on"); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove("on"),1800); }
 
 /* ---------- maths ---------- */
 function compute(r){
@@ -469,7 +490,7 @@ function renderInputs(){
   $("#recNotes").value = r.notes || "";
 }
 
-function changed(){ save(); renderMix(); renderPlan(); renderRecipes(); }
+function changed(){ const ok=save(); renderMix(); renderPlan(); renderRecipes(); return ok; }
 
 function bindMix(){
   document.querySelectorAll(".step[data-k]").forEach(el => {
@@ -527,11 +548,11 @@ function saveRecipe(){
     if (existing) Object.assign(existing, clone(S.cur));
     else { S.cur.id = S.cur.id || uid(); S.recipes.unshift(clone(S.cur)); }
     const wasNew = !existing; prevCur = null;
-    changed(); renderRecipes(); closeSheet(); backState(); toast("Saved"); if (wasNew) go("recipes");
+    if(!changed()) return; renderRecipes(); closeSheet(); backState(); toast("Saved"); if (wasNew) go("recipes");
   };
   if (existing) $("#svNew").onclick = () => {
     S.cur.name = nm(); S.cur.id = uid(); S.recipes.unshift(clone(S.cur));
-    changed(); renderRecipes(); closeSheet(); toast("Saved as new");
+    if(!changed()) return; renderRecipes(); closeSheet(); toast("Saved as new");
   };
 }
 function renderRecipes(){
@@ -577,7 +598,7 @@ $("#impFile").onchange = async e => {
     for (const i of d.ingredients||[]){ const k = S.ing.findIndex(x => x.id===i.id); if (k>=0) S.ing[k]=i; else S.ing.push(i); }
     for (const r of d.recipes||[]){ const k = S.recipes.findIndex(x => x.id===r.id); if (k>=0) S.recipes[k]=r; else S.recipes.push(r); }
     for (const r of d.races||[]){ const k = S.races.findIndex(x => x.id===r.id); if (k>=0) S.races[k]=r; else S.races.push(r); }
-    changed(); renderAll(); toast("Imported");
+    if(!changed()) return; renderAll(); toast("Imported");
   } catch(err){ toast("That file isn't a Gel Lab backup"); }
   e.target.value = "";
 };
@@ -657,16 +678,34 @@ function haversine(a,b){
 function parseGPX(text){
   const doc = new DOMParser().parseFromString(text, "application/xml");
   if (doc.querySelector("parsererror")) throw new Error("bad xml");
-  let nodes = [...doc.getElementsByTagName("trkpt")];
-  if (!nodes.length) nodes = [...doc.getElementsByTagName("rtept")];
-  if (nodes.length < 2) throw new Error("no track");
-  const pts = nodes.map(n => { const e = n.getElementsByTagName("ele")[0]; return {lat:+n.getAttribute("lat"), lon:+n.getAttribute("lon"), ele: e ? parseFloat(e.textContent) : NaN}; });
-  let d = 0; pts[0].d = 0;
-  for (let i=1;i<pts.length;i++){ d += haversine(pts[i-1], pts[i]); pts[i].d = d; }
-  let last = NaN; for (const p of pts){ if (isFinite(p.ele)) last = p.ele; else p.ele = last; }
-  const firstEle = pts.find(p => isFinite(p.ele)); for (const p of pts) if (!isFinite(p.ele)) p.ele = firstEle ? firstEle.ele : 0;
-  const keep = []; let lastD = -1e9;
-  pts.forEach((p,i) => { if (p.d - lastD >= 20 || i===pts.length-1){ keep.push([+(p.d/1000).toFixed(3), +p.ele.toFixed(1)]); lastD = p.d; } });
+  let nodes = [...doc.getElementsByTagNameNS("*","trkpt")];
+  if(!nodes.length) nodes=[...doc.getElementsByTagNameNS("*","rtept")];
+  if(nodes.length<2 || nodes.length>100000) throw new Error("Unsupported track size");
+  const pts=[], keep=[];
+  let d=0,hasEle=false;
+  for(let i=0;i<nodes.length;){
+    const group=nodes[i].parentNode, segment=[];
+    while(i<nodes.length && nodes[i].parentNode===group){
+      const n=nodes[i++],e=n.getElementsByTagNameNS("*","ele")[0];
+      const lat=parseFloat(n.getAttribute("lat")), lon=parseFloat(n.getAttribute("lon"));
+      if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)throw new Error("Invalid point");
+      const point={lat,lon,ele:e?parseFloat(e.textContent):NaN};
+      if(segment.length) d+=haversine(segment.at(-1),point);
+      point.d=d;segment.push(point);pts.push(point);
+    }
+    if(segment.length<2) throw new Error("Incomplete GPX segment");
+    const first=segment.find(p=>Number.isFinite(p.ele));
+    hasEle=hasEle||!!first;
+    let last=first?.ele||0,lastD=-Infinity;
+    segment.forEach((p,j)=>{
+      if(Number.isFinite(p.ele)) last=p.ele;
+      if(p.d-lastD<20 && j!==segment.length-1)return;
+      const sample=[+(p.d/1000).toFixed(3),+last.toFixed(1)];
+      if(!j && keep.length) sample.push(1); // a new segment at the same distance
+      keep.push(sample);lastD=p.d;
+    });
+  }
+  if(!keep.at(-1)[0]) throw new Error("No track distance");
   const wpts = [...doc.getElementsByTagName("wpt")].map(w => {
     const q = {lat:+w.getAttribute("lat"), lon:+w.getAttribute("lon")};
     let best = 0, bd = Infinity; for (const p of pts){ const dd = haversine(p,q); if (dd < bd){ bd = dd; best = p.d; } }
@@ -674,11 +713,12 @@ function parseGPX(text){
     return {name: nm ? nm.textContent.trim() : "Waypoint", km: +(best/1000).toFixed(2), off: bd};
   }).filter(w => w.off < 500).sort((a,b) => a.km-b.km);
   const nameEl = doc.querySelector("trk > name, rte > name, metadata > name");
-  return {track:{name: nameEl ? nameEl.textContent.trim() : "", pts:keep, total:keep[keep.length-1][0], hasEle: !!firstEle}, wpts};
+  return {track:{name: nameEl ? nameEl.textContent.trim() : "", pts:keep, total:keep[keep.length-1][0], hasEle}, wpts};
 }
 function gainLoss(track, from, to){
   let g=0, l=0, ref=null;
-  for (const [km,e] of track.pts){
+  for (const [km,e,start] of track.pts){
+    if(start) ref=null;
     if (km < from) continue; if (km > to) break;
     if (ref===null){ ref = e; continue; }
     if (e - ref >= 3){ g += e-ref; ref = e; } else if (ref - e >= 3){ l += ref-e; ref = e; }
@@ -688,14 +728,20 @@ function gainLoss(track, from, to){
 function eleAt(track, km){
   const p = track.pts; let lo=0, hi=p.length-1;
   while (hi-lo>1){ const m=(lo+hi)>>1; if (p[m][0] < km) lo=m; else hi=m; }
+  if(p[hi][2]) return p[hi][1];
   return p[hi][0]===p[lo][0] ? p[lo][1] : p[lo][1] + (p[hi][1]-p[lo][1])*(km-p[lo][0])/(p[hi][0]-p[lo][0]);
 }
 function profileSVG(track, stations){
   const W=600, H=150, pl=4, pr=4, pt=14, pb=18;
-  const eles = track.pts.map(p => p[1]); let mn = Math.min(...eles), mx = Math.max(...eles); if (mx-mn < 50) mx = mn+50;
+  let mn=Infinity,mx=-Infinity;for(const [,e] of track.pts){mn=Math.min(mn,e);mx=Math.max(mx,e)} if (mx-mn < 50) mx = mn+50;
   const X = km => pl + km/track.total*(W-pl-pr), Y = e => pt + (1-(e-mn)/(mx-mn))*(H-pt-pb);
   const step = Math.max(1, Math.floor(track.pts.length/600));
-  let d = `M${X(0)},${H-pb}`; track.pts.forEach((p,i) => { if (i%step===0 || i===track.pts.length-1) d += `L${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`; }); d += `L${X(track.total)},${H-pb}Z`;
+  let d=`M${X(0)},${H-pb}`;
+  track.pts.forEach((p,i)=>{
+    if(p[2]) d+=`L${X(p[0])},${H-pb}ZM${X(p[0])},${H-pb}`;
+    if(p[2]||track.pts[i+1]?.[2]||i%step===0||i===track.pts.length-1) d+=`L${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`;
+  });
+  d+=`L${X(track.total)},${H-pb}Z`;
   const marks = stations.map(s => { const x = X(Math.min(s.km, track.total)); const col = s.crewed ? "var(--ok)" : "var(--acc)";
     return `<line x1="${x}" x2="${x}" y1="${pt-4}" y2="${H-pb}" stroke="${col}" stroke-width="1.5" stroke-dasharray="3 3"/>
       <text x="${Math.min(W-14, Math.max(14,x))}" y="10" text-anchor="middle" font-size="11" font-weight="700" fill="${col}">${esc(s.name.slice(0,8))}</text>`; }).join("");

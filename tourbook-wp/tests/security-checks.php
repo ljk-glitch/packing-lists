@@ -15,7 +15,7 @@ function ok( $name, $cond ) {
 	}
 }
 $gpx = function ( $body ) {
-	$f = tempnam( '/tmp', 'g' );
+	$f = tempnam( sys_get_temp_dir(), 'g' );
 	file_put_contents( $f, $body );
 	return $f;
 };
@@ -61,7 +61,17 @@ for ( $i = 0; $i < 400; $i++ ) {
 }
 $pub = tourbook_public_points( $line, 200 );
 ok( 'M04 trimmed start is >= 200 m from the real start', $pub && tourbook_haversine( $line[0][0], $line[0][1], $pub[0][0], $pub[0][1] ) >= 0.2 );
-ok( 'M04 public points have no time', $pub && 3 === count( $pub[0] ) );
+$expected = array_map( function ( $pt ) { return array( $pt[0], $pt[1], $pt[2], 0 ); }, $line );
+$public_xml = tourbook_public_gpx( $pub, 'Test' );
+$parsed = tourbook_gpx_points( $gpx( $public_xml ) );
+$valid = $pub && ! is_wp_error( $parsed ) && count( $pub ) === count( $parsed );
+foreach ( $pub as $i => $pt ) {
+	$valid = $valid && in_array( $pt, $expected, true ) && null === $parsed[ $i ][3]
+		&& abs( $pt[0] - $parsed[ $i ][0] ) < .00001 && abs( $pt[1] - $parsed[ $i ][1] ) < .00001
+		&& (int) $pt[2] === (int) $parsed[ $i ][2];
+}
+ok( 'M04 public points have coordinates, elevation and segment only. Export round-trips without times',
+	$valid && ! preg_match( '/<time\b/i', $public_xml ) && ! str_contains( $public_xml, 'lat="46.50000"' ) );
 $short = array_slice( $line, 0, 30 ); // ~650 m
 ok( 'M04 short route is suppressed (was shown in full)', array() === tourbook_public_points( $short, 200 ) );
 $loop = array_merge( $line, array_reverse( $line ) );
@@ -112,8 +122,8 @@ tourbook_sync_track( $old );
 $oa = (int) get_post_meta( $old, '_tb_gpx', true );
 ok( 'Older tour migrated: private copy made, public file without times', tourbook_raw_get( $old ) && $oa && false === strpos( file_get_contents( get_attached_file( $oa ) ), '<time>' ) );
 
-// M05 photos. This server has no Imagick, so the executed path is the plain-PHP lossless strip (JPEG/PNG/WebP).
-// The Imagick path (strip of every format, HEIC/AVIF/GIF) is NOT exercised by this suite.
+// M05 photos. Check the actual output from the available engine.
+echo 'Image path ' . ( class_exists( 'Imagick' ) ? 'Imagick' : 'plain PHP' ) . "\n";
 $copy = function ( $src ) {
 	$f = wp_upload_dir()['path'] . '/' . wp_generate_password( 6, false ) . '.jpg';
 	copy( $src, $f );
@@ -122,7 +132,7 @@ $copy = function ( $src ) {
 $_REQUEST['post_id'] = $t;
 $gf1 = $copy( '/tmp/wptools/gps.jpg' );
 $r   = apply_filters( 'wp_handle_upload', array( 'file' => $gf1, 'url' => 'x', 'type' => 'image/jpeg' ), 'upload' );
-ok( 'M05 JPEG with GPS: position removed by the plain-PHP strip, upload accepted', empty( $r['error'] ) && ! empty( $r['file'] ) && is_readable( $r['file'] ) && false === tourbook_image_has_location( $r['file'] ) && false === stripos( file_get_contents( $r['file'] ), 'GPSLatitude' ) ); // The file may have been converted to WebP: check the one returned.
+ok( 'M05 JPEG with GPS: position removed, upload accepted', empty( $r['error'] ) && ! empty( $r['file'] ) && is_readable( $r['file'] ) && false === tourbook_image_has_location( $r['file'] ) && false === stripos( file_get_contents( $r['file'] ), 'GPSLatitude' ) ); // The file may have been converted to WebP: check the one returned.
 $r = apply_filters( 'wp_handle_upload', array( 'file' => $copy( '/tmp/wptools/nogps.jpg' ), 'url' => 'x', 'type' => 'image/jpeg' ), 'upload' );
 ok( 'M05 photo without GPS accepted', empty( $r['error'] ) );
 $bad = wp_upload_dir()['path'] . '/broken-' . wp_generate_password( 4, false ) . '.jpg';
@@ -240,7 +250,7 @@ $GLOBALS['nolio_gain'] = 700;
 do_action( 'tourbook_nolio_refresh', $k );
 $a2 = tourbook_nolio_totals( '2026-11-01', '2027-05-31', 'ski' );
 ok( 'R2 Nolio refresh updates the numbers (M01)', 1000 === $a1['vert'] && 1400 === $a2['vert'] && false === strpos( wp_json_encode( get_option( 'tourbook_nolio_cache' ) ), 'SECRET' ) );
-$part = tourbook_nolio_fetch( '2026-11-01', '2027-05-31', 'ski', array( 'i' => 0, 'after' => 'trn_p1', 'pages' => 1, 'n' => 1, 'vert' => 700, 'km' => 0, 'days' => array( '2026-12-01' => 1 ) ) );
+$part = tourbook_nolio_fetch( '2026-11-01', '2027-05-31', 'ski', array( 'i' => 0, 'after' => 'trn_p1', 'seen' => array( hash( 'sha256', 'trn_p1' ) => true ), 'pages' => 1, 'n' => 1, 'vert' => 700, 'km' => 0, 'days' => array( '2026-12-01' => 1 ) ) );
 ok( 'R2 Nolio paging resumes from saved state', 2 === $part['n'] && 1400 === $part['vert'] && 2 === $part['days'] );
 for ( $i = 0; $i < 15; $i++ ) { tourbook_nolio_totals( '2020-01-' . sprintf( '%02d', $i + 1 ), '2020-12-31', 'run' ); }
 ok( 'R2 Nolio keeps at most 12 timeframes', count( (array) get_option( 'tourbook_nolio_cache' ) ) <= 12 );
@@ -257,3 +267,4 @@ wp_delete_post( $pid, true );
 wp_delete_post( $t, true );
 wp_delete_attachment( $aid, true );
 echo $fails ? "\n$fails FAILED\n" : "\nall passed\n";
+exit( $fails ? 1 : 0 );

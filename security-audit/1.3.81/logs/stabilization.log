@@ -1,0 +1,22 @@
+PASS A01 delayed PUT and reload retain the exact late save locally and remotely
+PASS A01 returning device saves through an unchanged-SHA GET
+PASS A02 quota restore preserves original, draft and recovery bytes after reload
+PASS A02 quota import preserves original, draft and recovery bytes after reload
+PASS A02 quota draft preserves original, draft and recovery bytes after reload
+PASS A04 damaged avy.tours.v1 unchanged with sync configured
+PASS A04 damaged pk.data unchanged with sync configured
+PASS A12 shared fixture retains high gain. Ambiguous historical records stay byte-identical
+PASS A10 damaged recipe storage pauses seeding and preserves original
+PASS A03 missing, partial, invalid and null cloud documents leave text and audio intact
+PASS A20 deliberate history restore survives cloud deletion and restart in two isolated profiles
+PASS A14 competition first-page limit is visible under a historical filter
+PASS A05 A12 solo track and both workout IDs retained. Last primary cannot be demoted or dropped
+PASS A06 A12 mixed uses conservative category and supplementary-only has no route
+PASS A09 malformed backup rolls back and clean backup restores every WAV byte after restart
+PASS A10 edited defaults, ingredients and current recipe survive migration and quota failure
+PASS A07 GPX keeps the distance and climb gap after Gel Lab reload
+PASS A15 / 503 and offline restart preserve exact bytes. Missing script gets no HTML
+PASS A15 /debrief/ 503 and offline restart preserve exact bytes. Missing script gets no HTML
+PASS A15 /gels/ 503 and offline restart preserve exact bytes. Missing script gets no HTML
+PASS A15 /voice-notes/ 503 and offline restart preserve exact bytes. Missing script gets no HTML
+PASS A15 /apps/ 503 and offline restart preserve exact bytes. Missing script gets no HTML

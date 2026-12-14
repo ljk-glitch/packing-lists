@@ -208,6 +208,7 @@ async function mount(tour){
   box.innerHTML=
     `<div class="row" style="gap:10px;align-items:center"><span class="grow small muted">${parts.length?esc(parts.join(" · ")):"Photos are cleaned of location and camera data on this phone, resized and sent to your tour book draft."}</span></div>`+
     (grid?`<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0">${grid}</div>`:"")+
+    `<p class="small" style="margin:8px 0">Add only photos cleared for public viewing. Uploads can start automatically. Anyone with the WordPress file link may see a photo, even on a draft.</p>`+
     `<input type="file" id="photoIn" accept="image/*" multiple hidden>`+
     `<button type="button" class="btn block" style="margin-top:10px" data-pick>＋ Add photos</button>`+
     (q&&cfg()&&!busy?`<button type="button" class="btn block" style="margin-top:8px" data-up>Upload now</button>`:"")+

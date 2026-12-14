@@ -1,0 +1,5 @@
+Invalid packing JSON startup {"resaved":true,"stillHasPrior":true,"unchanged":true}
+Editing solo, add second workout via stage builder {"before":["wk_first"],"after":["wk_first","wk_second"],"dist":"22","originalNowOnStage":{"v":1,"t0":1,"p":"????????"},"raceResult":{"races":0,"more":false,"err":"","notice":true}}
+Stage builder after submit and reload {"id":"solo","used":["wk_first","wk_second"],"dist":"22","stageTrack":{"v":1,"t0":1,"p":"????????"},"history":0}
+JS gain "21500"
+Old remote file vs newer local "latest"

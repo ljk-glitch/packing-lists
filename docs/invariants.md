@@ -23,7 +23,7 @@ Single list for humans and agents. Each line says where it is enforced, so a rev
 | 17 | Public tools must stay isolated from personal credentials and data. **Planned**: the public Packing Lists and Gel Lab on a separate origin do not exist yet (today all apps share one origin, an accepted risk). | `SECURITY-LIMITATIONS.md` 1; `docs/roadmap.md` |
 | 18 | Gutenberg, Elementor and the published page follow `STYLE_GUIDE.md`; no new styling values without the owner's approval. | `STYLE_GUIDE.md`; no automated check |
 | 19 | Content 640 px, wide 850 px, lowercase headings, no navigation bar, no Instagram feed, things editable in widgets. | `STYLE_GUIDE.md`, `design-system.md` |
-| 20 | Apps are single-file, no build; each app's `sw.js` cache name is bumped on change and deletes only its own prefix; `APP_VER` equals the cache name. | `tests/schema.test.js` (checks `APP_VER`) |
+| 20 | Static apps require no build. Debrief uses modules and personal apps share `sync.js`. each app's `sw.js` cache name is bumped on change and deletes only its own prefix; `APP_VER` equals the cache name. | `tests/schema.test.js` (checks `APP_VER`) |
 | 21 | Plugin: version in `tourbook.php` and `readme.txt` agree; every file of `includes/` is loaded; all PHP files lint clean before a zip is handed over. | `cycling-checks.php`; `php -l` |
 | 22 | Always name versions in file names and hand-off messages. | `CLAUDE.md` rule 10 |
 | 23 | Merging to `main` publishes the apps: never merge or deploy without the owner's explicit approval. | process |

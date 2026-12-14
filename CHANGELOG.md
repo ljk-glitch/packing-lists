@@ -2,6 +2,18 @@
 
 Newest first. Update in the same PR as every change (project rule). Plugin history before 2026-12-09 is in `tourbook-wp/README.md`.
 
+## 2026-12-14 · Codex 1.3.81 integration (Open PR)
+
+- Codex package applied unchanged to source; docs reconciled with the merged-in docs PR 62 (rule 12 kept). Added `security-audit/1.3.81/` (closure matrix, Phase B/C report, logs, replay scripts, manifests) and `docs/release-1.3.81-owner-checklist.md`. Baseline provenance verified: Codex's 1.3.80 snapshot equals `main` `dbfa260`. Not released; owner checks outstanding.
+
+## 2026-12-14 · 1.3.81 candidate, local verification only
+
+- Preserve late local saves, drafts and displaced records. Pause on unreadable stores and incomplete cloud copies. Require durable writes before success or reload. Retire automatic copied-page replacement and revision deletion.
+- Retain original workout and track on conversion. Separate primary stages from extras. Use conservative trim defaults for ambiguous journeys. Preserve GPX segments and fill only verified partial routes. Guard duplicate and incomplete Nolio pages.
+- Restore recording bytes locally. Preserve edited Gel Lab defaults. Keep working offline files through HTTP failures in all five workers.
+- Align standalone type and label contrast with the existing guide. Restore gallery keyboard access and focus. Keep the Day label workaround.
+- Explain direct media exposure before transfer. Update recovery, release and token procedures. Add synthetic tests and correct GPX, attachment, acknowledgement and failure-exit assertions. [Details](docs/stabilization.md).
+
 ## 2026-12-14
 
 - **New project rule: reproduce before dismissing (docs only)**: added to `CLAUDE.md` (rule 12), `AGENTS.md`, `docs/invariants.md` (25 rules), the runbook debugging section, `HANDOVER.md` and the reviewer brief.

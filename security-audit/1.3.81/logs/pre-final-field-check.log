@@ -1,0 +1,8 @@
+PASS A06 mixed draft, private markers absent and no GPX file
+PASS A06 A07 exported GPX has two segments and no times
+PASS A06 both endpoints protected, minimum distance in km 0.2091
+PASS A06 unpublish keeps private route only
+PASS A06 known winter stages stay winter
+PASS A07 no transport distance or line after storage and export
+PASS A12 high aggregate preserved
+FAIL A12 WordPress persists staged totals through field and meta sanitizers

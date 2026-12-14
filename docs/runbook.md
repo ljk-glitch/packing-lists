@@ -1,5 +1,7 @@
 # Runbook
 
+For the 1.3.81 candidate, start with [upgrade and recovery](stabilization.md). Confirm the current deployment separately. Keep real secrets, backups and evidence packages off the static host.
+
 Step-by-step procedures. Status tags: see [README](README.md#status-legend). Anything that touches the live server is performed by Loris (Claude has no WordPress, Plesk or DNS access).
 
 ## Change process (all code)
@@ -8,7 +10,7 @@ Step-by-step procedures. Status tags: see [README](README.md#status-legend). Any
 2. For an app: bump the app's service-worker cache name (`<app>-vN`).
 3. For the plugin: bump the version in `tourbook.php` (header + `TOURBOOK_VERSION`) and `readme.txt` (Stable tag), run the tests that apply, rebuild CSS and zip (below). **Lint every PHP file in the final zip** (unzip it, `php -l` on each file) after the last edit: a syntax error blanks the whole site.
 4. Open a PR. Merging a PR (deploys the static apps) needs Loris's explicit go-ahead.
-5. After merging an app change, open the app once online so the service worker picks it up (the worker is network-first with `no-cache`, so the first reload shows the update).
+5. After an approved update, close old tabs and open each app online. Confirm the active worker, app version and data first, then restart offline. Keep the original browser stores intact.
 
 ## Release and install the plugin
 
@@ -18,7 +20,7 @@ python3 tools/minify-css.py tourbook/assets/tourbook.css tourbook/assets/tourboo
 V=$(sed -n "s/^ \* Version: *//p" tourbook/tourbook.php); rm -f tourbook-$V.zip && zip -rq tourbook-$V.zip tourbook -x '*.DS_Store'   # the folder inside stays `tourbook`
 ```
 
-1. WordPress admin → **take a backup first** (database + `wp-content/uploads`).
+1. WordPress admin → **take and verify a full backup first** as described in [the candidate notes](stabilization.md#upgrade-and-rollback).
 2. Plugins → Add New Plugin → Upload Plugin → choose `tourbook-<version>.zip` → "Replace current with uploaded".
 3. Check Plugins list shows the new version; open Tour book → Settings (the last import result and error line), Tour pages, Search (SEO), Privacy.
 4. Open one published tour on a phone and the overview page. Clear any page cache.
@@ -38,25 +40,25 @@ Pair updates: the debrief app and the plugin (1.3.44 and later) use `photo-ack`;
 GitHub sync token (phone):
 1. GitHub → Settings → Developer settings → Fine-grained tokens → Generate: repository `ljk-glitch/app-data` only, Contents **Read and write**, expiry 90 days.
 2. On each phone open `/sync/` → paste the new token → "Save and connect".
-3. Delete the old token on GitHub.
+3. Verify a private read and write and receipt from a second updated client before retiring the previous token.
 
 GitHub plugin token (server):
 1. Generate a **separate** fine-grained token, `app-data` only, Contents **Read-only**.
 2. Put it in `wp-config.php` as `define('TOURBOOK_GITHUB_TOKEN','…');` (above the "stop editing" line), or in Tour book → Settings if you cannot edit the file.
-3. Tour book → Settings → "Check now". Delete the old token.
+3. Use Check now and verify the expected draft and settings before retiring the previous token.
 
 Nolio:
 1. Create a new PAT with `real:read` only. Replace it in the debrief app (Data → Nolio) and in `wp-config.php` (`TOURBOOK_NOLIO_TOKEN`) or Settings.
-2. Revoke the old PAT in Nolio.
+2. Verify read access in each affected client and then revoke the previous PAT.
 
-The post-hardening rotation of the Nolio key and the sync token was done on 9 December 2026 (older copies may have been synchronised into the data repository). Order: revoke the old credential, confirm the hardened app is deployed, then enter the new credential into it only. Never enter a new credential into an old app version.
+The handover reports rotation of Nolio and sync credentials on 9 December 2026. Confirm current settings and actual expiry with the owner. No dates in this document prove that the next change happened.
 
-Rotation routine: every six months for all credentials. Last done 9 December 2026; next due about 9 June 2027. Order matters: revoke the old credential, make sure the deployed app/plugin version is the hardened one, only then enter the new credential, then verify ("Check now", sync chip).
+For routine rotation, verify the hardened client first. Replace and test before retiring a working credential. Schedule each change before the actual expiry or the six-month review, whichever comes first. For suspected exposure, revoke promptly, isolate affected clients, review access and copies, and replace only on verified builds.
 
 ## Back up and restore
 
-- Debrief app: Data → Back up; keep the file private. Restore: Data → Import.
-- Cloud copy: `ljk-glitch/app-data` history. Restore an older version via GitHub file history, then open the app so it syncs (or edit the file via a PR on that repo).
+- Back up each device, including offline drafts, history, tombstones, recordings and pending files. A Debrief JSON export contains active tours only.
+- [Restore in isolation](stabilization.md#restore-a-debrief). An older file can lose to a newer edit or deletion on reconnect. Verify a deliberate recovery by ID on a second updated device.
 - WordPress: full backup = database + `wp-content/uploads` + `wp-content/plugins/tourbook` + `wp-config.php` (secrets!). Restore test every few months (Planned).
 - Tour data independent of WordPress: the debrief records give the facts; the reports and photos must be exported from WordPress (Tools → Export → Tours, plus the uploads folder). A tour-data export independent of WP/Elementor is **Planned** (roadmap).
 
@@ -83,7 +85,7 @@ Rotation routine: every six months for all credentials. Last done 9 December 202
 
 merged (plugin 1.3.49). Write the report in the normal WordPress editor of the tour (intro paragraph, text, photos, galleries). Then show it in Elementor:
 
-1. Edit the tour with Elementor. In the section that holds the report text, delete the old *Text Editor* widget (and the separate intro text and photos widget if the block content now carries them).
+1. Export the existing layout, back up the database and uploads and verify the restore. On a staging copy preserve the original text and photos, add the replacement alongside them and compare before deciding whether to remove any old widget.
 2. Search the widget panel for *Tour report* (category Tour book) and drag it in. Keep the section content width at 640 px.
 3. Style tab: leave empty for the built-in look (News Cycle 18 px, 15 px on phones, captions 14 px) or change typography, colour, width, spacing. Switch *wide images* on to let Gutenberg "wide" images use 850 px.
 4. Update; reload the live page and check phone width.

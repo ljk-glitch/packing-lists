@@ -1,0 +1,17 @@
+Mixed draft {"status":"draft","activity":"backpack","distance":90,"trim":200,"firstLine":[46.2018,8.2008],"rawStart":[46.2,8.2],"GPX":"","canaryInMeta":false}
+Synthetic draft media {"parentStatus":"draft","file":"http://localhost:8080/wp-content/uploads/2026/12/tour-samplezzzzzz-4.webp"}
+Mixed after manual publication {"status":"publish","seg":2,"start":false,"time":false,"raw":160}
+GPX after revert to draft {"exists":false}
+Track recovered later {"edited":"","before":80,"update":true,"after":160,"expected":160,"stageCount":2}
+GPX transport gap {"inputSegs":2,"outputSegs":2,"dist":8.26,"individualSum":8.27,"firstPublicPoint":[46.2,8.2,1300,0],"lines":2}
+High ascent {"source":"21500","top":21500,"sum":21500}
+All supplementary {"WP track points":0,"distance":false}
+Repeated cursor mock {"reads":2,"totals":{"error":"Incomplete Nolio totals. Check the training pages before retrying."}}
+Pattern gallery-2 true
+Pattern gallery-3 true
+Pattern image true
+Pattern image-wide true
+Pattern intro true
+Pattern quote true
+Pattern section true
+Pattern stage true

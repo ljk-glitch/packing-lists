@@ -3,12 +3,14 @@ Contributors: ljk
 Requires at least: 6.2
 Tested up to: 6.6
 Requires PHP: 7.4
-Stable tag: 1.3.80
+Stable tag: 1.3.81
 License: GPLv2 or later
 
 A public tour book for ski tours, trail runs and fastpacking: tour posts, GPX map and elevation profile, peak register, season highlights and an importer for Tour Debrief exports.
 
 == Description ==
+
+Only send photos and Media Library routes that are safe to share by direct link, including on drafts. Use private Debrief import for full personal tracks. Review the route, trim settings, private places and all stage tracks before publishing. Existing imported routes require a separate review.
 
 * "Tour" post type at /tours/ with public fields: date, activity, subtitle, region, start, distance, vertical, summit / high point, time, avalanche danger, turned back, conditions, GPX track.
 * Tour page: stats strip, your report and gallery, route map (swisstopo in Switzerland, OpenTopoMap elsewhere), elevation profile, facts and conditions, older / newer links.

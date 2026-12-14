@@ -1,5 +1,7 @@
 # Security limitations and accepted risks
 
+Historical baseline observations below. For the isolated 1.3.81 candidate see [current notes](../docs/stabilization.md). The supplied WordPress suites were rerun locally, including image handoff with and without Imagick. Production remains unverified.
+
 Nothing here is claimed secure. This file is written to be safe in a public repository: it names classes of limitations, not account details. Owner-specific follow-up (credential history, rotation steps) is delivered privately.
 
 ## Accepted or open
@@ -15,7 +17,7 @@ Nothing here is claimed secure. This file is written to be safe in a public repo
 ## Added for the second audit (2026-12-14, debrief-v36 / plugin 1.3.79)
 9. **Pass and summit look-up sends track coordinates** (windows of the route, bbox) from the browser to swisstopo and to public Overpass servers. This is a deliberate privacy trade-off of the owner; the data leaves the device only when the look-up runs. Debrief CSP `connect-src https:` stays broad.
 10. **Old app versions on a second device** can sync a stripped copy. Since `debrief-v34` the copy with more data wins on an equal timestamp; a device that never updates can still drop fields. One such device is not identified.
-11. **Plugin edits Elementor layouts** (clean page, report widget insertion) on explicit admin action. Original data is backed up in post meta and restorable; behaviour on layouts other than the owner's two was tested with fixtures only.
+11. **Layout changes** need owner review. Insert the report widget manually in a legacy layout. The clean-layout backup is conditional and can be discarded after later edits. Keep verified external backups.
 12. **New admin actions** (`clean-page.php`, `elementor.php`) check capability and nonce in the code (read by hand), but have no dynamic security test in `tests/`.
 13. **Plugin 1.3.79 was never run in a real WordPress by the author's tests**: its checks are plain php with stubs (`clean-page-checks`, `cycling-checks`, `multiday-checks`, `photo-ack-checks`). The WordPress-based suites (security 51, privacy 27, webp 15, handoff 33 checks, run on 1.3.44-1.3.45 with WordPress 6.7.12) were **not re-run** because this sandbox has no WordPress, database or Imagick.
 14. Photo and track privacy stripping in PHP is unchanged from the first audit; Imagick paths remain untested.
