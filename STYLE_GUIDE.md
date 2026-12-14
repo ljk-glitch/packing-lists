@@ -30,7 +30,8 @@ Status of the match with the original Elementor reports (plugin 1.3.58, Open PR,
 
 | Property | Value | Status |
 |---|---|---|
-| Font | Roboto 700, 24 px, lowercase, centred, line height 1.2 | Confirmed (Loris's table); line height not read |
+| Font | Roboto 700, 24 px, lowercase, centred, line height 1.2 | Confirmed (Loris's table). **Measured live on the old Elementor layout** (Safari inspector, `the day`, 2026-12-14): Roboto 24 px 700, `rgb(58,58,58)`, **line height 1** (Elementor `frontend.min.css`, so the plugin's 1.2 differs), margin 0, padding 0, box 688 x 24 px, **letter spacing -0.32 px** |
+| Letter spacing | -0.32 px live = `-0.02rem` | The theme (`ipsum`) sets `h2{letter-spacing:-0.02rem}` (and h1 -0.02rem, h3 -0.01rem) in its global styles, read from the page source of 2026-12-14; neither the plugin nor Elementor sets it. Whether the plugin's report widget and the editor should copy it is **Open: Loris decides** |
 | Space before / after | 60 px before, 37 px before the narrative | Measured from the original (about 84 and 67 px centre to centre); `post-125.css` sets 16 / 12 / 16 / 12 px padding on every section and 24 px Roboto 700 `#3a3a3a` centred on the heading; the 60 / 37 px does **not** come from this file (probably the kit's widget spacing or the theme): **Unresolved** |
 | With a day label above | no space between label and heading beyond 10 px (grouped) | Measured |
 
@@ -173,7 +174,7 @@ No styling decision is taken in this file.
 |---|---|---|
 | Narrative line height | **settled**: 1.75 from the plugin (`--tb-lh`), measured live | nothing |
 | Letter spacing | none in `post-125.css` or `post-3.css`, so none is set by Elementor (settled: no Elementor value to copy) | computed value only if it looks wrong |
-| Heading space 60 / 37 px | probably explained, **Unverified**: heading to text 20 px widget gap + 18 px paragraph top margin = 38 px (measured about 37); before a heading about 10 + 20 + 16 + 16 = 62 px (measured about 60) | computed margins of a heading only if the numbers matter |
+| Heading space 60 / 37 px | probably explained, **Unverified** (the heading itself has margin 0 and padding 0, measured): heading to text 20 px widget gap + 18 px paragraph top margin = 38 px (measured about 37); before a heading about 10 + 20 + 16 + 16 = 62 px (measured about 60) | computed margins of a heading only if the numbers matter |
 | Day label colour | **settled**: Loris chose the kit grey `#6B6B6B` (2026-12-14); the plugin still renders `#6e6e6e` | a plugin CSS change and a new zip, only if Loris wants it |
 | XS preset missing in the Gutenberg picker | confirmed missing on 1.3.79 (Loris); **decided: keep the workaround** (`tb-date` / *Day label* style / `tb-t-xs`), no investigation | nothing |
 | Plugin's report widget spacing 0.6 em (10.8 px) vs 10 px on the old layout; caption colour and line height | differences found, no decision | Loris decides |
