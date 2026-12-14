@@ -6,7 +6,7 @@ const SLF_REGIONS=[["Waadtland & Freiburg", ["Préalpes vaudoises", "Pays-d'Enha
 const REGION_RENAMED={"Vaud Prealps": "Préalpes vaudoises", "Pays d'Enhaut": "Pays-d'Enhaut", "Western Bernese Prealps": "Westliche Berner Voralpen", "Eastern Bernese Prealps": "Östliche Berner Voralpen", "Grimsel Pass": "Grimselpass", "Northern Urseren": "Nördliches Urseren", "Southern Urseren": "Südliches Urseren", "Northern Glarus": "Glarus Nord", "Southern Glarus-Grosstal": "Glarus Süd-Grosstal", "Southern Glarus-Sernftal": "Glarus Süd-Sernftal", "Central Glarus": "Glarus Mitte", "Appenzell Alps": "Appenzeller Alpen", "Konkordia region": "Konkordiagebiet", "Lower Visp valleys": "Untere Vispertäler", "Northern Simplon region": "Nördliches Simplongebiet", "Southern Simplon region": "Südliches Simplongebiet", "Northern Obergoms": "Nördliches Obergoms", "Southern Obergoms": "Südliches Obergoms", "Northern Prättigau": "Nördliches Prättigau", "Southern Prättigau": "Südliches Prättigau", "Western Silvretta": "Westliche Silvretta", "Eastern Silvretta": "Östliche Silvretta", "Northern Tujetsch": "Nördliches Tujetsch", "Southern Tujetsch": "Südliches Tujetsch", "Obersaxen - Safien Valley": "Obersaxen - Safiental", "Upper Valle Leventina": "Alta Leventina", "Lower Valle Leventina": "Bassa Leventina", "Upper Valle Maggia": "Alta Valle Maggia", "Lower Valle Maggia": "Bassa Valle Maggia", "Lugano area": "Luganese", "Upper Val Poschiavo": "Alta Valposchiavo", "Lower Val Poschiavo": "Bassa Valposchiavo"};
 
 /* ---------- storage ---------- */
-const APP_VER="debrief-v33"; // keep equal to the cache name in sw.js (tests/schema.test.js checks it); shown in the Data tab
+const APP_VER="debrief-v34"; // keep equal to the cache name in sw.js (tests/schema.test.js checks it); shown in the Data tab
 const KEY=S.KEYS.tours, TOMBS=S.KEYS.tombs, DRAFT="avy.draft.v1", META=S.KEYS.meta, HIST="debrief.hist.v1", REJECT="debrief.rejected.v1";
 /* Where a failure is shown: a toast, and a bar at the top of the Tours tab that stays until dismissed. */
 const notes={};
@@ -1048,7 +1048,7 @@ async function peaksNear(P){
 /* Passes (rides): only the places where a pass can be are looked up: windows of 3 km around every high point of the track (see S.passTops). swisstopo's "Pass" names for Swiss tracks, OpenStreetMap mountain_pass nodes elsewhere or if swisstopo fails.
    A long ride is looked up in pieces of about 20 km, because swisstopo answers at most 2000 names per question. Limits: only named
    passes are found, and a pass is "crossed" when the track comes within PASS_M of the mapped point. */
-const PASS_RE=/^pass$/i;
+const PASS_RE=/^(strassen)?pass$/i; // swisstopo names a road pass twice: "Pass" on the saddle and "Strassenpass" where the road crosses (Susten, Furka: the saddle point is 120-150 m off the road)
 function trackChunks(P,km){ const out=[]; let cur=[P[0]], d=0; for(let i=1;i<P.length;i++){ d+=Math.hypot((P[i][0]-P[i-1][0])*111.32,(P[i][1]-P[i-1][1])*111.32*Math.cos(P[i][0]*Math.PI/180)); cur.push(P[i]); if(d>=km&&i<P.length-1){ out.push(cur); cur=[P[i]]; d=0; } } if(cur.length>1||!out.length) out.push(cur); return out; }
 let LOOK={};
 const TRKNOTE={}; // stage Nolio id -> why its track could not be loaded (shown in the stage list, not stored)
@@ -1097,7 +1097,9 @@ async function findSummits(trk,pass){
     const ele=parseFloat(String(el.tags.ele||"").replace(",","."))||null;
     res.push({n:S.oneLine(el.tags.name,100).trim(),e:ele&&ele>0&&ele<9000?Math.round(ele):null,lat:+el.lat.toFixed(5),lon:+el.lon.toFixed(5),d:Math.round(best),i:bi});
   }
-  const peaks=res.filter(p=>p.n&&p.d<=(pass?PASS_M:SUMMIT_M)).sort((a,b)=>a.i-b.i).map(({n,e,lat,lon})=>({n,e,lat,lon}));
+  let hit=res.filter(p=>p.n&&p.d<=(pass?PASS_M:SUMMIT_M));
+  if(pass){ const best=new Map(); hit.forEach(p=>{const q=best.get(p.n); if(!q||p.d<q.d||(p.d===q.d&&(p.e||0)>(q.e||0))) best.set(p.n,p)}); hit=[...best.values()]; } // one pass, one entry: the nearest of its points
+  const peaks=hit.sort((a,b)=>a.i-b.i).map(({n,e,lat,lon})=>({n,e,lat,lon}));
   // closest summit not reached, e.g. after turning back or leaving skis at a depot
   const miss=pass?null:res.filter(p=>p.n&&p.d>SUMMIT_M&&p.d<=NEAR_M).sort((a,b)=>(b.e||0)-(a.e||0)||a.d-b.d)[0];
   const top=peaks.reduce((m,p)=>Math.max(m,p.e||0),0);

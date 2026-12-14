@@ -217,7 +217,7 @@ function canon(v){
 
 /* Record-level merge of two copies of the tour list (this device and the cloud, or two devices).
    - A tour only on one side is kept (unless the other side deleted it later than the last edit).
-   - A tour on both sides: the newest `updated` wins; on a tie the same copy wins on every device, so devices never flip-flop.
+   - A tour on both sides: the newest `updated` wins; on a tie the longer copy (more data) wins, then the same copy on every device, so devices never flip-flop.
    - A deletion (tombstone) beats an older edit; a later edit beats the deletion.
    `replaced` lists local copies that lost, so the app can keep them in the recoverable history. */
 function mergeTours(localTours,remoteTours,localTombs,remoteTombs,now){
@@ -230,7 +230,8 @@ function mergeTours(localTours,remoteTours,localTombs,remoteTombs,now){
     const l=L.get(id), r=R.get(id); let win=l||r;
     if(l&&r){
       const ul=upd(l), ur=upd(r);
-      if(ul!==ur) win=ul>ur?l:r; else win=canon(l)>=canon(r)?l:r;
+      if(ul!==ur) win=ul>ur?l:r;
+      else { const cl=canon(l), cr=canon(r); win=cl.length!==cr.length?(cl.length>cr.length?l:r):(cl>=cr?l:r); } // same time stamp: the copy with more data wins (an old app version re-saves a tour without the fields it does not know)
       if(win===r&&canon(l)!==canon(r)) replaced.push({rec:l,reason:"replaced by a newer copy from the cloud",at:now});
     }
     const ts=tombs[id];
@@ -372,20 +373,26 @@ function addHistory(entries){
 }
 
 /* Where a pass can be on a track: the high points. A top is confirmed once the track has climbed at least `rise` metres to it and then
-   dropped at least `rise` metres from it (hysteresis, so small bumps and GPS noise do not count). Returns point indexes.
+   either dropped at least `rise` metres from it, or stayed within `rise` metres below it for `flatM` metres of track (a climb onto a
+   plateau, e.g. a pass into a high valley). Hysteresis, so small bumps and GPS noise do not count. Returns point indexes.
    passWindows() cuts the track near every top (default 3 km each way, tops close together share one window) so that a pass look-up
    only asks about those places. Points are [lat,lon,ele,...]; a track without usable elevation returns null (caller falls back). */
-function passTops(P,rise){
-  rise=rise||100; const n=Array.isArray(P)?P.length:0; if(n<3) return [];
+function passTops(P,rise,flatM){
+  rise=rise||100; flatM=flatM||2000; const n=Array.isArray(P)?P.length:0; if(n<3) return [];
   const el=P.map(p=>+p[2]); if(el.some(e=>!isFinite(e))) return null;
   let lo=el[0],hi=el[0]; for(const e of el){ if(e<lo)lo=e; if(e>hi)hi=e; } if(hi===lo) return null; if(hi-lo<rise) return []; // all elevations equal: no usable elevation
+  const cum=[0]; for(let i=1;i<n;i++) cum.push(cum[i-1]+Math.hypot((P[i][0]-P[i-1][0])*111320,(P[i][1]-P[i-1][1])*111320*Math.cos(P[i][0]*Math.PI/180)));
   const out=[]; let mx=el[0],mi=el[0],mxi=0,up=null;
   for(let i=1;i<n;i++){ const e=el[i];
     if(up===null){ if(e>=mi+rise){up=true;mx=e;mxi=i} else if(e<=mx-rise){up=false;mi=e} else { if(e>mx){mx=e;mxi=i} if(e<mi) mi=e; } }
-    else if(up){ if(e>mx){mx=e;mxi=i} else if(e<=mx-rise){out.push(mxi);up=false;mi=e} }
+    else if(up){
+      if(e>mx){mx=e;mxi=i}
+      else if(e<=mx-rise){out.push(mxi);up=false;mi=e}
+      else if(cum[i]-cum[mxi]>=flatM){ out.push(mxi); up=false; mi=Math.min(...el.slice(mxi,i+1)); } // plateau: no higher point for flatM metres; a new top needs a new climb of rise metres
+    }
     else { if(e<mi) mi=e; else if(e>=mi+rise){up=true;mx=e;mxi=i} }
   }
-  if(up===true&&mx-mi>=rise&&mx-Math.min(...el.slice(mxi))>=rise) out.push(mxi); // (a final climb without a descent is not a crossing)
+  if(up===true&&mx-mi>=rise&&mx-Math.min(...el.slice(mxi))>=rise) out.push(mxi); // (a final climb without a descent or plateau is not a crossing)
   return out;
 }
 function passWindows(P,rise,radiusM){

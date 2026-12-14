@@ -62,6 +62,9 @@ m=S.mergeTours([A2],[A],{},{},100);
 ok("same result on the other device", m.tours[0].name==="A edited on phone 2"&&m.replaced.length===0);
 const tie1=T({id:"a",name:"one",updated:5}), tie2=T({id:"a",name:"two",updated:5});
 ok("tie: both devices pick the same copy", S.mergeTours([tie1],[tie2],{},{},1).tours[0].name===S.mergeTours([tie2],[tie1],{},{},1).tours[0].name);
+{ const full=T({id:"a",name:"A",updated:7,kind:"ride",passes:[{n:"Furkapass",e:2429}],passesChecked:1}), old=T({id:"a",name:"A",updated:7});
+  const x=S.mergeTours([full],[old],{},{},1), y=S.mergeTours([old],[full],{},{},1);
+  ok("tie: the copy with more data wins on both devices (an old app version cannot strip a newer copy)", x.tours[0].passes&&y.tours[0].passes&&x.replaced.length===0&&y.replaced.length===1); }
 m=S.mergeTours([A],[],{},{a:Date.now()},Date.now());
 ok("deletion wins over older edit", m.tours.length===0&&m.replaced.some(r=>r.reason.includes("deleted")));
 const A3=T({id:"a",name:"late edit",updated:Date.now()});
@@ -160,6 +163,10 @@ ok("passesNote kept short, one line",(()=>{const t=(S.cleanTour(T({kind:"ride",p
   const w=S.passWindows(pts,100,3000); ok("two windows, flat middle left out",w.length===2&&w[0].length<pts.length/2&&w[1].length<pts.length/3);
   ok("flat ride: no windows",S.passWindows(pts.map((p,i)=>[p[0],p[1],600+(i%3)*10,0]),100,3000).length===0);
   ok("no elevation: null (caller falls back)",S.passWindows(pts.map(p=>[p[0],p[1],0,0]),100,3000)===null&&S.passWindows(pts.map(p=>[p[0],p[1],NaN,0]),100,3000)===null);
+  // plateau (debrief-v34): climb 600 -> 1800 m, then 4 km almost flat, then down a little (under 100 m): still a top
+  const pl=[]; for(let km=0;km<=20;km+=0.2){ const e=km<=8?600+150*km:km<=12?1800-5*(km-8):1780-10*(km-12); pl.push([46.5,8+km/77,Math.round(e),0]); }
+  const pt=S.passTops(pl,100); ok("plateau after a climb counts as a top",pt.length===1&&Math.abs(pl[pt[0]][2]-1800)<=2);
+  ok("ride ending at the top of a climb: no top",S.passTops(pl.slice(0,41),100).length===0);
   ok("tiny track: no windows",S.passWindows([[46,8,100,0],[46,8.001,200,0]],100,3000).length===0); }
 
 /* the version shown in the Data tab matches the service worker cache name */
