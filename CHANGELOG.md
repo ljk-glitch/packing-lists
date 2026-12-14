@@ -2,6 +2,10 @@
 
 Newest first. Update in the same PR as every change (project rule). Plugin history before 2026-12-09 is in `tourbook-wp/README.md`.
 
+## 2026-12-14 · Plugin 1.3.90: intro widget Text Color is #3A3A3A (Open PR 68)
+
+- Loris: use exactly `#3A3A3A` (the `#8d8d8d` of 1.3.89 was my estimate). It is the widget's real Text Color setting, editable in Style. Pizzo Lucendro's old intro keeps its own grey (plugin CSS, unchanged). Values not from Loris's data and still to be confirmed by him: 16 px on phones (documented in STYLE_GUIDE, not seen in his screenshot), the intro section's padding (the design's default 16/12 px), line height (left empty as in his screenshot; the theme/plugin 1.75 applies) and the placeholder wording. Test: `tests/design-checks.php`. Rollback `tourbook-1.3.89.zip`.
+
 ## 2026-12-14 · Plugin 1.3.89: the pre-loaded intro's font settings are editable in Elementor (Open PR 68)
 
 - Loris (1.3.88 "perfect", but wants the font settings editable): the design already stored News Cycle / 21 px / 16 px mobile / 700 as widget settings, but a plugin CSS rule on `.tb-intro` set size, weight, colour on the inner container and so overrode Elementor's Style panel. The new widget now carries `tb-intro tb-intro-own`, the rule skips it, and the grey is a real setting (`#8d8d8d`, about what the plugin's muted grey looked like on `#3a3a3a`; **Unverified** that it matches 1.3.88 pixel for pixel, change it in Style → Text Color). Other tours with a `tb-intro` widget (e.g. Pizzo Lucendro) are unchanged. Tests: `tests/design-checks.php`. Rollback `tourbook-1.3.88.zip`.
