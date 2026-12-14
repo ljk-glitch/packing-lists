@@ -137,7 +137,7 @@ Adjusting spacing yourself in Elementor (fallback): edit the tour with Elementor
 
 Why an old tour can look different from a new one (plugin 1.3.77): a new tour has the Elementor page layout (Tour book → Tour pages) as its page template; an old tour may have none, and the theme's single-post template (Single Posts in the editor sidebar, *Template*) then adds its own header, title, date and spacing. *Use clean page* sets the same Elementor template on such a tour; *use old page* puts the old value back. You can also pick the template yourself: block editor sidebar → Template (or Elementor → page settings → Layout: *Elementor Full Width*).
 
-Topo line colour of the tour title (plugin 1.3.82, Open PR): Tour book → Tour pages → *Topo line colour of the tour title*, one colour picker per activity (defaults shown next to it; a colour equal to its default is not stored). It applies to every tour of that activity, there is no per-tour colour. Test: `php tourbook-wp/tests/clean-title-checks.php`.
+Topo line colour of the tour title (plugin 1.3.82, merged, not yet installed): Tour book → Tour pages → *Topo line colour of the tour title*, one colour picker per activity (defaults shown next to it; a colour equal to its default is not stored). It applies to every tour of that activity, there is no per-tour colour. Test: `php tourbook-wp/tests/clean-title-checks.php`.
 
 ## Re-import a tour that was deleted in WordPress
 
