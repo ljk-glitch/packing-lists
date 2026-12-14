@@ -2,6 +2,10 @@
 
 Newest first. Update in the same PR as every change (project rule). Plugin history before 2026-12-09 is in `tourbook-wp/README.md`.
 
+## 2026-12-14 · Plugin 1.3.84: subtitle looks like the intro (Open PR, stacked on PR 66)
+
+- Loris saw the Subtitle of a tour (16 px) much smaller than the intro line of older tours (20 px). Chosen via decision card: make Subtitle look like the intro. `.tb-sub` and the Tour header widget now use News Cycle 20 px bold (16 px on phones), centred, muted grey. Styling only; no data change. Test: `tests/title.test.js`. STYLE_GUIDE updated. **Unverified** on the live site until Loris installs `tourbook-1.3.84.zip`; rollback `tourbook-1.3.83.zip`.
+
 ## 2026-12-14 · Plugin 1.3.83: new tours get the logo and the title block in one section (Open PR)
 
 - Cause (Loris: Andorra, Bikepack and a fresh test tour all had it): the built-in design for new tours (and the saved template file) put the logo in its own section and the title block in a second one (16 px padding), a gap the finished tour Pizzo Lucendro does not have. Now both are in one section with the finished tour's padding 17 / 16 / 0 / 16 px (from Loris's layout overview, 1.3.78). Existing tours are not touched. Test: `php tourbook-wp/tests/design-checks.php` (fails before, passes after). **Unverified** on the live site: Loris compares a fresh test tour with Pizzo Lucendro. The separate saved template `tourbook-tour-template.json` (project files, not in the repo) still has two sections; a tour made from a saved Elementor template (Tour book → Settings) keeps whatever that template has.

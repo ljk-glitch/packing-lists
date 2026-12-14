@@ -212,6 +212,7 @@ Gutenberg patterns exist only for Gutenberg; the Elementor equivalent is the *To
 | Captions | inside image / gallery | News Cycle 14, `#6B6B6B`, line height 1.35 | same | same | **settled** (Loris 2026-12-14: 1.35 stays, original page had 1.5) |
 | Quote or note | *Tour Book – Quote or note* | editor rule | widget rule | `.tb-report` rule added in 1.3.80 (same values as the widget) | |
 | Lists | no pattern (core list block) | styled by the theme in the editor | widget rule | `.tb-report` rule added in 1.3.80 | |
+| Subtitle (`tb-sub`, Subtitle field in Tour details) | plugin 1.3.84 | News Cycle 20 px bold 700, line height 1.45, centred, muted grey (`--tb-muted`), 16 px up to 767 px | same | same | **settled** (Loris 2026-12-14 via decision card: subtitle looks like the intro; grey colour to be confirmed by him) |
 | Intro paragraph (`tb-intro`) | *Tour Book – Intro* (1.3.80) | 20 px bold 700, line height 1.45, 16 px up to 767 px | same | same since 1.3.80 (was a scaling size in muted colour; colour now inherited as in the widget) | **settled** (Loris: 20 px, scaling to 16 px on phones); the old Elementor page still has its own 21 px / 16 px |
 | Stats strip, map, profile, facts, stage list | none: generated from the debrief data by widgets or the template | | widgets | template | not content, no pattern needed |
 
