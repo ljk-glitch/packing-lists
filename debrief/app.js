@@ -303,7 +303,7 @@ function viewDetail(id){
   if(t.lesson) h+=`<div class="ins good" style="margin-bottom:12px"><div><div class="small muted">Lesson</div><b>${esc(t.lesson)}</b></div></div>`;
   h+=`<div class="card"><dl class="kv">${rows.map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join("")||"<dd class='muted'>No details logged.</dd>"}</dl></div>`;
   if(arr(t.stages).length) h+=`<h2>Stages</h2>`+stagesCard(t,false);
-  if(primaryStages(t).some(s=>s.trk)) h+=`<h2>Track</h2><div class="card">${trackSvg(primaryStages(t).map(s=>s.trk).filter(Boolean),t.peaks)}<button class="btn block" style="margin-top:10px" data-act="gpx" data-arg="${esc(t.id)}">Download GPX</button></div>`;
+  if(primaryStages(t).some(s=>s.trk)) h+=`<h2>Track</h2><div class="card">${trackSvg(primaryStages(t).map(s=>s.trk).filter(Boolean),t.peaks)}${rideStageIdx(t).length?`<button class="btn block" style="margin-top:10px" data-act="detectPass" data-arg="${esc(t.id)}">${t.passesNote?"↻ Find passes again":"Find passes on these tracks"}</button>`:""}<button class="btn block" style="margin-top:10px" data-act="gpx" data-arg="${esc(t.id)}">Download GPX</button></div>`;
   else if(t.trk) h+=`<h2>Track</h2><div class="card">${trackSvg(t.trk,t.peaks)}${t.kind==="ride"?(!t.passesChecked?`<button class="btn block" style="margin-top:10px" data-act="detectPass" data-arg="${esc(t.id)}">Find passes on this track</button>`:""):!t.peaksChecked?`<button class="btn block" style="margin-top:10px" data-act="detect" data-arg="${esc(t.id)}">Find summits on this track</button>`:""}<button class="btn block" style="margin-top:10px" data-act="gpx" data-arg="${esc(t.id)}">Download GPX</button></div>`;
   h+=`<h2>Photos</h2><div class="card" id="photoBox" data-tour="${t.id}"></div>`;
   if(t.keyDecision) h+=`<h2>Key decision</h2><div class="card">${esc(t.keyDecision).replace(/\n/g,"<br>")}</div>`;
@@ -1071,8 +1071,25 @@ async function detectSummits(target){ // target: "form" (working copy) or a save
   else {T.updated=Date.now();save();render()}
   toast(r.peaks.length?`${r.peaks.length} summit${r.peaks.length>1?"s":""} found`:"No summit on this track");
 }
+const rideStageIdx=T=>arr(T.stages).map((s,i)=>s.trk&&kindOf(s.sport)==="ride"?i:-1).filter(i=>i>=0);
+async function detectStagePasses(T,target){ // multi-day: every ride stage with a track is looked up on its own
+  const idx=rideStageIdx(T); if(!idx.length){toast("No ride stage with a GPS track");return}
+  const st=arr(T.stages).map(x=>Object.assign({},x)), counts=[]; let first="";
+  for(let k=0;k<idx.length;k++){
+    toast(`Looking for passes… stage ${k+1} of ${idx.length}`);
+    try{ const r=await findSummits(st[idx[k]].trk,true); st[idx[k]].passes=r.peaks; counts.push(r.peaks.length); if(!first) first=r.note||""; }
+    catch(e){ toast(navigator.onLine?"Could not reach the pass databases. Try again in a minute.":"You're offline. Try again with a connection."); return }
+  }
+  T.stages=S.cleanStages(st); applyStages(T);
+  T.passesNote=S.oneLine(`${idx.length} ride stage(s) looked up, passes per stage ${counts.join("/")}. First stage: ${first.replace(/^Looked up /,"")}`,200);
+  if(target==="form"){persistDraft();view.keep=true;render();view.keep=false}
+  else {T.updated=Date.now();save();render()}
+  toast(arr(T.passes).length?`${T.passes.length} pass${T.passes.length>1?"es":""} found`:"No pass on these tracks");
+}
 async function detectPasses(target){
-  const T=target==="form"?F:tours.find(x=>x.id===target); if(!T||!T.trk) return;
+  const T=target==="form"?F:tours.find(x=>x.id===target); if(!T) return;
+  if(arr(T.stages).length) return detectStagePasses(T,target);
+  if(!T.trk) return;
   toast("Looking for passes…");
   let r; try{r=await findSummits(T.trk,true)}catch(e){toast(navigator.onLine?"Could not reach the pass databases. Try again in a minute.":"You're offline. Try again with a connection.");return}
   T.passes=r.peaks; T.passesChecked=1; T.passesNote=r.note;
@@ -1088,7 +1105,7 @@ function passesField(){
   let h=`<div class="chips">`+arr(F.passes).map((p,i)=>`<button type="button" class="chip on" data-act="dropPass" data-arg="${i}">⛰ ${esc(p.n)}${p.e?` <small style="display:inline">${esc(p.e)} m</small>`:""} ✕</button>`).join("")+`</div>`;
   h+=`<div class="row" style="margin-top:8px"><input type="text" id="passIn" placeholder="Add a pass" class="grow" style="${inp};min-width:0"><input type="number" id="passEle" inputmode="numeric" placeholder="m" style="width:80px;${inp}"><button type="button" class="btn" data-act="addPass">Add</button></div>`;
   if(F.passesNote) h+=`<p class="muted" style="font-size:12px;margin:6px 0 0">${esc(F.passesNote)}</p>`;
-  if(F.trk) h+=`<button type="button" class="btn ghost small" style="margin-top:6px" data-act="detectPass" data-arg="form">${F.passesChecked?"↻ Detect again from track":"Detect from track"}</button>`;
+  if(F.trk||rideStageIdx(F).length) h+=`<button type="button" class="btn ghost small" style="margin-top:6px" data-act="detectPass" data-arg="form">${F.passesChecked?"↻ Detect again from track":"Detect from track"}</button>`;
   return h;
 }
 // Summits for saved tours that have a track but were never checked (e.g. saved before summit detection).
