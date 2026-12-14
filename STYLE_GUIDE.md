@@ -176,6 +176,7 @@ Source: the Elementor CSS file of the tour page, pasted by Loris. These are **ru
 | Element | Rule |
 |---|---|
 | Intro text | News Cycle 700, 21 px (16 px up to 767 px), centred, `#3a3a3a`  — built-in design for new tours pre-loads a text window with this class plus editable Typography News Cycle 21 / 16 px bold (1.3.92, like Pizzo Lucendro; line height and muted grey from the class, not editable); the Subtitle stays small |
+<!-- Measured by Loris on Pizzo Lucendro (Safari inspector, 2026-12-14): intro text 30.45 px (21 px widget size × 1.45), News Cycle 700, line height 53.29 px (= 1.75 × 30.45; the 1.75 story rule applies, NOT 1.45), colour #3A3A3A at 58 % opacity, margins 1 em, centred. The 1.3.92 design widget reproduces this (tests/intro.test.js). Mobile: 16 px × 1.15 = 18.4 px is derived from the CSS, not measured. -->
 | Narrative text | News Cycle 400, 18 px (15 px up to 767 px), left, `#3a3a3a`; `p{margin-block-end:10px}`; no line height, no letter spacing |
 | Section headings | Roboto 700, 24 px, centred, `#3a3a3a` |
 | Section padding | 16 / 12 / 16 / 12 px (top, right, bottom, left); logo section 17 / 16 / 0 / 16 px; margins 0 |
