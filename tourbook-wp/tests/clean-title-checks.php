@@ -30,7 +30,13 @@ ok( 'sanitize keeps only valid changed hex colours (lowercase)', array( 'run' =>
 $opt['tourbook_design'] = $s;
 ok( 'overridden colour is used, others keep their default', '#00ff00' === tourbook_topo_colour( 'run' ) && '#848482' === tourbook_topo_colour( 'ride' ) );
 $css = tourbook_topo_css();
-ok( 'CSS has one rule per activity with the colour', false !== strpos( $css, 'body .tb-title.tb-act-run{--tb-rule:#00ff00}' ) && false !== strpos( $css, 'tb-act-ride{--tb-rule:#848482}' ) && 4 === substr_count( $css, '--tb-rule' ), $css );
+ok( 'CSS has one rule per activity with the colour', false !== strpos( $css, 'body .tb-title.tb-act-run,body .tb-strip.tb-act-run{--tb-rule:#00ff00}' ) && false !== strpos( $css, 'tb-act-ride{--tb-rule:#848482}' ) && 4 === substr_count( $css, '--tb-rule' ), $css );
 $opt['tourbook_design'] = array( 'topo' => array( 'run' => 'url(x)</style>' ) );
 ok( 'a stored bad value falls back to the default', '#b4532a' === tourbook_topo_colour( 'run' ) && false === strpos( tourbook_topo_css(), '<' ) );
+/* Facts strip lines follow the topo colour (1.3.86): strip carries tb-act-<activity>, CSS sets --tb-rule for it. */
+$src = file_get_contents( __DIR__ . '/../tourbook/includes/render.php' );
+ok( 'tour strip markup carries tb-act-<activity>', false !== strpos( $src, 'tb-act-\' . sanitize_html_class( (string) $t[\'activity\'] ) . \'"><dl>\'; // tb-act' ) );
+$opt['tourbook_design'] = tourbook_design_sanitize( array( 'topo' => array( 'ride' => '#123456' ) ) );
+$css = tourbook_topo_css();
+ok( 'strip rule uses the same colour as the title (ride override, ski default, run default)', false !== strpos( $css, 'body .tb-strip.tb-act-ride{--tb-rule:#123456}' ) && false !== strpos( $css, 'body .tb-strip.tb-act-ski{--tb-rule:#2f5d9e}' ) && false !== strpos( $css, 'body .tb-strip.tb-act-run{--tb-rule:#b4532a}' ), $css );
 exit( $fails ? 1 : 0 );

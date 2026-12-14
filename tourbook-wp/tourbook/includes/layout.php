@@ -83,7 +83,8 @@ function tourbook_topo_colour( $activity ) {
 function tourbook_topo_css() {
 	$css = '';
 	foreach ( array_keys( tourbook_activities() ) as $a ) {
-		$css .= 'body .tb-title.tb-act-' . sanitize_html_class( $a ) . '{--tb-rule:' . tourbook_topo_colour( $a ) . '}';
+		$c    = sanitize_html_class( $a );
+		$css .= 'body .tb-title.tb-act-' . $c . ',body .tb-strip.tb-act-' . $c . '{--tb-rule:' . tourbook_topo_colour( $a ) . '}'; // the facts strip lines follow the topo colour (1.3.86)
 	}
 	return $css;
 }

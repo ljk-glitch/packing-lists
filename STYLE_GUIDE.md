@@ -165,6 +165,7 @@ Differences from what the plugin ships (read from `includes/clean-page.php` and 
 |---|---|---|
 | Topo line colour, summer / winter | `#b4532a` / `#2f5d9e` at 18 % opacity | existing, unchanged |
 | Topo line colour, rides (`activity` ride) | `#848482` (battleship grey) at 18 % opacity | decided by Loris 2026-12-14, hex chosen by Claude as the standard battleship grey, accepted by Loris on approving 1.3.82 |
+| Facts strip lines (top, bottom, dividers) and its small TYPE/DATE/PLAN labels | plugin 1.3.86 | follow the topo line colour of the tour's activity (same setting, same override); before: fixed orange or blue by season | **settled** (Loris 2026-12-14: lines the same colour as the topo lines; the small labels already used the same variable, so they follow too) |
 | Topo line colour per activity | changeable for each activity type in Tour book → Tour pages (colour picker, default shown); defaults: ski `#2f5d9e`, rides `#848482`, all others `#b4532a`; no per-tour override | requested by Loris 2026-12-14; stored in option `tourbook_design` key `topo` (only changed colours), CSS `body .tb-title.tb-act-<activity>` |
 | Title block height | min-height 2.1 em on the h1 (two lines at line height 1.05: 92 px desktop, 71 px mobile), content centred vertically, padding 30/22 px | decided by Loris 2026-12-14 (one-line titles as high as Pizzo Lucendro's two lines); the tour book overview title is excluded |
 
@@ -174,7 +175,8 @@ Source: the Elementor CSS file of the tour page, pasted by Loris. These are **ru
 
 | Element | Rule |
 |---|---|
-| Intro text | News Cycle 700, 21 px (16 px up to 767 px), centred, `#3a3a3a` |
+| Intro text | News Cycle 700, 21 px (16 px up to 767 px), centred, `#3a3a3a`  — built-in design for new tours pre-loads a text window with this class plus editable Typography News Cycle 21 / 16 px bold (1.3.92, like Pizzo Lucendro; line height and muted grey from the class, not editable); the Subtitle stays small |
+<!-- Measured by Loris on Pizzo Lucendro (Safari inspector, 2026-12-14): intro text 30.45 px (21 px widget size × 1.45), News Cycle 700, line height 53.29 px (= 1.75 × 30.45; the 1.75 story rule applies, NOT 1.45), colour #3A3A3A at 58 % opacity, margins 1 em, centred. The 1.3.92 design widget reproduces this (tests/intro.test.js). Mobile: 16 px × 1.15 = 18.4 px is derived from the CSS, not measured. -->
 | Narrative text | News Cycle 400, 18 px (15 px up to 767 px), left, `#3a3a3a`; `p{margin-block-end:10px}`; no line height, no letter spacing |
 | Section headings | Roboto 700, 24 px, centred, `#3a3a3a` |
 | Section padding | 16 / 12 / 16 / 12 px (top, right, bottom, left); logo section 17 / 16 / 0 / 16 px; margins 0 |

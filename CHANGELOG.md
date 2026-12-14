@@ -2,6 +2,38 @@
 
 Newest first. Update in the same PR as every change (project rule). Plugin history before 2026-12-09 is in `tourbook-wp/README.md`.
 
+## 2026-12-14 · Plugin 1.3.92: intro widget = Lucendro's setup (Open PR 68)
+
+- Loris: 1.3.91 still differed; on Lucendro the line height can't be edited but the rest can. The design's intro widget now has the `tb-intro` class (muted grey from the class, not editable; the line height is **1.75 × the font size**, not 1.45: the general story-text rule `.single-tour .elementor-widget-text-editor p` applies to the `p` because the class sits on the widget; measured by Loris on Lucendro: 30.45 px text, 53.29 px line, #3A3A3A at 58 %) **and** editable Typography settings: News Cycle, 21 px (16 px on phones), weight 700, centred; no text colour, no line height. 16 px on phones is the documented value, not seen on Lucendro. The general 1.75 story-text rule is left as it is (a change would also change Lucendro, which shares the class); both intros therefore get the same line height from the same rules. **Unverified** on the live site. Rollback `tourbook-1.3.91.zip`.
+
+## 2026-12-14 · Plugin 1.3.91: intro widget uses the plugin's tb-intro class exactly like Lucendro (Open PR 68)
+
+- Loris: line height was not the same as Lucendro's, which uses the `tb-intro` class; "use tb-intro non editable is fine". The built-in design's intro widget is now a plain Text Editor widget with class `tb-intro` and centred alignment; no custom Typography, no text colour, no `tb-intro-own` (1.3.89/1.3.90 editable-typography idea dropped). Look comes from the class: size 1.15–1.45 em of the widget size, bold, centred, the plugin's muted grey (line height: see 1.3.92 correction). Colour decided by Loris 2026-12-14: the plugin's muted grey, not `#3A3A3A`. Test: `tests/design-checks.php`. Rollback `tourbook-1.3.90.zip`.
+
+## 2026-12-14 · Plugin 1.3.90: intro widget Text Color is #3A3A3A (Open PR 68)
+
+- Loris: use exactly `#3A3A3A` (the `#8d8d8d` of 1.3.89 was my estimate). It is the widget's real Text Color setting, editable in Style. Pizzo Lucendro's old intro keeps its own grey (plugin CSS, unchanged). Values not from Loris's data and still to be confirmed by him: 16 px on phones (documented in STYLE_GUIDE, not seen in his screenshot), the intro section's padding (the design's default 16/12 px), line height (left empty as in his screenshot; the theme/plugin 1.75 applies) and the placeholder wording. Test: `tests/design-checks.php`. Rollback `tourbook-1.3.89.zip`.
+
+## 2026-12-14 · Plugin 1.3.89: the pre-loaded intro's font settings are editable in Elementor (Open PR 68)
+
+- Loris (1.3.88 "perfect", but wants the font settings editable): the design already stored News Cycle / 21 px / 16 px mobile / 700 as widget settings, but a plugin CSS rule on `.tb-intro` set size, weight, colour on the inner container and so overrode Elementor's Style panel. The new widget now carries `tb-intro tb-intro-own`, the rule skips it, and the grey is a real setting (`#8d8d8d`, about what the plugin's muted grey looked like on `#3a3a3a`; **Unverified** that it matches 1.3.88 pixel for pixel, change it in Style → Text Color). Other tours with a `tb-intro` widget (e.g. Pizzo Lucendro) are unchanged. Tests: `tests/design-checks.php`. Rollback `tourbook-1.3.88.zip`.
+
+## 2026-12-14 · Plugin 1.3.88: intro is a saved text widget again; Subtitle stays small (Open PR 68)
+
+- Loris tested 1.3.87 live: the Subtitle did not look like the intro. He decided: the intro is a pre-loaded Text Editor widget in the built-in design (News Cycle 21 px bold, 16 px phones, centred, class `tb-intro`, placeholder to overwrite), and the Subtitle field stays the small subtitle. 1.3.88 = 1.3.86 (widget + strip lines in topo colour); the 1.3.87 Subtitle restyle is removed. Why the 1.3.87 CSS did not show live: **Unverified**; the screenshot shows grey News Cycle but small, and the CSS rules test fine in a clean page, so a cached stylesheet or a competing Elementor/theme rule is likely; not diagnosed. Rollback `tourbook-1.3.86.zip`.
+
+## 2026-12-14 · Plugin 1.3.87: the Subtitle is the intro (Open PR 68, superseded by 1.3.88, not used)
+
+- Loris: intro and subtitle are one element. The Subtitle field (Tour details) is now the single source: the title header prints it in the intro style (News Cycle 21 px bold, 16 px on phones, centred, grey as Pizzo Lucendro's intro). The separate intro text window that 1.3.85 added to the built-in design is removed again. Existing tours with a subtitle get the new look; Pizzo Lucendro keeps its own intro widget, so its Subtitle field must stay empty (else the text shows twice). Tests: `tests/title.test.js`, `tests/design-checks.php`. **Unverified** on the live site. Rollback `tourbook-1.3.86.zip`.
+
+## 2026-12-14 · Plugin 1.3.86: facts strip lines follow the topo colour (Open PR 68)
+
+- Loris: the lines around Type / Date / Plan should have the topo line colour (his test ride showed grey topo lines but orange strip lines). The strip of a tour now carries `tb-act-<activity>` and the Tour pages topo colour setting sets its line colour too (default ski blue, rides battleship grey, rest red; follows his overrides). The strip's small labels use the same variable, so they follow as well. Other strips (race, season totals) and cards are unchanged. Test: `tests/clean-title-checks.php`. **Unverified** on the live site. Rollback `tourbook-1.3.85.zip`.
+
+## 2026-12-14 · Plugin 1.3.85: pre-loaded intro text window in the built-in design (Open PR 68, restored in 1.3.88)
+
+- Loris's request (replaces the Subtitle restyle of PR 67/1.3.84, which is not wanted any more): a Text Editor widget in its own section below the facts strip, set up like the intro of Pizzo Lucendro (his screenshot of the widget): News Cycle 21 px bold, 16 px on phones, centred, class `tb-intro` (grey from the plugin CSS), placeholder text to overwrite. The Lucendro values are used as seen in the screenshot (21 px, matches STYLE_GUIDE intro text row); line height was empty there. Existing tours and the saved template file are unchanged (new tours only). Test: `tests/design-checks.php`. **Unverified** on the live site. Rollback `tourbook-1.3.83.zip`.
+
 ## 2026-12-14 · Plugin 1.3.83: new tours get the logo and the title block in one section (Open PR)
 
 - Cause (Loris: Andorra, Bikepack and a fresh test tour all had it): the built-in design for new tours (and the saved template file) put the logo in its own section and the title block in a second one (16 px padding), a gap the finished tour Pizzo Lucendro does not have. Now both are in one section with the finished tour's padding 17 / 16 / 0 / 16 px (from Loris's layout overview, 1.3.78). Existing tours are not touched. Test: `php tourbook-wp/tests/design-checks.php` (fails before, passes after). **Unverified** on the live site: Loris compares a fresh test tour with Pizzo Lucendro. The separate saved template `tourbook-tour-template.json` (project files, not in the repo) still has two sections; a tour made from a saved Elementor template (Tour book → Settings) keeps whatever that template has.
