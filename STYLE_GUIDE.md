@@ -41,7 +41,7 @@ How to write it in the editor: a centred paragraph with the class `tb-date`, or 
 | Property | Value | Status |
 |---|---|---|
 | Font | Roboto 500, 11 px, uppercase, letter spacing 2 px, line height 1.4 | **Confirmed**: read from the original Elementor Heading widget's Typography panel (Roboto, size 11, weight 500, uppercase, line height 1.4 em, letter spacing 2 px) |
-| Colour | #6e6e6e | **Unresolved**: grey in the screenshot, exact value not read |
+| Colour | decided: kit grey `#6B6B6B` (Loris, 2026-12-14); **the plugin CSS still uses #6e6e6e** (`tourbook.css`, `tourbook-editor.css`), aligning it is a plugin change (not done) | **Confirmed** decision, **Planned** change |
 | Space | 60 px above, 10 px below | Measured |
 
 News Cycle is not used for the day label: the original heading used Roboto.
@@ -174,8 +174,8 @@ No styling decision is taken in this file.
 | Narrative line height | not in `post-125.css` or `post-3.css` | computed `line-height` of a narrative paragraph (Safari inspector), or the theme CSS |
 | Letter spacing | none in `post-125.css` or `post-3.css`, so none is set by Elementor (settled: no Elementor value to copy) | computed value only if it looks wrong |
 | Heading space 60 / 37 px | not fully explained: sections 16 px padding + 20 px widget gap | computed margin and padding of the heading and its parent (Safari inspector) |
-| Day label colour (#6e6e6e) | not in `post-125.css`; the kit secondary is `#6B6B6B` (a candidate, **Unverified** that the label used it) | Loris confirms #6B6B6B or #6e6e6e, or the computed `color` of the label |
-| XS preset missing in the Gutenberg picker | confirmed missing on 1.3.79 (Loris); cause unknown | Loris decides whether a plugin fix is wanted; no screenshot needed |
+| Day label colour | **settled**: Loris chose the kit grey `#6B6B6B` (2026-12-14); the plugin still renders `#6e6e6e` | a plugin CSS change and a new zip, only if Loris wants it |
+| XS preset missing in the Gutenberg picker | confirmed missing on 1.3.79 (Loris); **decided: keep the workaround** (`tb-date` / *Day label* style / `tb-t-xs`), no investigation | nothing |
 | Paragraph spacing 10.8 px vs original 10 px; caption colour and line height | differences found, no decision | Loris decides |
 
 ## How to settle the Unresolved values
