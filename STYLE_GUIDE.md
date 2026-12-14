@@ -42,7 +42,7 @@ How to write it in the editor: a centred paragraph with the class `tb-date`, or 
 | Property | Value | Status |
 |---|---|---|
 | Font | Roboto 500, 11 px, uppercase, letter spacing 2 px, line height 1.4 | **Confirmed**: read from the original Elementor Heading widget's Typography panel (Roboto, size 11, weight 500, uppercase, line height 1.4 em, letter spacing 2 px) |
-| Colour | decided: kit grey `#6B6B6B` (Loris, 2026-12-14); **the plugin CSS still uses #6e6e6e** (`tourbook.css`, `tourbook-editor.css`), aligning it is a plugin change (not done) | **Confirmed** decision, **Planned** change |
+| Colour | decided: kit grey `#6B6B6B` (Loris, 2026-12-14); plugin 1.3.80 uses `#6B6B6B` for the day label and captions (Open PR); other muted greys stay `#6e6e6e` | **Confirmed** decision, **Planned** change |
 | Space | 60 px above, 10 px below | Measured |
 
 News Cycle is not used for the day label: the original heading used Roboto.
@@ -155,9 +155,9 @@ Differences from what the plugin ships (read from `includes/clean-page.php` and 
 2. **Space between day label and title / under the title.** The plugin uses a -5 px title margin; Loris uses 0 margins and a 5 px spacer under the title.
 3. **Day label size** is set inline (11 px) in Loris's pattern; the plugin takes 11 px from the class.
 4. **No `section` pattern** (title without day label) in the plugin.
-5. Day label colour: the plugin renders `#6e6e6e`, decided `#6B6B6B` (see below).
+5. Day label colour: `#6B6B6B` since 1.3.80 (Open PR).
 
-New tours start from the plugin's pattern, so they differ from Loris's saved patterns until the plugin pattern is changed (**Planned**, only if Loris asks; a plugin release with a named zip).
+**Decided 2026-12-14 and built in plugin 1.3.80** (tests with stubs and a Chromium layout check of the markup with the plugin CSS; not run in a real WordPress or editor, **Unverified**): the title becomes a real `h2` heading; day label and title have margins 0, the title has line height 1.75 (the same 42 px line as the bold paragraph, so the measured positions 25 / 44 / 107 px are identical); a 5 px spacer under the title; one group with block gap 0 replaces the four nested groups. A heading follows the site rule (Roboto 700 24 px, lowercase, centred), so the title now renders in Roboto and lowercase instead of News Cycle as typed; the theme's `h2` letter spacing (-0.32 px) still applies. The plugin registers *Tour Book – Stage* and *Tour Book – Section*; new tours start from the stage pattern. Day label and caption colour are now `#6B6B6B` (Loris, kit grey).
 
 ## Read from the original page (`post-125.css`, Pizzo Lucendro, 2026-12-14)
 
@@ -188,6 +188,24 @@ Rules as pasted by Loris on 2026-12-14, not computed values.
 
 The 20 px widget gap plus the 16 px section padding explain part, not all, of the measured 60 / 37 px around headings; the rest is **Unresolved**.
 
+## Report elements and patterns (plugin 1.3.80 audit, from the code only)
+
+Gutenberg patterns exist only for Gutenberg; the Elementor equivalent is the *Tour report* widget (shows the same blocks, same CSS) or the `tb-t-*` classes. Nothing below was seen in a real editor or on the live site.
+
+| Element | Pattern (1.3.80) | Gutenberg editor | Elementor (Tour report widget) | Published page (own template) | Gap or decision |
+|---|---|---|---|---|---|
+| Stage: day label, title, narrative | *Tour Book – Stage* | styled in `tourbook-editor.css` | `.tb-rep` rules | `.tb-report` rules | none known |
+| Section title only | *Tour Book – Section* | same | same | same | none known |
+| Narrative paragraph | plain paragraph | 18 px / 1.75 | inherits widget size | size from page, 1.75 | own template size not set by the plugin: **Unverified** |
+| Single image, centred, caption | *Tour Book – Image* | yes | yes (figure 1.8 em) | figure 1.8 em since 1.3.80 (was 1.5) | |
+| Wide image | *Tour Book – Wide image* | alignwide | needs the widget's wide option | `.alignwide` rule added in 1.3.80 | |
+| Gallery 2 / 3 columns | *Tour Book – Gallery, 2 / 3 columns* (empty `tb-photos` gallery: shows the tour photos if left empty, images added replace it) | core gallery | yes | gap 10 px, 1.8 em | an empty gallery claims the tour photos: say if this is unwanted |
+| Captions | inside image / gallery | News Cycle 14, `#6B6B6B` | same | same | line height 1.35 vs 1.5 original: **open** |
+| Quote or note | *Tour Book – Quote or note* | editor rule | widget rule | `.tb-report` rule added in 1.3.80 (same values as the widget) | |
+| Lists | no pattern (core list block) | styled by the theme in the editor | widget rule | `.tb-report` rule added in 1.3.80 | |
+| Intro paragraph (`tb-intro`) | none | 20 px bold | 20 px / 16 px | clamp(1.15 em, 3.6 vw, 1.45 em), muted colour | **Decision needed**: three different values; the old Elementor page uses 21 px / 16 px bold `#3a3a3a` |
+| Stats strip, map, profile, facts, stage list | none: generated from the debrief data by widgets or the template | | widgets | template | not content, no pattern needed |
+
 ## Unresolved values (still needed, as of plugin 1.3.79)
 
 No styling decision is taken in this file.
@@ -197,7 +215,7 @@ No styling decision is taken in this file.
 | Narrative line height | **settled**: 1.75 from the plugin (`--tb-lh`), measured live | nothing |
 | Letter spacing | none in `post-125.css` or `post-3.css`, so none is set by Elementor (settled: no Elementor value to copy) | computed value only if it looks wrong |
 | Heading space 60 / 37 px | probably explained, **Unverified** (the heading itself has margin 0 and padding 0, measured): heading to text 20 px widget gap + 18 px paragraph top margin = 38 px (measured about 37); before a heading about 10 + 20 + 16 + 16 = 62 px (measured about 60) | computed margins of a heading only if the numbers matter |
-| Day label colour | **settled**: Loris chose the kit grey `#6B6B6B` (2026-12-14); the plugin still renders `#6e6e6e` | a plugin CSS change and a new zip, only if Loris wants it |
+| Day label colour | **settled**: kit grey `#6B6B6B`, in plugin 1.3.80 (Open PR) | nothing |
 | XS preset missing in the Gutenberg picker | confirmed missing on 1.3.79 (Loris); **decided: keep the workaround** (`tb-date` / *Day label* style / `tb-t-xs`), no investigation | nothing |
 | Plugin's report widget spacing 0.6 em (10.8 px) vs 10 px on the old layout; caption colour and line height | differences found, no decision | Loris decides |
 

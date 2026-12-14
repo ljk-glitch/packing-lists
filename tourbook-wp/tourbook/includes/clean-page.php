@@ -63,24 +63,64 @@ add_filter(
 /* ---------- Stage pattern ---------- */
 
 /**
- * One stage of a report as block markup: 25 px extra space, day label, centred section title, narrative.
+ * One stage of a report as block markup (1.3.80, Loris's own pattern with a real heading): 25 px extra space,
+ * then a group without block gap holding the day label, the centred section title (a real h2) and a 5 px spacer,
+ * then the narrative paragraph. $with_date = false gives the same without the day label (pattern "section").
  * $filled = true gives example text (the block pattern); false gives empty blocks that only show placeholders
  * (the starting content of a new tour; unused empty blocks are not shown on the page).
- * Spacing: the day label has no space below (0 px block gap) and the title −5 px above; the 25 px is the only
- * extra separation, so nothing is added twice.
+ * Spacing: all inline margins of the day label and the title are 0; the title's line height 1.75 gives it the
+ * same 42 px line as the bold paragraph of the earlier pattern, so nothing moves. The 25 px is the only extra separation.
  */
-function tourbook_stage_markup( $filled = true ) {
-	$date  = $filled ? __( 'DAY 01 · 14.06.2026', 'tourbook' ) : '';
-	$title = $filled ? __( 'section title', 'tourbook' ) : '';
+function tourbook_stage_markup( $filled = true, $with_date = true ) {
+	$date  = $filled ? __( 'DAY 01 · dd.mm.yyyy', 'tourbook' ) : '';
+	$title = $filled ? ( $with_date ? __( 'section title', 'tourbook' ) : __( 'the day', 'tourbook' ) ) : '';
 	$text  = $filled ? __( 'Write what happened on this stage: the way, the weather, the people, the views. Press Enter for a new paragraph; add photos or a gallery wherever you want them.', 'tourbook' ) : '';
 	$ph    = function ( $s ) {
 		return $s ? ',"placeholder":' . wp_json_encode( $s, JSON_UNESCAPED_UNICODE ) : '';
 	};
-	$out   = '<!-- wp:spacer {"height":"25px"} -->' . "\n" . '<div style="height:25px" aria-hidden="true" class="wp-block-spacer"></div>' . "\n" . '<!-- /wp:spacer -->' . "\n\n";
-	$out  .= '<!-- wp:paragraph {"align":"center","className":"tb-date","style":{"spacing":{"margin":{"bottom":"0px"}}}' . $ph( $filled ? '' : __( 'DAY 01 · 14.06.2026 (day label)', 'tourbook' ) ) . '} -->' . "\n" . '<p class="has-text-align-center tb-date" style="margin-bottom:0px">' . esc_html( $date ) . '</p>' . "\n" . '<!-- /wp:paragraph -->' . "\n\n";
-	$out  .= '<!-- wp:heading {"textAlign":"center","style":{"spacing":{"margin":{"top":"-5px"}}}' . $ph( $filled ? '' : __( 'section title', 'tourbook' ) ) . '} -->' . "\n" . '<h2 class="wp-block-heading has-text-align-center" style="margin-top:-5px">' . esc_html( $title ) . '</h2>' . "\n" . '<!-- /wp:heading -->' . "\n\n";
-	$out  .= '<!-- wp:paragraph' . ( $filled ? '' : ' {' . ltrim( $ph( __( 'Write the report: the way up, the snow or the trail, the views, the way down…', 'tourbook' ) ), ',' ) . '}' ) . ' -->' . "\n" . '<p>' . esc_html( $text ) . '</p>' . "\n" . '<!-- /wp:paragraph -->';
+	$spacer = function ( $px ) {
+		return '<!-- wp:spacer {"height":"' . $px . 'px"} -->' . "\n" . '<div style="height:' . $px . 'px" aria-hidden="true" class="wp-block-spacer"></div>' . "\n" . '<!-- /wp:spacer -->';
+	};
+	$out  = $spacer( 25 ) . "\n\n";
+	$out .= '<!-- wp:group {"style":{"spacing":{"blockGap":"0"}},"layout":{"type":"constrained"}} -->' . "\n" . '<div class="wp-block-group">';
+	if ( $with_date ) {
+		$out .= '<!-- wp:paragraph {"align":"center","className":"tb-date","style":{"spacing":{"margin":{"top":"0","bottom":"0"}}}' . $ph( $filled ? '' : __( 'DAY 01 · 14.06.2026 (day label)', 'tourbook' ) ) . '} -->' . "\n" . '<p class="has-text-align-center tb-date" style="margin-top:0;margin-bottom:0">' . esc_html( $date ) . '</p>' . "\n" . '<!-- /wp:paragraph -->' . "\n\n";
+	}
+	$out .= '<!-- wp:heading {"textAlign":"center","style":{"spacing":{"margin":{"top":"0","bottom":"0"}},"typography":{"lineHeight":"1.75"}}' . $ph( $filled ? '' : __( 'section title', 'tourbook' ) ) . '} -->' . "\n" . '<h2 class="wp-block-heading has-text-align-center" style="margin-top:0;margin-bottom:0;line-height:1.75">' . esc_html( $title ) . '</h2>' . "\n" . '<!-- /wp:heading -->' . "\n\n";
+	$out .= $spacer( 5 ) . '</div>' . "\n" . '<!-- /wp:group -->' . "\n\n";
+	$out .= '<!-- wp:paragraph' . ( $filled ? '' : ' {' . ltrim( $ph( __( 'Write the report: the way up, the snow or the trail, the views, the way down…', 'tourbook' ) ), ',' ) . '}' ) . ' -->' . "\n" . '<p>' . esc_html( $text ) . '</p>' . "\n" . '<!-- /wp:paragraph -->';
 	return $out;
+}
+
+/**
+ * The other report elements as block markup (1.3.80). Only blocks that the existing report CSS already styles; no new values.
+ * Galleries carry the class tb-photos (gap 10 px) and stay empty: left empty they show the tour's own photos on the page,
+ * and images added to them in the editor are shown instead.
+ */
+function tourbook_element_markup( $name ) {
+	switch ( $name ) {
+		case 'image':
+			return '<!-- wp:image {"sizeSlug":"large","linkDestination":"none","align":"center"} -->' . "\n" . '<figure class="wp-block-image aligncenter size-large"><img alt=""/><figcaption class="wp-element-caption">' . esc_html__( 'caption', 'tourbook' ) . '</figcaption></figure>' . "\n" . '<!-- /wp:image -->';
+		case 'image-wide':
+			return '<!-- wp:image {"align":"wide","sizeSlug":"large","linkDestination":"none"} -->' . "\n" . '<figure class="wp-block-image alignwide size-large"><img alt=""/><figcaption class="wp-element-caption">' . esc_html__( 'caption', 'tourbook' ) . '</figcaption></figure>' . "\n" . '<!-- /wp:image -->';
+		case 'gallery-2':
+		case 'gallery-3':
+			$c = 'gallery-2' === $name ? 2 : 3;
+			return '<!-- wp:gallery {"columns":' . $c . ',"linkTo":"none","sizeSlug":"large","className":"tb-photos","align":"wide"} -->' . "\n" . '<figure class="wp-block-gallery alignwide has-nested-images columns-' . $c . ' is-cropped tb-photos"></figure>' . "\n" . '<!-- /wp:gallery -->';
+		case 'quote':
+			return '<!-- wp:quote -->' . "\n" . '<blockquote class="wp-block-quote"><!-- wp:paragraph -->' . "\n" . '<p>' . esc_html__( 'quote or note', 'tourbook' ) . '</p>' . "\n" . '<!-- /wp:paragraph --></blockquote>' . "\n" . '<!-- /wp:quote -->';
+	}
+	return '';
+}
+
+function tourbook_element_patterns() {
+	return array(
+		'image'      => array( __( 'Tour Book – Image', 'tourbook' ), __( 'One photo in the text column, centred, with a caption.', 'tourbook' ) ),
+		'image-wide' => array( __( 'Tour Book – Wide image', 'tourbook' ), __( 'One photo on the wide column (850 px), with a caption.', 'tourbook' ) ),
+		'gallery-2'  => array( __( 'Tour Book – Gallery, 2 columns', 'tourbook' ), __( 'Wide gallery with 2 columns. Add photos, or leave it empty to show the tour photos on the page.', 'tourbook' ) ),
+		'gallery-3'  => array( __( 'Tour Book – Gallery, 3 columns', 'tourbook' ), __( 'Wide gallery with 3 columns. Add photos, or leave it empty to show the tour photos on the page.', 'tourbook' ) ),
+		'quote'      => array( __( 'Tour Book – Quote or note', 'tourbook' ), __( 'A quote or a short note, with the left rule of the report.', 'tourbook' ) ),
+	);
 }
 
 add_action(
@@ -103,6 +143,28 @@ add_action(
 				'content'     => tourbook_stage_markup( true ),
 			)
 		);
+		register_block_pattern(
+			'tourbook/section',
+			array(
+				'title'       => __( 'Tour Book – Section', 'tourbook' ),
+				'description' => __( 'A section of a report without a day label: centred section title and a narrative paragraph, with the agreed spacing.', 'tourbook' ),
+				'categories'  => array( 'tourbook' ),
+				'postTypes'   => array( 'tour' ),
+				'content'     => tourbook_stage_markup( true, false ),
+			)
+		);
+		foreach ( tourbook_element_patterns() as $slug => $def ) {
+			register_block_pattern(
+				'tourbook/' . $slug,
+				array(
+					'title'       => $def[0],
+					'description' => $def[1],
+					'categories'  => array( 'tourbook' ),
+					'postTypes'   => array( 'tour' ),
+					'content'     => tourbook_element_markup( $slug ),
+				)
+			);
+		}
 	}
 );
 

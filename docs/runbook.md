@@ -108,6 +108,12 @@ A tour page must start with the logo: no theme header or menu, no second title, 
 - **If a theme element still shows** on a new tour: Inspect the element, note its class or id and add it to the `body.tb-clean :is(...)` rule in `assets/tourbook.css` (then rebuild the CSS). Theme and Elementor Pro header settings are not readable from here (Unverified).
 - Tours without Elementor use the plugin template `templates/tour-clean.php`; Elementor-built tours use their page layout (Tour book → Tour pages) and the CSS hides the theme header.
 
+## Block patterns for reports (plugin 1.3.80)
+
+The plugin registers the patterns itself: in a tour's editor open the inserter (+) → Patterns → category *Tour Book*: *Stage*, *Section*, *Image*, *Wide image*, *Gallery, 2 columns*, *Gallery, 3 columns*, *Quote or note*. This is the route to use; they update with the plugin, existing tours are not changed.
+
+Your own saved patterns (*stage*, *section*) are separate copies in the database and do not change by themselves. Either stop using them and use the plugin's, or replace them: delete the old ones (Patterns → Manage patterns, the list of "my patterns") and import the JSON files `tourbook-pattern-<name>-1.3.80.json` (Manage patterns → import from JSON; the label in the German admin may be *Aus JSON importieren*, **Unverified**). Posts already written with the old patterns keep their content.
+
 ## Writing a report: hybrid Gutenberg and Elementor workflow (merged, 1.3.63)
 
 1. **Write in Gutenberg** (the tour's normal editor): the new tour starts with one empty stage (add the intro later in Elementor). Add more stages with the block inserter → Patterns → *Tour Book – Stage*. Narrative paragraphs, photos and galleries can be added, moved and deleted freely.
