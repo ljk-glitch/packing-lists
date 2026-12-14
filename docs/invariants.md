@@ -7,7 +7,7 @@ Single list for humans and agents. Each line says where it is enforced, so a rev
 | 1 | Private debrief fields (partners, group, decisions, reasons, story, lessons, notes) never reach WordPress or the public site. Only the importer allowlist crosses. | `tourbook_debrief_public()` (`includes/import.php:24`); `tests/privacy-checks.php`, `wp-handoff-checks.php` (need WordPress), `multiday-checks.php` |
 | 2 | Imported tours stay drafts until the owner publishes them by hand. | `post_status => 'draft'` in `tourbook_create_from_debrief` (`import.php`); handoff checks |
 | 3 | Each debrief id is imported once (`tourbook_seen`); a deleted tour is only re-imported by the manual route. | `import.php`; [runbook](runbook.md#re-import-a-tour-that-was-deleted-in-wordpress) |
-| 4 | Nolio is the only training-data source. Strava data is never used (links on the site are not data). | code review: no Strava API calls; `CLAUDE.md` rule 5 |
+| 4 | Nolio is the only training-data source. Strava data is never used (links on the site are not data). | code review: no Strava API calls; `AGENTS.md` rule 5 |
 | 5 | Existing single-day tours and Elementor-built tours keep working. New behaviour is additive or opt-in (clean page, Tour report widget, patterns). | `clean-page-checks.php` (fixtures), `docs/tourbook-plugin.md`; real old tours **Unverified** |
 | 6 | A multi-day tour keeps one record per activity (`stages[]`). Activities are never merged into one. | `schema.js cleanTour`, `import.php tourbook_attach_stages`; `multiday-checks.php`, `schema.test.js` |
 | 7 | Primary stages and supplementary training (`sup:1`) stay distinguishable; supplementary stages are not part of the route or headline numbers. | `import.php`, `render.php`; `multiday-checks.php` |
@@ -25,7 +25,7 @@ Single list for humans and agents. Each line says where it is enforced, so a rev
 | 19 | Content 640 px, wide 850 px, lowercase headings, no navigation bar, no Instagram feed, things editable in widgets. | `STYLE_GUIDE.md`, `design-system.md` |
 | 20 | Static apps require no build. Debrief uses modules and personal apps share `sync.js`. each app's `sw.js` cache name is bumped on change and deletes only its own prefix; `APP_VER` equals the cache name. | `tests/schema.test.js` (checks `APP_VER`) |
 | 21 | Plugin: version in `tourbook.php` and `readme.txt` agree; every file of `includes/` is loaded; all PHP files lint clean before a zip is handed over. | `cycling-checks.php`; `php -l` |
-| 22 | Always name versions in file names and hand-off messages. | `CLAUDE.md` rule 10 |
+| 22 | Always name versions in file names and hand-off messages. | `AGENTS.md` rule 9 |
 | 23 | Merging to `main` publishes the apps: never merge or deploy without the owner's explicit approval. | process |
-| 24 | On the live site, data before fixes: make the problem observable first; mark guesses **Unverified**. | `CLAUDE.md` rule 11 |
+| 24 | On the live site, data before fixes: make the problem observable first; mark guesses **Unverified**. | `AGENTS.md` rule 10 |
 | 25 | Never dismiss a user-reported bug solely because the source code looks correct or the existing tests pass. Attempt to reproduce the actual user experience first. | `CLAUDE.md` rule 12 |

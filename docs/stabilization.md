@@ -1,5 +1,7 @@
 # Maintenance notes for 1.3.81
 
+> Status note (2026-12-14): 1.3.81 is merged and was installed and smoke-tested by Loris; plugin 1.3.92 is `main` and owner-reported live. See [CURRENT_STATE.md](CURRENT_STATE.md). The text below keeps the state at the time of the audit.
+
 **Local candidate · 14 December 2026.** No deployment or trusted Git identity has been established. The supplied archive was labelled 1.3.80. Treat its original brief, audit, deployment notes and handover as historical. Confirm the installed plugin, live personal app assets, project revision, private repository and previous release independently before promotion.
 
 ## Storage and recovery

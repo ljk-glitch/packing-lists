@@ -2,6 +2,11 @@
 
 Newest first. Update in the same PR as every change (project rule). Plugin history before 2026-12-09 is in `tourbook-wp/README.md`.
 
+
+## 2026-12-14 · Docs: provider-neutral entry point and current-state files
+
+- `AGENTS.md` is now the single entry point with all project rules; `CLAUDE.md` only points to it. New `docs/CURRENT_STATE.md`, `docs/OPERATIONS.md`, `docs/HANDOFF.md`; orientation section 0 in `docs/architecture.md`; decisions 20-23. Plugin 1.3.92 and `debrief-v37` recorded as owner-reported live (14 Dec 2026). Stale "1.3.81 candidate / not installed / Open PR" statements corrected or marked historical. Docs only, no code change.
+
 ## 2026-12-14 · Plugin 1.3.92: intro widget = Lucendro's setup (Open PR 68)
 
 - Loris: 1.3.91 still differed; on Lucendro the line height can't be edited but the rest can. The design's intro widget now has the `tb-intro` class (muted grey from the class, not editable; the line height is **1.75 × the font size**, not 1.45: the general story-text rule `.single-tour .elementor-widget-text-editor p` applies to the `p` because the class sits on the widget; measured by Loris on Lucendro: 30.45 px text, 53.29 px line, #3A3A3A at 58 %) **and** editable Typography settings: News Cycle, 21 px (16 px on phones), weight 700, centred; no text colour, no line height. 16 px on phones is the documented value, not seen on Lucendro. The general 1.75 story-text rule is left as it is (a change would also change Lucendro, which shares the class); both intros therefore get the same line height from the same rules. **Unverified** on the live site. Rollback `tourbook-1.3.91.zip`.

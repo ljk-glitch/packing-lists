@@ -1,5 +1,7 @@
 # Owner checklist · Tour Book 1.3.81
 
+> Status note (2026-12-14): 1.3.81 was installed on the live site and smoke-tested (owner-reported); checks R01-R05 passed, R06 and A14 are open. Current state: [CURRENT_STATE.md](CURRENT_STATE.md). The notes below are the pre-install record.
+
 > Integration notes (2026-12-14, Implemented/verified in the repository only; nothing here was verified on the live site):
 > - The 1.3.80 baseline Codex audited equals `main` at `dbfa260` (121 of 121 files match `security-audit/1.3.81/manifests/baseline.sha256`). The first item of section 1 therefore needs only the *installed* version and manifest from you.
 > - Rollback pair: `tourbook-1.3.80.zip` (live; **owner-confirmed** by Loris 2026-12-14) and `tourbook-1.3.79.zip` (previous). Installed file manifest still to be recorded. Per section 5, do not downgrade without rehearsing: older code may run the destructive init that 1.3.81 retired.

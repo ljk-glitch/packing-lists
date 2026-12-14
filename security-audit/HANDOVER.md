@@ -1,5 +1,7 @@
 # Release-candidate handover for the independent audit
 
+> **Historical (1.3.80 audit).** Versions and "live" statements below describe 2026-12-14 before 1.3.81. Current state: [docs/CURRENT_STATE.md](../docs/CURRENT_STATE.md).
+
 Read `CODEX-BRIEF-*.md` first (entry point and report format), then this file. Tags: **Implemented** (found in the code), **Planned**, **Unverified** (cannot be seen from the repository), **Executed** (a test was run), **Mocked**, **Static** (read only), **Owner-confirmed** (Loris observed it on the live site).
 
 ## 1. The release candidate

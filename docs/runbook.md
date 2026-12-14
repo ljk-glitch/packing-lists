@@ -1,12 +1,12 @@
 # Runbook
 
-For the 1.3.81 candidate, start with [upgrade and recovery](stabilization.md). Confirm the current deployment separately. Keep real secrets, backups and evidence packages off the static host.
+Start with [OPERATIONS.md](OPERATIONS.md). For upgrade and recovery details see [stabilization.md](stabilization.md); confirm the current deployment in [CURRENT_STATE.md](CURRENT_STATE.md). Keep real secrets, backups and evidence packages off the static host.
 
 Step-by-step procedures. Status tags: see [README](README.md#status-legend). Anything that touches the live server is performed by Loris (Claude has no WordPress, Plesk or DNS access).
 
 ## Change process (all code)
 
-1. Branch from `main`, make the change, **update the matching document in `docs/` and `CHANGELOG.md` in the same PR** (project rule). Keep `CLAUDE.md` short, link instead of copying.
+1. Branch from `main`, make the change, **update the matching document in `docs/` and `CHANGELOG.md` in the same PR** (project rule). Keep `AGENTS.md` short, link instead of copying.
 2. For an app: bump the app's service-worker cache name (`<app>-vN`).
 3. For the plugin: bump the version in `tourbook.php` (header + `TOURBOOK_VERSION`) and `readme.txt` (Stable tag), run the tests that apply, rebuild CSS and zip (below). **Lint every PHP file in the final zip** (unzip it, `php -l` on each file) after the last edit: a syntax error blanks the whole site.
 4. Open a PR. Merging a PR (deploys the static apps) needs Loris's explicit go-ahead.
@@ -137,7 +137,7 @@ Adjusting spacing yourself in Elementor (fallback): edit the tour with Elementor
 
 Why an old tour can look different from a new one (plugin 1.3.77): a new tour has the Elementor page layout (Tour book → Tour pages) as its page template; an old tour may have none, and the theme's single-post template (Single Posts in the editor sidebar, *Template*) then adds its own header, title, date and spacing. *Use clean page* sets the same Elementor template on such a tour; *use old page* puts the old value back. You can also pick the template yourself: block editor sidebar → Template (or Elementor → page settings → Layout: *Elementor Full Width*).
 
-Topo line colour of the tour title (plugin 1.3.82, merged, not yet installed): Tour book → Tour pages → *Topo line colour of the tour title*, one colour picker per activity (defaults shown next to it; a colour equal to its default is not stored). It applies to every tour of that activity, there is no per-tour colour. Test: `php tourbook-wp/tests/clean-title-checks.php`.
+Topo line colour of the tour title (plugin 1.3.82, merged; installed by Loris 14 Dec 2026, owner-reported): Tour book → Tour pages → *Topo line colour of the tour title*, one colour picker per activity (defaults shown next to it; a colour equal to its default is not stored). It applies to every tour of that activity, there is no per-tour colour. Test: `php tourbook-wp/tests/clean-title-checks.php`.
 
 ## Re-import a tour that was deleted in WordPress
 
@@ -155,4 +155,4 @@ The Data tab shows *App version: debrief-vN* (same as the cache name in `debrief
 
 Never dismiss a user-reported bug solely because the source code looks correct or the existing tests pass. Attempt to reproduce the actual user experience first.
 
-Claude has no access to WordPress, Plesk or the live pages (CLAUDE.md rule 11). What to ask Loris for, in this order: (1) the plugin version (Tour book → Start here, or the title of the Tour details box); (2) a screenshot of the problem; (3) the *Elementor layout overview* in the Tour details box of the tour and of a good tour; (4) the browser console (Safari: Develop → Show JavaScript Console) and, for the editor, `&tbdebug=1` on the editor address; (5) the Apache error log (Plesk: Websites & Domains → Logs). Only then change code; say plainly what is verified and what is a guess.
+Claude has no access to WordPress, Plesk or the live pages (AGENTS.md rule 10). What to ask Loris for, in this order: (1) the plugin version (Tour book → Start here, or the title of the Tour details box); (2) a screenshot of the problem; (3) the *Elementor layout overview* in the Tour details box of the tour and of a good tour; (4) the browser console (Safari: Develop → Show JavaScript Console) and, for the editor, `&tbdebug=1` on the editor address; (5) the Apache error log (Plesk: Websites & Domains → Logs). Only then change code; say plainly what is verified and what is a guess.
