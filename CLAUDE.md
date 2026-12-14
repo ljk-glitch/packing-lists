@@ -30,4 +30,6 @@ Personal mountain-documentation ecosystem for loriskaufmann.ch. Static apps (thi
 | Design, privacy, SEO | [docs/design-system.md](docs/design-system.md), [docs/privacy.md](docs/privacy.md), [docs/seo.md](docs/seo.md) |
 | Tests and limitations | [security-audit/TEST-RESULTS.md](security-audit/TEST-RESULTS.md), [security-audit/SECURITY-LIMITATIONS.md](security-audit/SECURITY-LIMITATIONS.md), [tests/README.md](tests/README.md) |
 | Exact style values (confirmed vs unresolved) | [STYLE_GUIDE.md](STYLE_GUIDE.md) |
+| Invariants (rules every change must keep) | [docs/invariants.md](docs/invariants.md) |
+| Release handover for the independent audit | [security-audit/HANDOVER.md](security-audit/HANDOVER.md), [AGENTS.md](AGENTS.md) |
 | Plans and rationale | [docs/roadmap.md](docs/roadmap.md), [docs/decisions.md](docs/decisions.md) |
