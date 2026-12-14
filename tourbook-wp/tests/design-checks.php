@@ -1,5 +1,5 @@
 <?php
-/* Built-in Elementor tour design (1.3.83, intro window 1.3.85): logo and title block share ONE section (no second section padding between them).
+/* Built-in Elementor tour design (1.3.83, subtitle = intro 1.3.87): logo and title block share ONE section (no second section padding between them).
    WordPress stubbed. Run: php tourbook-wp/tests/design-checks.php */
 $fails = 0; function ok( $n, $c, $x = '' ) { global $fails; echo ( $c ? 'PASS ' : 'FAIL ' ) . $n . ( $c || '' === $x ? '' : '  -> ' . $x ) . "\n"; if ( ! $c ) { $fails++; } }
 function __( $s ) { return $s; } function esc_html__( $s ) { return $s; }
@@ -16,7 +16,5 @@ ok( 'no other section holds the logo or the title', 1 === count( array_filter( $
 $all = json_encode( $d );
 preg_match_all( '/"widgetType":"([a-z-]+)"/', $all, $mm ); $w = $mm[1];
 $i = array_search( 'text-editor', $w );
-ok( 'one intro text window sits after the facts strip and before the report', false !== $i && array_search( 'tourbook-stats', $w ) < $i && $i < array_search( 'tourbook-report', $w ), json_encode( $w ) );
-ok( 'intro window like Lucendro: tb-intro class, News Cycle 21 px bold, 16 px mobile, centred', false !== strpos( $all, '"_css_classes":"tb-intro"' ) && false !== strpos( $all, '"typography_font_family":"News Cycle"' ) && false !== strpos( $all, '"typography_font_size":{"unit":"px","size":21' ) && false !== strpos( $all, '"typography_font_size_mobile":{"unit":"px","size":16' ) && false !== strpos( $all, '"typography_font_weight":"700"' ) && false !== strpos( $all, '"align":"center"' ) );
-ok( 'its placeholder asks to replace the text', false !== strpos( $all, 'replace this text' ) );
+ok( 'no separate intro text window: the Subtitle is the intro (1.3.87)', false === array_search( 'text-editor', $w ) && false === strpos( $all, 'tb-intro' ), json_encode( $w ) );
 exit( $fails ? 1 : 0 );

@@ -175,7 +175,7 @@ Source: the Elementor CSS file of the tour page, pasted by Loris. These are **ru
 
 | Element | Rule |
 |---|---|
-| Intro text | News Cycle 700, 21 px (16 px up to 767 px), centred, `#3a3a3a`  — built-in design for new tours pre-loads this as a text window (1.3.85); grey colour via `.tb-intro` rule |
+| Intro text | News Cycle 700, 21 px (16 px up to 767 px), centred, `#3a3a3a`  — for new tours this is the Subtitle (1.3.87); Lucendro keeps its own widget |
 | Narrative text | News Cycle 400, 18 px (15 px up to 767 px), left, `#3a3a3a`; `p{margin-block-end:10px}`; no line height, no letter spacing |
 | Section headings | Roboto 700, 24 px, centred, `#3a3a3a` |
 | Section padding | 16 / 12 / 16 / 12 px (top, right, bottom, left); logo section 17 / 16 / 0 / 16 px; margins 0 |
@@ -213,6 +213,7 @@ Gutenberg patterns exist only for Gutenberg; the Elementor equivalent is the *To
 | Captions | inside image / gallery | News Cycle 14, `#6B6B6B`, line height 1.35 | same | same | **settled** (Loris 2026-12-14: 1.35 stays, original page had 1.5) |
 | Quote or note | *Tour Book – Quote or note* | editor rule | widget rule | `.tb-report` rule added in 1.3.80 (same values as the widget) | |
 | Lists | no pattern (core list block) | styled by the theme in the editor | widget rule | `.tb-report` rule added in 1.3.80 | |
+| Subtitle = intro (`tb-sub`, Subtitle field in Tour details) | plugin 1.3.87 | News Cycle 21 px bold 700, line height 1.45, centred, muted grey (`--tb-muted`), 16 px up to 767 px | same | same | **settled** (Loris 2026-12-14: intro and subtitle are the same element; values from Pizzo Lucendro's intro widget) |
 | Intro paragraph (`tb-intro`) | *Tour Book – Intro* (1.3.80) | 20 px bold 700, line height 1.45, 16 px up to 767 px | same | same since 1.3.80 (was a scaling size in muted colour; colour now inherited as in the widget) | **settled** (Loris: 20 px, scaling to 16 px on phones); the old Elementor page still has its own 21 px / 16 px |
 | Stats strip, map, profile, facts, stage list | none: generated from the debrief data by widgets or the template | | widgets | template | not content, no pattern needed |
 
