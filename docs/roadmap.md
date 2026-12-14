@@ -15,7 +15,7 @@ Ideas and priorities from the owner (2026-12-09). Everything here is **Planned**
 
 - **Accessibility improvement (idea, not done):** the lowest Lighthouse score on 9 Dec 2026 is Accessibility on the homepage (88; tour book 94, a tour page 90). Investigate the audit findings and fix them. Planned only.
 
-- **Activity type "cycling" is missing (Planned, 14 Dec 2026):** the tour activity type list has no cycling entry. Which list is meant (debrief app, plugin activity field, or both) was not specified; the planned cycling work (rides from Nolio) should clarify and add it.
+- **Cycling missing from the Type selector (Planned, 14 Dec 2026):** in the Tour Debrief app's *New debrief* form, the *Type* selector offers only "Ski tour" and "Run / hike". Add cycling; belongs to the planned cycling work (rides from Nolio).
 
 ## Later ideas
 

@@ -4,7 +4,7 @@ Newest first. Update in the same PR as every change (project rule). Plugin histo
 
 ## 2026-12-14
 
-- **Roadmap (docs only)**: noted that the activity type "cycling" is missing (Planned).
+- **Roadmap (docs only)**: noted that the debrief app's Type selector lacks cycling (Planned).
 
 ## 2026-12-11
 
