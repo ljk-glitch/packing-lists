@@ -1,4 +1,5 @@
-Audit package version: 1.3.80-5ccdbc8 (debrief-v36, plugin 1.3.80)
-Code under review: commit 5ccdbc8 on branch claude/project-thread-j3gyof (PR 60, not merged), on top of main 85f0f1deb53dcfc2e99026d5e6484523861848e2 (PR 57).
-Later commits on that branch change only .md files under security-audit/ (this brief and test results).
-Earlier audit: ecf9db1 (plugin 1.3.44, debrief-v19). Kept as history only.
+Audit package version: 1.3.80-0c2e189 (debrief-v36, plugin 1.3.80)
+Code: identical to main bbf0193 (squash of PR 60; plugin 1.3.80, debrief-v36).
+Source zip in this package: the tree of branch claude/project-thread-j3gyof at commit 0c2e189 = bbf0193 plus documentation only (AGENTS.md, docs/invariants.md, security-audit/*.md, CLAUDE.md, CHANGELOG.md, docs/README.md, STYLE_GUIDE.md tags). No code differs.
+Earlier audit: ecf9db1 (plugin 1.3.44). History only.
+(COMMIT.txt itself was added in a later commit of the same branch.)
