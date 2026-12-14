@@ -31,6 +31,7 @@ Nothing was run against the live site or server. All live-site statements come f
 | [roadmap.md](roadmap.md) | Planned ideas, separated from implemented features. |
 | [decisions.md](decisions.md) | Architectural decisions, rationale, trade-offs. |
 | [security.md](security.md) | Threat model, public vs private data, credentials, tokens, rotation, shared hosting, incident response. |
+| [invariants.md](invariants.md) | The 24 rules every change must preserve, with where each is enforced. |
 | [runbook.md](runbook.md) | Step-by-step operations: deploy, release the plugin, rotate tokens, restore, migrate. |
 | [../CHANGELOG.md](../CHANGELOG.md) | Changes by date. Update it in the same PR as any change. |
 | [../CLAUDE.md](../CLAUDE.md) | Short rules for AI agents, links here. |
