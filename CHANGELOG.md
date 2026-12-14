@@ -2,6 +2,10 @@
 
 Newest first. Update in the same PR as every change (project rule). Plugin history before 2026-12-09 is in `tourbook-wp/README.md`.
 
+## 2026-12-14 · Plugin 1.3.92: intro widget = Lucendro's setup (Open PR 68)
+
+- Loris: 1.3.91 still differed; on Lucendro the line height can't be edited but the rest can. The design's intro widget now has the `tb-intro` class (line height 1.45 and muted grey from the class, not editable) **and** editable Typography settings: News Cycle, 21 px (16 px on phones), weight 700, centred; no text colour, no line height. 16 px on phones is the documented value, not seen on Lucendro. The general 1.75 story-text rule is left as it is (a change would also change Lucendro, which shares the class); both intros therefore get the same line height from the same rules. **Unverified** on the live site. Rollback `tourbook-1.3.91.zip`.
+
 ## 2026-12-14 · Plugin 1.3.91: intro widget uses the plugin's tb-intro class exactly like Lucendro (Open PR 68)
 
 - Loris: line height was not the same as Lucendro's, which uses the `tb-intro` class; "use tb-intro non editable is fine". The built-in design's intro widget is now a plain Text Editor widget with class `tb-intro` and centred alignment; no custom Typography, no text colour, no `tb-intro-own` (1.3.89/1.3.90 editable-typography idea dropped). Look comes from the class: size 1.15–1.45 em (scales), bold, line height 1.45, centred, the plugin's muted grey. Colour decided by Loris 2026-12-14: the plugin's muted grey, not `#3A3A3A`. Test: `tests/design-checks.php`. Rollback `tourbook-1.3.90.zip`.
