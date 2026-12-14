@@ -60,7 +60,7 @@ News Cycle is not used for the day label: the original heading used Roboto.
 
 | Preset | Size | Gutenberg (slug / class) | Elementor (CSS class on the widget) | Status |
 |---|---|---|---|---|
-| XS | 11 px | `xs` / `has-xs-font-size` | `tb-t-xs` | Confirmed sizes. XS in the Gutenberg picker did not show for Loris in 1.3.59; 1.3.60 adds pixel fallbacks in the editor and the *Day label* block style. **Unverified** in a real editor, cause not reproduced |
+| XS | 11 px | `xs` / `has-xs-font-size` | `tb-t-xs` | Confirmed sizes. **Observed by Loris on the live site, plugin 1.3.79 (2026-12-14): there is no XS in the Gutenberg size picker; it lists S to XXL only.** Not fixed. The plugin does register XS (`includes/typography.php`), so the picker is probably not showing the plugin's list at all: S, M, L, XL, XXL are also the labels of WordPress's own default sizes. That is a guess, **Unverified**. Workaround: the *Day label* block style or the class `tb-date` (block), `tb-t-xs` (Elementor). Whether to fix the plugin is Loris's decision |
 | S | 14 px | `s` | `tb-t-s` | Confirmed |
 | M | 16 px | `m` | `tb-t-m` | Confirmed |
 | L | 18 px, 15 px on phones (max 767 px) | `l` | `tb-t-l` | Confirmed |
@@ -175,7 +175,7 @@ No styling decision is taken in this file.
 | Letter spacing | none in `post-125.css` or `post-3.css`, so none is set by Elementor (settled: no Elementor value to copy) | computed value only if it looks wrong |
 | Heading space 60 / 37 px | not fully explained: sections 16 px padding + 20 px widget gap | computed margin and padding of the heading and its parent (Safari inspector) |
 | Day label colour (#6e6e6e) | not in `post-125.css`; the kit secondary is `#6B6B6B` (a candidate, **Unverified** that the label used it) | Loris confirms #6B6B6B or #6e6e6e, or the computed `color` of the label |
-| XS preset missing in the Gutenberg picker | editor fallbacks since 1.3.60, cause unknown | screenshot of the picker on 1.3.79 |
+| XS preset missing in the Gutenberg picker | confirmed missing on 1.3.79 (Loris); cause unknown | Loris decides whether a plugin fix is wanted; no screenshot needed |
 | Paragraph spacing 10.8 px vs original 10 px; caption colour and line height | differences found, no decision | Loris decides |
 
 ## How to settle the Unresolved values
