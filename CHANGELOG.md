@@ -2,6 +2,10 @@
 
 Newest first. Update in the same PR as every change (project rule). Plugin history before 2026-12-09 is in `tourbook-wp/README.md`.
 
+## 2026-12-14 · Plugin 1.3.83: new tours get the logo and the title block in one section (Open PR)
+
+- Cause (Loris: Andorra, Bikepack and a fresh test tour all had it): the built-in design for new tours (and the saved template file) put the logo in its own section and the title block in a second one (16 px padding), a gap the finished tour Pizzo Lucendro does not have. Now both are in one section with the finished tour's padding 17 / 16 / 0 / 16 px (from Loris's layout overview, 1.3.78). Existing tours are not touched. Test: `php tourbook-wp/tests/design-checks.php` (fails before, passes after). **Unverified** on the live site: Loris compares a fresh test tour with Pizzo Lucendro. The separate saved template `tourbook-tour-template.json` (project files, not in the repo) still has two sections; a tour made from a saved Elementor template (Tour book → Settings) keeps whatever that template has.
+
 ## 2026-12-14 · Plugin 1.3.82: tour title on the clean page of non-Elementor tours; title block styling (approved by Loris 2026-12-14, merged, not yet installed)
 
 - **Styling, requested and approved by Loris 2026-12-14 (battleship grey `#848482` accepted):** (1) topo line colour **per activity type**, changeable in Tour book → Tour pages (colour picker, validated hex, no per-tour override); defaults: ski blue `#2f5d9e`, rides battleship grey `#848482` (new), all others summer red `#b4532a`; title markup gets class `tb-act-<activity>`; (2) every tour title block is as high as a two-line title (`min-height: 2.1em` on the h1, centred; the overview page title keeps its own size). Tests: `node tourbook-wp/tests/title.test.js` (Chromium, height; fails before, passes after) and `php tourbook-wp/tests/clean-title-checks.php` (defaults, overridden colour, bad input). **Unverified** on the live site. STYLE_GUIDE updated.

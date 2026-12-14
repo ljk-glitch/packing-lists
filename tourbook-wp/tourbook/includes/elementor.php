@@ -117,12 +117,12 @@ function tourbook_elementor_design() {
 		return tourbook_el_widget( 'heading', array_merge( array( 'title' => $title, 'align' => 'center', 'title_color' => $ink ), $type( 24, 700 ) ) );
 	};
 	return array(
+		// Logo and title block in ONE section (1.3.83): two sections added a second 16 px of padding between them.
 		$sec(
-			array( tourbook_el_widget( 'tourbook-logo' ) ),
+			array( tourbook_el_widget( 'tourbook-logo' ), tourbook_el_widget( 'tourbook-header', array( 'show_image' => '', 'show_title' => 'yes', 'show_kicker' => 'yes', 'show_sub' => 'yes' ) ) ),
 			true,
-			array( 'padding' => array( 'unit' => 'px', 'top' => '17', 'right' => '16', 'bottom' => '0', 'left' => '16', 'isLinked' => false ) )
+			array( 'padding' => array( 'unit' => 'px', 'top' => '17', 'right' => '16', 'bottom' => '0', 'left' => '16', 'isLinked' => false ) ) // as the finished tour Pizzo Lucendro (Loris's layout overview, CHANGELOG 1.3.78)
 		),
-		$sec( array( tourbook_el_widget( 'tourbook-header', array( 'show_image' => '', 'show_title' => 'yes', 'show_kicker' => 'yes', 'show_sub' => 'yes' ) ) ) ),
 		$sec( array( tourbook_el_widget( 'tourbook-header', array( 'show_image' => 'yes', 'show_title' => '', 'show_kicker' => '', 'show_sub' => '' ) ) ), false ),
 		$sec( array( tourbook_el_widget( 'tourbook-stats' ) ) ),
 		$sec( array( tourbook_el_widget( 'tourbook-report' ) ) ),
