@@ -293,7 +293,7 @@ function viewDetail(id){
     ["Core zone",[arr(t.coreAspects).join(" "),t.coreElev?`above ${t.coreElev} m`:""].filter(Boolean).join(", ")],
     ["Wind",L(WIND,t.wind)],["Visibility",L(VIS,t.vis)],["Temperature",L(TEMP,t.temp)],["New snow",L(NEWSNOW,t.newsnow)],
     ["Signs",M(SIGNS,t.signs)],
-    ["Aspects",arr(t.aspects).join(" ")],["Distance",num(t.dist)?fmtKm(num(t.dist))+" km":""],["Gain",num(t.gain)?fmtM(num(t.gain))+" m":""],["Summits",summitLine(t)],["Passes",passLine(t)],["Avg speed",t.kind==="ride"&&S.avgSpeed(t.dist,t.dur)?S.avgSpeed(t.dist,t.dur)+" km/h":""],["Not reached",t.peakNear?`${t.peakNear.n}${t.peakNear.e?" ("+t.peakNear.e+" m)":""}, ${t.peakNear.d} m from track`:""],["Highest",t.maxElev?t.maxElev+" m":""],["Duration",t.dur?t.dur+(timeMode(t)?" ("+timeMode(t)+")":""):""],["Start",t.startCity?String(t.startCity).replace(/, CH$/,""):""],["Steepest",L(STEEP,t.steep)],["Traps",M(TRAPS,t.traps)],
+    ["Aspects",arr(t.aspects).join(" ")],["Distance",num(t.dist)?fmtKm(num(t.dist))+" km":""],["Gain",num(t.gain)?fmtM(num(t.gain))+" m":""],["Summits",summitLine(t)],["Passes",passLine(t)],["Pass look-up",t.kind==="ride"?t.passesNote:""],["Avg speed",t.kind==="ride"&&S.avgSpeed(t.dist,t.dur)?S.avgSpeed(t.dist,t.dur)+" km/h":""],["Not reached",t.peakNear?`${t.peakNear.n}${t.peakNear.e?" ("+t.peakNear.e+" m)":""}, ${t.peakNear.d} m from track`:""],["Highest",t.maxElev?t.maxElev+" m":""],["Duration",t.dur?t.dur+(timeMode(t)?" ("+timeMode(t)+")":""):""],["Start",t.startCity?String(t.startCity).replace(/, CH$/,""):""],["Steepest",L(STEEP,t.steep)],["Traps",M(TRAPS,t.traps)],
     ["Plan",L(PLAN,t.plan)+((t.plan==="turned"||t.plan==="safer")&&arr(t.peaks).length?` (after reaching ${arr(t.peaks).map(p=>p.n).join(", ")})`:"")],["Felt",L(GUT,t.gut)],["Voiced",L(VOICED,t.voiced)],["Turned because",M(TURN,t.turnReasons)],["Reasons",M(REASONS,t.reasons)],["Pulled by",M(HUMAN,t.human)],
     ["Outcome",L(OUTCOME,t.outcome)],["Same again?",L(HINDSIGHT,t.hindsight)]
   ].filter(r=>r[1]);
@@ -736,7 +736,7 @@ async function nolioPatch(id){
         if(st.hi!=null){P.maxElev=String(st.hi);at=[st.hiAt[0],st.hiAt[1]]}
         const ts=raw.map(q=>q[3]).filter(v=>v!=null); if(ts.length>1&&ts[ts.length-1]>ts[0]) P.el=fmtDur(ts[ts.length-1]-ts[0]); // elapsed: first to last timestamp
         P.trk=encTrack(simplify(raw,5));
-        if(P.kind==="ride"){ try{const r=await findSummits(P.trk,true);P.passes=r.peaks;P.passesChecked=1}catch(e){} } // rides: passes instead of summits
+        if(P.kind==="ride"){ try{const r=await findSummits(P.trk,true);P.passes=r.peaks;P.passesChecked=1;P.passesNote=r.note}catch(e){P.passesNote=S.oneLine("Automatic pass lookup failed: "+String(e&&e.message||e),200)} } // rides: passes instead of summits
         else try{const r=await findSummits(P.trk);P.peaks=r.peaks;P.peakNear=r.near;P.peaksChecked=1}catch(e){}
       }
     }catch(e){P.trkErr=1}
@@ -745,7 +745,7 @@ async function nolioPatch(id){
   return P;
 }
 function applyPatch(T,P){ // measured values win; your own words stay
-  for(const k of ["nolio","date","dist","gain","dur","mv","el","maxElev","trk","startCity","peaks","peakNear","peaksChecked","passes","passesChecked"]) if(P[k]!==undefined&&P[k]!=="") T[k]=P[k];
+  for(const k of ["nolio","date","dist","gain","dur","mv","el","maxElev","trk","startCity","peaks","peakNear","peaksChecked","passes","passesChecked","passesNote"]) if(P[k]!==undefined&&P[k]!=="") T[k]=P[k];
   if(!String(T.name||"").trim()) T.name=arr(P.peaks).length?P.peaks.map(p=>p.n).join(" – "):(P.nolioName||"");
   if(P.kind!=null) T.kind=P.kind;
   if(!S.regionList(T).length&&P.region){ T.regions=[P.region]; T.region=P.region; }
@@ -1029,10 +1029,11 @@ async function peaksNear(P){
    passes are found, and a pass is "crossed" when the track comes within PASS_M of the mapped point. */
 const PASS_RE=/^pass$/i;
 function trackChunks(P,km){ const out=[]; let cur=[P[0]], d=0; for(let i=1;i<P.length;i++){ d+=Math.hypot((P[i][0]-P[i-1][0])*111.32,(P[i][1]-P[i-1][1])*111.32*Math.cos(P[i][0]*Math.PI/180)); cur.push(P[i]); if(d>=km&&i<P.length-1){ out.push(cur); cur=[P[i]]; d=0; } } if(cur.length>1||!out.length) out.push(cur); return out; }
+let LOOK={};
 async function passesNear(P){
-  let ch=null;
-  if(inCH(bboxOf(P))){ try{ const all=[]; for(const c of trackChunks(P,20)) all.push(...await swissPeaks(c,PASS_RE,PASS_M)); const seen=new Set(); ch=all.filter(p=>!seen.has(p.id)&&seen.add(p.id)); if(ch.length) return ch; }catch(e){} }
-  try{ return await osmPeaks(P,true) }catch(e){ if(ch) return ch; throw e }
+  let ch=null; LOOK={ch:inCH(bboxOf(P))?"in Switzerland":"outside Switzerland",chunks:0};
+  if(inCH(bboxOf(P))){ try{ const all=[], cs=trackChunks(P,20); LOOK.chunks=cs.length; for(const c of cs) all.push(...await swissPeaks(c,PASS_RE,PASS_M)); const seen=new Set(); ch=all.filter(p=>!seen.has(p.id)&&seen.add(p.id)); LOOK.swiss=ch.length; if(ch.length) return ch; }catch(e){ LOOK.swissErr=String(e&&e.message||e).slice(0,40); } }
+  try{ const o=await osmPeaks(P,true); LOOK.osm=o.length; return o }catch(e){ LOOK.osmErr=String(e&&e.message||e).slice(0,40); if(ch) return ch; throw e }
 }
 async function findSummits(trk,pass){
   const P=decTrack(trk); if(P.length<2) return {peaks:[],near:null};
@@ -1056,7 +1057,8 @@ async function findSummits(trk,pass){
   const miss=pass?null:res.filter(p=>p.n&&p.d>SUMMIT_M&&p.d<=NEAR_M).sort((a,b)=>(b.e||0)-(a.e||0)||a.d-b.d)[0];
   const top=peaks.reduce((m,p)=>Math.max(m,p.e||0),0);
   const near=miss&&(!peaks.length||(miss.e||0)>top)?{n:miss.n,e:miss.e,d:miss.d}:null;
-  return {peaks:peaks.slice(0,S.LIM.peaks),near};
+  const note=pass?S.oneLine(`Looked up ${new Date().toISOString().slice(0,16).replace("T"," ")}: track ${LOOK.ch}, ${LOOK.chunks||1} part(s); swisstopo ${LOOK.swissErr?"error ("+LOOK.swissErr+")":(LOOK.swiss==null?"not asked":LOOK.swiss+" pass names")}; OSM ${LOOK.osmErr?"error ("+LOOK.osmErr+")":(LOOK.osm==null?"not asked":LOOK.osm+" pass nodes")}; ${res.length} candidate(s), nearest ${res.length?Math.round(Math.min(...res.map(p=>p.d)))+" m ("+res.reduce((a,b)=>b.d<a.d?b:a).n+")":"-"}; limit ${PASS_M} m; ${peaks.length} crossed`,200):null;
+  return {peaks:peaks.slice(0,S.LIM.peaks),near,note};
 }
 const passLine=t=>arr(t.passes).map(p=>p.n+(p.e?` (${p.e} m)`:"")).join(" · ");
 const summitLine=t=>arr(t.peaks).map(p=>p.n+(p.e?` (${p.e} m)`:"")).join(" · ");
@@ -1073,7 +1075,7 @@ async function detectPasses(target){
   const T=target==="form"?F:tours.find(x=>x.id===target); if(!T||!T.trk) return;
   toast("Looking for passes…");
   let r; try{r=await findSummits(T.trk,true)}catch(e){toast(navigator.onLine?"Could not reach the pass databases. Try again in a minute.":"You're offline. Try again with a connection.");return}
-  T.passes=r.peaks; T.passesChecked=1;
+  T.passes=r.peaks; T.passesChecked=1; T.passesNote=r.note;
   if(target==="form"){persistDraft();view.keep=true;render();view.keep=false}
   else {T.updated=Date.now();save();render()}
   toast(r.peaks.length?`${r.peaks.length} pass${r.peaks.length>1?"es":""} found`:"No pass on this track");
@@ -1085,6 +1087,7 @@ function passesField(){
   const inp='min-height:44px;padding:10px 13px;border-radius:12px;border:1px solid var(--line);background:var(--surface2)';
   let h=`<div class="chips">`+arr(F.passes).map((p,i)=>`<button type="button" class="chip on" data-act="dropPass" data-arg="${i}">⛰ ${esc(p.n)}${p.e?` <small style="display:inline">${esc(p.e)} m</small>`:""} ✕</button>`).join("")+`</div>`;
   h+=`<div class="row" style="margin-top:8px"><input type="text" id="passIn" placeholder="Add a pass" class="grow" style="${inp};min-width:0"><input type="number" id="passEle" inputmode="numeric" placeholder="m" style="width:80px;${inp}"><button type="button" class="btn" data-act="addPass">Add</button></div>`;
+  if(F.passesNote) h+=`<p class="muted" style="font-size:12px;margin:6px 0 0">${esc(F.passesNote)}</p>`;
   if(F.trk) h+=`<button type="button" class="btn ghost small" style="margin-top:6px" data-act="detectPass" data-arg="form">${F.passesChecked?"↻ Detect again from track":"Detect from track"}</button>`;
   return h;
 }

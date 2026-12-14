@@ -150,4 +150,6 @@ ok("ids that are prototype keys are rejected (__proto__, constructor, prototype)
   const x=S.stageTotals(st.stages); ok("totals use the time in use, supplementary stays out", x.dur==="4:00"&&x.sup[0].dur==="0:40");
 }
 
+
+ok("passesNote kept short, one line",(()=>{const t=(S.cleanTour(T({kind:"ride",passesNote:"line1\nline2 "+"x".repeat(300)}))||{}).tour;return !!t&&!!t.passesNote&&t.passesNote.length<=200&&!/\n/.test(t.passesNote)})());
 console.log(fails?"\n"+fails+" FAILED":"\nall passed"); process.exit(fails?1:0);

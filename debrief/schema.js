@@ -136,7 +136,7 @@ function stageTotals(stages){
 /* every Nolio activity id a tour has used (the single one and all stages) */
 const nolioIds=t=>[t&&t.nolio].concat(((t&&t.stages)||[]).map(s=>s.nolio)).filter(Boolean);
 
-const FIELDS=["regions","passes","passesChecked","el","mv","stages","dateEnd","id","created","updated","kind","date","name","region","group","partners","danger","dangerSub","problems","coreAspects","coreElev","wind","vis","temp","newsnow","signs","aspects","maxElev","dist","gain","steep","traps","plan","keyDecision","gut","voiced","human","reasons","turnReasons","outcome","story","hindsight","lesson","dur","nolio","nolioName","startCity","trk","trkErr","peaks","peakNear","peaksChecked"];
+const FIELDS=["regions","passes","passesChecked","passesNote","el","mv","stages","dateEnd","id","created","updated","kind","date","name","region","group","partners","danger","dangerSub","problems","coreAspects","coreElev","wind","vis","temp","newsnow","signs","aspects","maxElev","dist","gain","steep","traps","plan","keyDecision","gut","voiced","human","reasons","turnReasons","outcome","story","hindsight","lesson","dur","nolio","nolioName","startCity","trk","trkErr","peaks","peakNear","peaksChecked"];
 
 /* Returns {tour, ignored:[field names dropped]} or null when the record cannot be used. */
 function cleanTour(t){
@@ -162,6 +162,7 @@ function cleanTour(t){
   const rg=cleanRegions(t.regions); if(rg.length){ o.regions=rg; o.region=oneLine(rg.join(", "),200); } // region = the regions joined, for everything that reads one string
   const ps=cleanPeaks(t.passes); if(ps.length) o.passes=ps;
   if(t.passesChecked) o.passesChecked=1;
+  if(typeof t.passesNote==='string'&&t.passesNote) o.passesNote=oneLine(t.passesNote,200); // diagnostics of the pass look-up, never public
   const el=hm(t.el), mv=hm(t.mv); if(el) o.el=el; if(mv) o.mv=mv;
   const st=cleanStages(t.stages);
   if(st.length){ o.stages=st; o.dateEnd=date(t.dateEnd); if(o.dateEnd&&o.date&&o.dateEnd<o.date) o.dateEnd=""; }
