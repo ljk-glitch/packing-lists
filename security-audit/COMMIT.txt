@@ -1,5 +1,4 @@
-Audit package version: 1.3.80-0c2e189 (debrief-v36, plugin 1.3.80)
-Code: identical to main bbf0193 (squash of PR 60; plugin 1.3.80, debrief-v36).
-Source zip in this package: the tree of branch claude/project-thread-j3gyof at commit 0c2e189 = bbf0193 plus documentation only (AGENTS.md, docs/invariants.md, security-audit/*.md, CLAUDE.md, CHANGELOG.md, docs/README.md, STYLE_GUIDE.md tags). No code differs.
+Audit package version: 1.3.80-4d3e31c (debrief-v36, plugin 1.3.80)
+Code: identical to main bbf0193 (PR 60) and to main dbfa260 (PR 61); this package adds only the documentation rule "reproduce before dismissing".
+Source zip: the tree of branch claude/project-thread-j3gyof at commit 4d3e31c plus this file. No code differs from main.
 Earlier audit: ecf9db1 (plugin 1.3.44). History only.
-(COMMIT.txt itself was added in a later commit of the same branch.)

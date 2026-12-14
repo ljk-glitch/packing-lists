@@ -149,4 +149,6 @@ The Data tab shows *App version: debrief-vN* (same as the cache name in `debrief
 
 ## Debugging the live site
 
+Never dismiss a user-reported bug solely because the source code looks correct or the existing tests pass. Attempt to reproduce the actual user experience first.
+
 Claude has no access to WordPress, Plesk or the live pages (CLAUDE.md rule 11). What to ask Loris for, in this order: (1) the plugin version (Tour book → Start here, or the title of the Tour details box); (2) a screenshot of the problem; (3) the *Elementor layout overview* in the Tour details box of the tour and of a good tour; (4) the browser console (Safari: Develop → Show JavaScript Console) and, for the editor, `&tbdebug=1` on the editor address; (5) the Apache error log (Plesk: Websites & Domains → Logs). Only then change code; say plainly what is verified and what is a guess.
