@@ -540,8 +540,9 @@ body.single-tour { overflow-x: clip; }
 .elementor-widget-tourbook-report .tb-rep h2, .elementor-widget-tourbook-report .tb-rep h3, .elementor-widget-tourbook-report .tb-rep h4 { font-family: var(--tb-font-head); font-weight: 700; line-height: 1.2; text-align: center; text-transform: lowercase; color: inherit; margin: 60px 0 37px; }
 .elementor-widget-tourbook-report .tb-rep h2 { font-size: var(--tb-fs-xl, 24px); }
 /* Day label above a stage heading (the date line of a multi-day report): paragraph with the class tb-date or the XS size preset. */
-.elementor-widget-tourbook-report .tb-rep .tb-date, .elementor-widget-tourbook-report .tb-rep p.has-xs-font-size { font-family: var(--tb-font-head); font-size: var(--tb-fs-xs, 11px); font-weight: 500; line-height: 1.4; letter-spacing: 2px; text-transform: uppercase; text-align: center; color: #6e6e6e; margin: 60px 0 10px; }
-.elementor-widget-tourbook-report .tb-rep .tb-date + :is(h2, h3, h4), .elementor-widget-tourbook-report .tb-rep p.has-xs-font-size + :is(h2, h3, h4) { margin-top: 0; }
+.elementor-widget-tourbook-report .tb-rep .tb-date, .elementor-widget-tourbook-report .tb-rep .is-style-tb-date, .elementor-widget-tourbook-report .tb-rep p.has-xs-font-size { font-family: var(--tb-font-head); font-size: var(--tb-fs-xs, 11px); font-weight: 500; line-height: 1.4; letter-spacing: 2px; text-transform: uppercase; text-align: center; color: #6e6e6e; margin: 60px 0 10px; }
+.elementor-widget-tourbook-report .tb-rep .tb-date + :is(h2, h3, h4), .elementor-widget-tourbook-report .tb-rep .is-style-tb-date + :is(h2, h3, h4), .elementor-widget-tourbook-report .tb-rep p.has-xs-font-size + :is(h2, h3, h4) { margin-top: 0; }
+.elementor-widget-tourbook-report .tb-rep :is(p, h2, h3, h4):empty { display: none; } /* unused placeholders of the stage pattern */
 .elementor-widget-tourbook-report .tb-rep h3 { font-size: var(--tb-fs-xl, 24px); }
 .elementor-widget-tourbook-report .tb-rep h4 { font-size: var(--tb-fs-xl, 24px); }
 .elementor-widget-tourbook-report .tb-rep a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
@@ -559,3 +560,16 @@ body.single-tour { overflow-x: clip; }
 @media (max-width: 767px) {
 	.elementor-widget-tourbook-report .tb-rep .tb-intro { font-size: 16px; }
 }
+
+/* Public tour page of the plugin's own template (new tours without Elementor, 1.3.60): same day label as in the report widget. */
+.tb-report .tb-date, .tb-report .is-style-tb-date, .tb-report p.has-xs-font-size { font-family: var(--tb-font-head); font-size: var(--tb-fs-xs, 11px); font-weight: 500; line-height: 1.4; letter-spacing: 2px; text-transform: uppercase; text-align: center; color: #6e6e6e; margin: 60px 0 10px; }
+.tb-report :is(h2, h3, h4):empty { display: none; }
+/* Clean tour page (new tours, body class tb-clean): the page starts with the logo, nothing of the theme above it. */
+body.tb-clean :is(.wp-site-blocks > header, header.wp-block-template-part, .wp-block-post-title, .wp-block-post-date, .wp-block-post-author, .wp-block-post-terms, #masthead, #site-header, header.site-header, header.page-header, .site-header, .elementor-location-header, header[data-elementor-type="header"], .entry-header, .page-header, .post-header, .entry-meta, .posted-on, .byline, .post-meta) { display: none !important; }
+body.tb-clean .wp-site-blocks { padding-top: 0 !important; }
+body.tb-clean :is(.wp-site-blocks > *, .wp-site-blocks > main > *, .wp-block-post-content, .wp-block-post-content > *):not(footer) { margin-block-start: 0 !important; }
+body.tb-clean .wp-site-blocks > main, body.tb-clean .wp-site-blocks > .wp-block-group:first-of-type { margin-top: 0 !important; padding-top: 0 !important; }
+body.tb-clean :is(.site-main, #content, #primary, main, article.tour, .entry-content, .page-content) { padding-top: 0 !important; margin-top: 0 !important; }
+.tb-clean-own .tb-logo { margin: 0; padding: 17px 0 16px; }
+.tb-clean-own .tb-logo img { width: 130px; max-width: 130px; }
+.tb-clean-own .tb-clean-main { margin: 0; padding: 0; }

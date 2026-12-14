@@ -99,3 +99,36 @@ Open PR (plugin 1.3.56). The plugin does not write into Elementor's site setting
 2. **Global Fonts (optional):** Elementor menu → Site Settings → Global Fonts → Custom Fonts → add XS 11, S 14, M 16, L 18 (phone 15), XL 24, XXL 32 (phone 28), family News Cycle (Roboto for XL/XXL), weight 400/700. Then pick them in any widget's Typography globe icon. The values are copies; the plugin's source of truth is `assets/tourbook-tokens.css`.
 
 In the tour editor (Gutenberg) the block sidebar → Typography shows the same six sizes.
+
+## Clean tour page (Open PR, plugin 1.3.63)
+
+A tour page must start with the logo: no theme header or menu, no second title, no date, no theme space above.
+
+- **Automatic for new tours** (created after installing 1.3.60). Nothing to configure. Existing tours and other pages are not touched; an old tour gets the clean page in Tour book → All tours: column **Page**, link *use clean page* (or select tours, bulk action *Use clean page*), or the **Clean page** checkbox in the Tour details box of the tour (then Update); *use old page* undoes it.
+- **If a theme element still shows** on a new tour: Inspect the element, note its class or id and add it to the `body.tb-clean :is(...)` rule in `assets/tourbook.css` (then rebuild the CSS). Theme and Elementor Pro header settings are not readable from here (Unverified).
+- Tours without Elementor use the plugin template `templates/tour-clean.php`; Elementor-built tours use their page layout (Tour book → Tour pages) and the CSS hides the theme header.
+
+## Writing a report: hybrid Gutenberg and Elementor workflow (Open PR, 1.3.63)
+
+1. **Write in Gutenberg** (the tour's normal editor): the new tour starts with one empty stage (add the intro later in Elementor). Add more stages with the block inserter → Patterns → *Tour Book – Stage*. Narrative paragraphs, photos and galleries can be added, moved and deleted freely.
+2. **Day label:** a paragraph with the *Day label* style (Styles panel), the class `tb-date`, or the XS size; all look the same.
+3. **Sizes** XS to XXL are the same in the block sidebar (Typography) and as Elementor CSS classes `tb-t-xs` ... `tb-t-xxl`; see [../STYLE_GUIDE.md](../STYLE_GUIDE.md).
+4. **Elementor is optional:** use it only for advanced gallery arrangements and final visual tweaks. The *Tour report* widget shows the Gutenberg text with the same typography; Elementor saves never overwrite the Gutenberg content.
+5. **One editor at a time.** The WordPress editor saves the text (post content), Elementor saves the layout (its own data); each tab works from the copy it loaded. With both open, a later save or autosave from the older tab can overwrite what the other saved. Rule: finish in one editor, press Update, close that tab, then open the other (or reload it) before continuing. The plugin already stops an Elementor save from replacing the written text (since 1.3.49), but not a stale block-editor tab from replacing text, and not a stale Elementor tab from replacing the layout. WordPress's "someone is editing" lock does not warn when it is the same user in two tabs, so the plugin cannot cheaply detect this (**Planned** only if it keeps happening: a notice when the tour was saved by the other editor after this tab loaded).
+
+## Tour editor: cannot type, or the canvas is tiny (Open PR, plugin 1.3.72)
+
+1. Collapse the *Tour details* box (since 1.3.70 it starts collapsed): its panel can take most of the editor height, and the console or a small window leave almost no canvas.
+2. The plugin version is in the title of that box. A red-flag badge in the bottom-left corner appears only if the editor script did not run or a lock was found; add `&tbdebug=1` to the editor address to always show the check.
+3. Angie (Elementor AI) hooks into the block editor and logs errors. On 2026-12-13 typing in an old tour's editor worked again after Angie was deactivated, at the same time as the Tour details box was collapsed (1.3.70): the cause is one of the two, **Unverified** which. If typing fails, deactivate Angie as a test.
+4. Tour book → Tour pages → *Tour editor extras* off gives the plain WordPress editor in tours.
+
+Clean page on an old Elementor tour (plugin 1.3.75): turning it on also makes sure the title shows (a *Tour header* widget with the title switched on, or a title-only section added after the logo; the old layout is kept and restored by *use old page* if you did not edit the layout meanwhile). Test: `php tourbook-wp/tests/clean-page-checks.php`.
+
+Adjusting spacing yourself in Elementor (fallback): edit the tour with Elementor, click a section's six-dot handle, Layout/Advanced tab: *Padding* (top/bottom) and *Margin* of the section; the logo section should be 17/16/0/16 px, the title (Tour header) section 16/12/16/12 px; the same dialog has *Height* (should be Default). A fixed height or a Spacer/empty widget above the logo makes the gap. **Elementor layout overview** in the Tour details box lists these values for every section, to compare Andorra with a good tour (plugin 1.3.76).
+
+Why an old tour can look different from a new one (plugin 1.3.77): a new tour has the Elementor page layout (Tour book → Tour pages) as its page template; an old tour may have none, and the theme's single-post template (Single Posts in the editor sidebar, *Template*) then adds its own header, title, date and spacing. *Use clean page* sets the same Elementor template on such a tour; *use old page* puts the old value back. You can also pick the template yourself: block editor sidebar → Template (or Elementor → page settings → Layout: *Elementor Full Width*).
+
+## Debugging the live site
+
+Claude has no access to WordPress, Plesk or the live pages (CLAUDE.md rule 11). What to ask Loris for, in this order: (1) the plugin version (Tour book → Start here, or the title of the Tour details box); (2) a screenshot of the problem; (3) the *Elementor layout overview* in the Tour details box of the tour and of a good tour; (4) the browser console (Safari: Develop → Show JavaScript Console) and, for the editor, `&tbdebug=1` on the editor address; (5) the Apache error log (Plesk: Websites & Domains → Logs). Only then change code; say plainly what is verified and what is a guess.

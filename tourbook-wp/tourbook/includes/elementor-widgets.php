@@ -411,6 +411,10 @@ class Tourbook_Widget_Report extends Tourbook_Widget {
 			}
 			return;
 		}
+		if ( \Elementor\Plugin::$instance->editor->is_edit_mode() && current_user_can( 'edit_post', $t['id'] ) ) {
+			// This widget shows the text; it is written in the WordPress editor. Link there (visible in the Elementor preview only).
+			echo '<p class="tb-rep-edit" style="text-align:center;font:600 13px/1.4 sans-serif;margin:0 0 12px"><a href="' . esc_url( admin_url( 'post.php?post=' . (int) $t['id'] . '&action=edit' ) ) . '" target="_blank" rel="noopener">' . esc_html__( 'Edit this text in the WordPress editor (it is not typed here)', 'tourbook' ) . '</a></p>'; // phpcs:ignore WordPress.Security.EscapeOutput
+		}
 		echo '<div class="tb-rep' . ( 'yes' === $s['wide'] ? ' tb-rep-wide' : '' ) . '">' . $html . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput
 	}
 }

@@ -8,7 +8,23 @@ defined( 'ABSPATH' ) || exit;
 add_action(
 	'add_meta_boxes_tour',
 	function () {
-		add_meta_box( 'tourbook-details', __( 'Tour details (public)', 'tourbook' ), 'tourbook_details_box', 'tour', 'normal', 'high' );
+		add_meta_box( 'tourbook-details', sprintf( /* translators: %s: version */ __( 'Tour details (public) · Tour Book %s', 'tourbook' ), TOURBOOK_VERSION ), 'tourbook_details_box', 'tour', 'normal', 'high' );
+	}
+);
+
+/** The Elementor layout of this tour contains the Tour report widget. */
+function tourbook_has_report_widget( $post_id ) {
+	return false !== strpos( (string) get_post_meta( $post_id, '_elementor_data', true ), 'tourbook-report' );
+}
+
+/* The box starts collapsed (until the user opens it): in the block editor the meta box panel is otherwise tall and leaves little room for the text. */
+add_filter(
+	'postbox_classes_tour_tourbook-details',
+	function ( $classes ) {
+		if ( ! in_array( 'closed', $classes, true ) && false === get_user_option( 'closedpostboxes_tour' ) ) {
+			$classes[] = 'closed';
+		}
+		return $classes;
 	}
 );
 
@@ -17,6 +33,15 @@ function tourbook_details_box( $post ) {
 	$v = function ( $k ) use ( $post ) {
 		return get_post_meta( $post->ID, '_tb_' . $k, true );
 	};
+	// Visible status (no console needed): plugin version, whether the editor script ran, and a warning for Elementor-built tours
+	// whose page does not contain the Tour report widget (text written in the block editor is then not shown on the page).
+	echo '<p class="description"><strong>' . esc_html( sprintf( /* translators: %s: version */ __( 'Tour Book %s', 'tourbook' ), TOURBOOK_VERSION ) ) . '</strong> · <span id="tb-editor-status">' . esc_html( tourbook_editor_extras() ? __( 'editor check: not run (the editor script is not loaded or still starting)', 'tourbook' ) : __( 'editor extras are switched off (Tour book → Tour pages)', 'tourbook' ) ) . '</span></p>';
+	if ( function_exists( 'tourbook_clean_checkbox' ) ) {
+		tourbook_clean_checkbox( $post->ID );
+	}
+	if ( tourbook_is_elementor_built( $post->ID ) && ! tourbook_has_report_widget( $post->ID ) ) {
+		echo '<div class="notice notice-warning inline"><p>' . esc_html__( 'This tour page is laid out with Elementor and does not contain the "Tour report" widget, so text written in the block editor is not shown on the page. Edit the text with Elementor, or open Elementor and add the "Tour report" widget (category Tour book) where the text should appear.', 'tourbook' ) . '</p></div>';
+	}
 	echo '<p class="description">' . esc_html__( 'Everything in this box is shown on the public tour page. Partners, group, decisions and safety notes are never imported from the debrief app; keep them out of the report too.', 'tourbook' ) . '</p>';
 	if ( get_post_meta( $post->ID, '_tb_debrief_id', true ) ) {
 		echo '<p class="description">' . ( get_post_meta( $post->ID, '_tb_edited', true )
@@ -460,7 +485,7 @@ function tourbook_start_page() {
 			}
 		}
 	}
-	echo '<div class="wrap"><h1>' . esc_html__( 'Tour book: start here', 'tourbook' ) . '</h1>';
+	echo '<div class="wrap"><h1>' . esc_html__( 'Tour book: start here', 'tourbook' ) . '</h1><p class="description">' . esc_html( sprintf( /* translators: %s: version */ __( 'Tour Book plugin version %s', 'tourbook' ), TOURBOOK_VERSION ) ) . '</p>';
 	if ( $made ) {
 		echo '<div class="notice notice-success"><p>' . esc_html__( 'Pages created as drafts. Open each one, check it in Preview, then publish and add it to your menu (Appearance → Menus or Editor → Navigation).', 'tourbook' ) . '</p><ul>';
 		foreach ( $made as $id ) {
