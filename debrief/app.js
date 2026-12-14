@@ -6,6 +6,7 @@ const SLF_REGIONS=[["Waadtland & Freiburg", ["Préalpes vaudoises", "Pays-d'Enha
 const REGION_RENAMED={"Vaud Prealps": "Préalpes vaudoises", "Pays d'Enhaut": "Pays-d'Enhaut", "Western Bernese Prealps": "Westliche Berner Voralpen", "Eastern Bernese Prealps": "Östliche Berner Voralpen", "Grimsel Pass": "Grimselpass", "Northern Urseren": "Nördliches Urseren", "Southern Urseren": "Südliches Urseren", "Northern Glarus": "Glarus Nord", "Southern Glarus-Grosstal": "Glarus Süd-Grosstal", "Southern Glarus-Sernftal": "Glarus Süd-Sernftal", "Central Glarus": "Glarus Mitte", "Appenzell Alps": "Appenzeller Alpen", "Konkordia region": "Konkordiagebiet", "Lower Visp valleys": "Untere Vispertäler", "Northern Simplon region": "Nördliches Simplongebiet", "Southern Simplon region": "Südliches Simplongebiet", "Northern Obergoms": "Nördliches Obergoms", "Southern Obergoms": "Südliches Obergoms", "Northern Prättigau": "Nördliches Prättigau", "Southern Prättigau": "Südliches Prättigau", "Western Silvretta": "Westliche Silvretta", "Eastern Silvretta": "Östliche Silvretta", "Northern Tujetsch": "Nördliches Tujetsch", "Southern Tujetsch": "Südliches Tujetsch", "Obersaxen - Safien Valley": "Obersaxen - Safiental", "Upper Valle Leventina": "Alta Leventina", "Lower Valle Leventina": "Bassa Leventina", "Upper Valle Maggia": "Alta Valle Maggia", "Lower Valle Maggia": "Bassa Valle Maggia", "Lugano area": "Luganese", "Upper Val Poschiavo": "Alta Valposchiavo", "Lower Val Poschiavo": "Bassa Valposchiavo"};
 
 /* ---------- storage ---------- */
+const APP_VER="debrief-v31"; // keep equal to the cache name in sw.js (tests/schema.test.js checks it); shown in the Data tab
 const KEY=S.KEYS.tours, TOMBS=S.KEYS.tombs, DRAFT="avy.draft.v1", META=S.KEYS.meta, HIST="debrief.hist.v1", REJECT="debrief.rejected.v1";
 /* Where a failure is shown: a toast, and a bar at the top of the Tours tab that stays until dismissed. */
 const notes={};
@@ -500,6 +501,7 @@ function viewData(){
   return `<div class="top"><div><h1>Your data</h1><div class="sub">Stored in Safari on this device${syncOn()?", with a copy in your private GitHub repo":""}</div></div></div>${noticeBar()}
   <div class="card stack">
     <div><b>${tours.length}</b> debrief${tours.length===1?"":"s"} stored · last backup: ${last}</div>
+    <div class="small muted">App version: ${APP_VER}</div>
     <button class="btn primary block" data-act="export">Export backup (.json)</button>
     <button class="btn block" data-act="copy">Copy backup as text</button>
     <button class="btn block" data-act="pickFile">Import backup</button>

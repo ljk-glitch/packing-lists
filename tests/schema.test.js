@@ -161,4 +161,8 @@ ok("passesNote kept short, one line",(()=>{const t=(S.cleanTour(T({kind:"ride",p
   ok("flat ride: no windows",S.passWindows(pts.map((p,i)=>[p[0],p[1],600+(i%3)*10,0]),100,3000).length===0);
   ok("no elevation: null (caller falls back)",S.passWindows(pts.map(p=>[p[0],p[1],0,0]),100,3000)===null&&S.passWindows(pts.map(p=>[p[0],p[1],NaN,0]),100,3000)===null);
   ok("tiny track: no windows",S.passWindows([[46,8,100,0],[46,8.001,200,0]],100,3000).length===0); }
+
+/* the version shown in the Data tab matches the service worker cache name */
+{ const fs=require("fs"),path=require("path"); const app=fs.readFileSync(path.join(__dirname,"../debrief/app.js"),"utf8"), sw=fs.readFileSync(path.join(__dirname,"../debrief/sw.js"),"utf8");
+  const a=/const APP_VER="(debrief-v\d+)"/.exec(app), c=/debrief-v\d+/.exec(sw); ok("app version equals sw.js cache name",!!a&&!!c&&a[1]===c[0]); }
 console.log(fails?"\n"+fails+" FAILED":"\nall passed"); process.exit(fails?1:0);
