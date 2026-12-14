@@ -165,4 +165,10 @@ ok("passesNote kept short, one line",(()=>{const t=(S.cleanTour(T({kind:"ride",p
 /* the version shown in the Data tab matches the service worker cache name */
 { const fs=require("fs"),path=require("path"); const app=fs.readFileSync(path.join(__dirname,"../debrief/app.js"),"utf8"), sw=fs.readFileSync(path.join(__dirname,"../debrief/sw.js"),"utf8");
   const a=/const APP_VER="(debrief-v\d+)"/.exec(app), c=/debrief-v\d+/.exec(sw); ok("app version equals sw.js cache name",!!a&&!!c&&a[1]===c[0]); }
+
+/* damaged tail keeps the track; a file without positions reports what it held (debrief-v32) */
+{ const tail=fit({data:Buffer.concat([rec(46.5,9.8,2500)[0],rec(46.5,9.8,2500)[1],rec(46.51,9.81,2600)[1],rec(46.52,9.82,2700)[1],Buffer.from([0,1,2])])});
+  const r=S.parseFit(tail); ok("damaged tail: points before it are kept",r.length===3&&/byte/.test(r.info.err));
+  const nogps=fit({data:Buffer.concat([rec(46.5,9.8,2500)[0],(()=>{const b=Buffer.alloc(11);b.writeInt32LE(0x7FFFFFFF,1);b.writeInt32LE(0x7FFFFFFF,5);b.writeUInt16LE(7500,9);return b})()])});
+  const q=S.parseFit(nogps); ok("no positions: empty track, counts reported",q.length===0&&q.info.records===1&&q.info.withPos===0); }
 console.log(fails?"\n"+fails+" FAILED":"\nall passed"); process.exit(fails?1:0);

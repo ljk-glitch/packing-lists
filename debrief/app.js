@@ -6,7 +6,7 @@ const SLF_REGIONS=[["Waadtland & Freiburg", ["Préalpes vaudoises", "Pays-d'Enha
 const REGION_RENAMED={"Vaud Prealps": "Préalpes vaudoises", "Pays d'Enhaut": "Pays-d'Enhaut", "Western Bernese Prealps": "Westliche Berner Voralpen", "Eastern Bernese Prealps": "Östliche Berner Voralpen", "Grimsel Pass": "Grimselpass", "Northern Urseren": "Nördliches Urseren", "Southern Urseren": "Südliches Urseren", "Northern Glarus": "Glarus Nord", "Southern Glarus-Grosstal": "Glarus Süd-Grosstal", "Southern Glarus-Sernftal": "Glarus Süd-Sernftal", "Central Glarus": "Glarus Mitte", "Appenzell Alps": "Appenzeller Alpen", "Konkordia region": "Konkordiagebiet", "Lower Visp valleys": "Untere Vispertäler", "Northern Simplon region": "Nördliches Simplongebiet", "Southern Simplon region": "Südliches Simplongebiet", "Northern Obergoms": "Nördliches Obergoms", "Southern Obergoms": "Südliches Obergoms", "Northern Prättigau": "Nördliches Prättigau", "Southern Prättigau": "Südliches Prättigau", "Western Silvretta": "Westliche Silvretta", "Eastern Silvretta": "Östliche Silvretta", "Northern Tujetsch": "Nördliches Tujetsch", "Southern Tujetsch": "Südliches Tujetsch", "Obersaxen - Safien Valley": "Obersaxen - Safiental", "Upper Valle Leventina": "Alta Leventina", "Lower Valle Leventina": "Bassa Leventina", "Upper Valle Maggia": "Alta Valle Maggia", "Lower Valle Maggia": "Bassa Valle Maggia", "Lugano area": "Luganese", "Upper Val Poschiavo": "Alta Valposchiavo", "Lower Val Poschiavo": "Bassa Valposchiavo"};
 
 /* ---------- storage ---------- */
-const APP_VER="debrief-v31"; // keep equal to the cache name in sw.js (tests/schema.test.js checks it); shown in the Data tab
+const APP_VER="debrief-v32"; // keep equal to the cache name in sw.js (tests/schema.test.js checks it); shown in the Data tab
 const KEY=S.KEYS.tours, TOMBS=S.KEYS.tombs, DRAFT="avy.draft.v1", META=S.KEYS.meta, HIST="debrief.hist.v1", REJECT="debrief.rejected.v1";
 /* Where a failure is shown: a toast, and a bar at the top of the Tours tab that stays until dismissed. */
 const notes={};
@@ -730,7 +730,9 @@ async function nolioPatch(id){
   let at=w.start_latitude!=null?[w.start_latitude,w.start_longitude]:null;
   if(w.file_url){
     try{
-      const raw=parseFit(await fetchFit(w.file_url));
+      const raw=parseFit(await fetchFit(w.file_url)), fi=raw.info||{};
+      if(raw.length<=1) P.trkMsg=`the file has ${fi.records||0} records, ${fi.withPos||0} with a GPS position (${Math.round((fi.bytes||0)/1024)} kB)`;
+      else if(fi.err) P.trkWarn=fi.err;
       if(raw.length>1){
         let k=raw.findIndex(q=>q[2]!=null);           // fill missing altitudes from neighbours
         if(k>=0){for(let i=0;i<raw.length;i++){if(raw[i][2]==null)raw[i][2]=raw[k][2];else k=i}}
@@ -887,8 +889,9 @@ function stageDur(i,v){ v=String(v).trim(); if(!/^\d{1,3}:\d{2}$/.test(v)){toast
 async function stageTrack(i){ // a stage saved without a track: fetch its FIT file again
   i=+i; const s=F.stages&&F.stages[i]; if(!(i>=0&&s&&s.nolio)) return;
   toast("Loading the track from Nolio…");
-  let P; try{P=await nolioPatch(s.nolio)}catch(e){toast(e.status===401?"Nolio key not accepted":"Could not reach Nolio");return}
-  if(!P.trk){toast("No track: "+(P.trkMsg||"the file has no GPS points"));return}
+  let P; try{P=await nolioPatch(s.nolio)}catch(e){TRKNOTE[s.nolio]=(e.status===401?"Nolio key not accepted":"Could not reach Nolio")+" ("+String(e&&e.message||e).slice(0,60)+")"; view.keep=true; render(); view.keep=false; toast(TRKNOTE[s.nolio]);return}
+  if(!P.trk){TRKNOTE[s.nolio]="No track: "+(P.trkMsg||"the file has no GPS points"); view.keep=true; render(); view.keep=false; toast(TRKNOTE[s.nolio]);return}
+  delete TRKNOTE[s.nolio];
   if(P.trk.p.length>S.LIM.stageTrkChars){toast("The track is too long to keep");return}
   F.stages=F.stages.map((x,j)=>j!==i?x:Object.assign({},x,{trk:P.trk,passes:arr(P.passes),peaks:arr(P.peaks)},P.el&&!x.el?{el:P.el}:{}));
   applyStages(F); persistDraft(); view.keep=true; render(); view.keep=false; toast("Track stored for stage "+(i+1));
@@ -901,7 +904,7 @@ function stagesCard(T,edit){
   return `<div class="card stack"><div class="small muted">${x.days} day${x.days>1?"s":""}, ${st.length} recorded stage${st.length>1?"s":""}${edit?". Totals follow the stages.":""}</div>`+
     st.map((s,i)=>`<div class="row" ${s.sup?'style="opacity:.8"':""}><div class="grow" style="min-width:0"><div class="ellipsis"><b>${esc(s.name||"Stage "+(i+1))}</b></div><div class="small muted ellipsis">${esc(stageLine(s))}${timeMode(s)?" ("+timeMode(s)+")":""}</div></div>`+
       (edit?`<button type="button" class="btn ghost small" aria-label="${s.sup?"Make primary stage":"Mark as supplementary training"}" data-act="stageSup" data-arg="${i}">${s.sup?"Primary":"Suppl."}</button><button type="button" class="btn ghost small" aria-label="Move up" data-act="stageMove" data-arg="${i}:-1">↑</button><button type="button" class="btn ghost small" aria-label="Move down" data-act="stageMove" data-arg="${i}:1">↓</button><button type="button" class="btn ghost small" aria-label="Remove stage" data-act="stageDrop" data-arg="${i}">✕</button>`:"")+`</div>`+
-      (edit&&!s.trk&&s.nolio?`<div class="row small" style="margin:2px 0"><span class="muted grow">No GPS track stored for this stage.</span><button type="button" class="btn ghost small" data-act="stageTrack" data-arg="${i}">Reload track from Nolio</button></div>`:"")+
+      (edit&&!s.trk&&s.nolio?`<div class="row small" style="margin:2px 0"><span class="muted grow">No GPS track stored for this stage.${TRKNOTE[s.nolio]?" "+esc(TRKNOTE[s.nolio]):""}</span><button type="button" class="btn ghost small" data-act="stageTrack" data-arg="${i}">Reload track from Nolio</button></div>`:"")+
       (edit?`<div class="row small" style="gap:8px;margin:2px 0 6px"><label class="muted">Time <input type="text" inputmode="numeric" size="5" value="${esc(s.dur||"")}" placeholder="h:mm" data-stagedur="${i}" aria-label="Time in use for stage ${i+1}" style="min-height:36px;padding:4px 8px;border-radius:10px;border:1px solid var(--line);background:var(--surface2)"></label>${durToggle(s,String(i)).replace('margin-top:6px','margin-top:0')}`+
         (s.sup?`<label class="muted grow">Public label <input type="text" maxlength="30" value="${esc(s.label||"")}" placeholder="e.g. evening run" data-stagelabel="${i}" aria-label="Public label for stage ${i+1}" style="min-height:36px;padding:4px 8px;border-radius:10px;border:1px solid var(--line);background:var(--surface2);width:60%"></label>`:"")+`</div>`:"")).join("")+
     (x.sup.length?`<div class="small muted">Supplementary: ${esc(x.sup.map(k=>`${sportName(k.sport)||"other"} ${k.n}× · ${fmtKm(+k.dist)} km${+k.gain?" · ↑"+fmtM(+k.gain)+" m":""}${k.dur?" · "+k.dur:""}`).join("; "))}</div>`:"")+`</div>`;
@@ -1043,6 +1046,7 @@ async function peaksNear(P){
 const PASS_RE=/^pass$/i;
 function trackChunks(P,km){ const out=[]; let cur=[P[0]], d=0; for(let i=1;i<P.length;i++){ d+=Math.hypot((P[i][0]-P[i-1][0])*111.32,(P[i][1]-P[i-1][1])*111.32*Math.cos(P[i][0]*Math.PI/180)); cur.push(P[i]); if(d>=km&&i<P.length-1){ out.push(cur); cur=[P[i]]; d=0; } } if(cur.length>1||!out.length) out.push(cur); return out; }
 let LOOK={};
+const TRKNOTE={}; // stage Nolio id -> why its track could not be loaded (shown in the stage list, not stored)
 /* Passes are looked up piece by piece: swisstopo per ~20 km of track where the piece lies in Switzerland, OpenStreetMap per piece
    where swisstopo gave nothing or failed. One failing piece does not stop the others; the look-up only fails when nothing at all
    could be asked. LOOK counts what happened so the note shows it, also after a failure. */
