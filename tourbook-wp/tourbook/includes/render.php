@@ -358,6 +358,9 @@ function tourbook_strip( $t ) {
 /** Stats strip and subtitle shown above the report. */
 function tourbook_tour_head( $t ) {
 	$h = '<div class="tb-tour-head">';
+	if ( function_exists( 'tourbook_is_clean_page' ) && tourbook_is_clean_page( $t['id'] ) ) {
+		$h .= tourbook_title_html( $t ); // Own clean template: no theme title, so the tour title is the page's h1 (1.3.82).
+	}
 	$h .= tourbook_strip( $t );
 	if ( $t['subtitle'] ) {
 		$h .= '<p class="tb-sub">' . esc_html( $t['subtitle'] ) . '</p>';

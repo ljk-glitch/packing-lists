@@ -2,6 +2,10 @@
 
 Newest first. Update in the same PR as every change (project rule). Plugin history before 2026-12-09 is in `tourbook-wp/README.md`.
 
+## 2026-12-14 · Plugin 1.3.82: tour title on the clean page of non-Elementor tours (Open PR)
+
+- Cause (reproduced with `tourbook-wp/tests/clean-title-checks.php`, WordPress stubbed): since 1.3.60 the plugin's own clean template (`templates/tour-clean.php`, used for clean tours that are not built with Elementor) printed no title at all, so such a page had no `h1`. Found on the live tour Andorra Coronallacs (owner screenshot, `View Page Source` had no `<h1`), not caused by 1.3.81. Fix: `tourbook_tour_head()` prints the existing topo-line title (`tourbook_title_html`, existing CSS, no new styling) for clean tours. Tours that are not clean are unchanged (the theme prints their title). **Unverified** in a real WordPress; Loris to check Andorra after installing `tourbook-1.3.82.zip`. Rollback: `tourbook-1.3.81.zip`.
+
 ## 2026-12-14 · Owner confirmations (docs only)
 
 - Loris confirmed 2026-12-14: plugin 1.3.80 is installed on the live site; all old devices are updated (stripped-copy issue closed); Lighthouse is optional and not measured; photo credits are a manual process. Rollback pair for 1.3.81: 1.3.80 live, 1.3.79 previous.
