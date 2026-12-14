@@ -1,13 +1,13 @@
 # Test results
 
-Audited commit: `85f0f1d` (main, debrief-v36, plugin 1.3.79), run 2026-12-14 in a Linux sandbox (Node 22, Playwright Chromium, PHP 8.3.6, ExifTool). All data synthetic. Raw outputs: `artifacts/` in the audit package (`security-audit-package-1.3.79-85f0f1d.zip`). Commands: `tests/README.md`.
+Audited commit: `5ccdbc8` (PR 60 branch on top of main `85f0f1d`; debrief-v36, plugin 1.3.80), run 2026-12-14 in a Linux sandbox (Node 22, Playwright Chromium, PHP 8.3.6, ExifTool). All data synthetic. Raw outputs: `artifacts/` in the audit package (`security-audit-package-1.3.80-5ccdbc8.zip`). Commands: `tests/README.md`.
 
 | Suite | Command | Result | Label |
 |---|---|---|---|
 | Schema, merge, FIT | `node tests/schema.test.js` | 102 PASS, 0 FAIL | EXEC |
 | Browser (XSS, CSP, credentials, sync, photos, offline, image metadata) | `node tests/browser.test.js` | 80 PASS, 0 FAIL | EXEC; GitHub and Nolio are fakes (MOCK) |
 | Browser extra (phone UI, sync errors, quota, hostile Nolio, big FIT, photos) | `node tests/browser-extra.test.js` | 56 PASS, 0 FAIL | EXEC; MOCK sources |
-| Plugin clean page | `php tourbook-wp/tests/clean-page-checks.php` | 21 PASS | plain php, stubs |
+| Plugin clean page, stage and report patterns | `php tourbook-wp/tests/clean-page-checks.php` | 44 PASS | plain php, stubs |
 | Plugin cycling, passes, includes loaded, versions agree | `php tourbook-wp/tests/cycling-checks.php` | 40 PASS | plain php, stubs |
 | Plugin multi-day | `php tourbook-wp/tests/multiday-checks.php` | 20 PASS | plain php, stubs |
 | Photo acknowledgement | `php tourbook-wp/tests/photo-ack-checks.php` | 4 PASS | plain php |

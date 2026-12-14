@@ -3,7 +3,7 @@
    layout. WordPress is stubbed, synthetic layouts only. Run: php tourbook-wp/tests/clean-page-checks.php */
 define( 'ABSPATH', '/tmp/' ); define( 'TOURBOOK_DIR', __DIR__ . '/../tourbook/' ); define( 'TOURBOOK_URL', '/' ); define( 'TOURBOOK_VERSION', 'test' );
 $fails = 0; function ok( $n, $c, $x = '' ) { global $fails; echo ( $c ? 'PASS ' : 'FAIL ' ) . $n . ( $c || '' === $x ? '' : '  -> ' . $x ) . "\n"; if ( ! $c ) { $fails++; } }
-function add_action() {} function add_filter() {} function __( $s ) { return $s; } function wp_json_encode( $v, $f = 0 ) { return json_encode( $v, $f ); } function wp_slash( $v ) { return $v; }
+function add_action() {} function add_filter() {} function __( $s ) { return $s; } function esc_html__( $s ) { return $s; } function esc_html( $s ) { return htmlspecialchars( $s, ENT_QUOTES ); } function wp_json_encode( $v, $f = 0 ) { return json_encode( $v, $f ); } function wp_slash( $v ) { return $v; }
 $store = array(); function update_post_meta( $i, $k, $v ) { global $store; $store[ $i ][ $k ] = $v; } function delete_post_meta( $i, $k ) { global $store; unset( $store[ $i ][ $k ] ); } function get_post_meta( $i, $k ) { global $store; return $store[ $i ][ $k ] ?? ''; }
 function tourbook_is_elementor_built( $id ) { return true; } function tourbook_el_clear_cache() {} function tourbook_layout_template() { return 'elementor_header_footer'; }
 function tourbook_el_id() { static $n = 0; return 'x' . ++$n; }
@@ -66,4 +66,29 @@ ok( 'Andorra: logo section has the template spacing', '17' === $d[0]['settings']
 ok( 'Andorra: lead text, hero header, stats, report follow in order', array( 'text-editor', 'tourbook-header', 'tourbook-stats', 'tourbook-report' ) === array_map( function ( $x ) { return $x['elements'][0]['elements'][0]['widgetType']; }, array_slice( $d, 1, 4 ) ) );
 tourbook_clean_set( 7, false );
 ok( 'Andorra: turning off restores it exactly', $store[7]['_elementor_data'] === json_encode( $andorra ) );
+// 8. Stage and section patterns (1.3.80): a real h2 instead of the bold paragraph, same spacing as Loris's own patterns
+$st = tourbook_stage_markup( true ); $se = tourbook_stage_markup( true, false ); $ne = tourbook_stage_markup( false );
+foreach ( array( 'stage' => $st, 'section' => $se, 'new tour' => $ne ) as $k => $m ) {
+	ok( "$k: block comments balanced", preg_match_all( '/<!-- wp:/', $m ) === preg_match_all( '/<!-- \/wp:/', $m ) );
+	ok( "$k: exactly one h2 heading, no <strong> title paragraph", 1 === substr_count( $m, '<h2 ' ) && false === strpos( $m, '<strong>' ) );
+	ok( "$k: 25 px spacer first, 5 px spacer under the title", 0 === strpos( $m, '<!-- wp:spacer {"height":"25px"}' ) && false !== strpos( $m, '{"height":"5px"}' ) );
+	ok( "$k: title has margin 0 and line height 1.75 (same 42 px line as before)", false !== strpos( $m, 'style="margin-top:0;margin-bottom:0;line-height:1.75"' ) );
+}
+ok( 'stage pattern has the tb-date day label', false !== strpos( $st, 'class="has-text-align-center tb-date"' ) );
+ok( 'section pattern has no day label', false === strpos( $se, 'tb-date' ) );
+foreach ( tourbook_element_patterns() as $slug => $def ) {
+	$m = tourbook_element_markup( $slug );
+	ok( "$slug: pattern markup exists and block comments balanced", '' !== $m && preg_match_all( '/<!-- wp:/', $m ) === preg_match_all( '/<!-- \/wp:/', $m ) );
+}
+ok( 'galleries are empty and carry tb-photos (empty shows the tour photos, images added replace that)', false !== strpos( tourbook_element_markup( 'gallery-3' ), 'columns-3 is-cropped tb-photos"></figure>' ) && false !== strpos( tourbook_element_markup( 'gallery-2' ), 'columns-2' ) );
+ok( 'intro pattern: paragraph with class tb-intro', false !== strpos( tourbook_element_markup( 'intro' ), 'class="tb-intro"' ) );
+ok( 'wide image uses alignwide, image is centred', false !== strpos( tourbook_element_markup( 'image-wide' ), 'alignwide' ) && false !== strpos( tourbook_element_markup( 'image' ), 'aligncenter' ) );
+if ( ( $argv[1] ?? '' ) === 'export' ) {
+	$all = array( 'stage' => array( 'Tour Book – Stage', $st ), 'section' => array( 'Tour Book – Section', $se ) );
+	foreach ( tourbook_element_patterns() as $slug => $def ) { $all[ $slug ] = array( $def[0], tourbook_element_markup( $slug ) ); }
+	foreach ( $all as $k => $a ) {
+		$m = $a[1];
+		file_put_contents( $argv[2] . "/tourbook-pattern-$k-" . $argv[3] . '.json', json_encode( array( '__file' => 'wp_block', 'title' => $a[0], 'content' => $m, 'syncStatus' => 'unsynced' ), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ) . "\n" );
+	}
+}
 exit( $fails ? 1 : 0 );

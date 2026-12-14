@@ -4,15 +4,16 @@
 .editor-styles-wrapper .is-root-container > .alignwide { max-width: var(--tb-w-wide); }
 .editor-styles-wrapper p, .editor-styles-wrapper li, .editor-styles-wrapper blockquote { font-size: var(--tb-fs-l); line-height: 1.75; }
 .editor-styles-wrapper .tb-intro { font-size: 20px; font-weight: 700; line-height: 1.45; text-align: center; }
+@media (max-width: 767px) { .editor-styles-wrapper .tb-intro { font-size: 16px; } }
 .editor-styles-wrapper h2, .editor-styles-wrapper h3, .editor-styles-wrapper h4 { font-family: var(--tb-font-head); font-weight: 700; line-height: 1.2; text-align: center; text-transform: lowercase; }
 .editor-styles-wrapper h2 { font-size: var(--tb-fs-xl); }
 .editor-styles-wrapper h3, .editor-styles-wrapper h4 { font-size: var(--tb-fs-xl); }
-.editor-styles-wrapper figcaption, .editor-styles-wrapper .wp-element-caption { font: 400 var(--tb-fs-s)/1.35 var(--tb-font-text); color: rgba(58, 58, 58, .7); text-align: center; }
+.editor-styles-wrapper figcaption, .editor-styles-wrapper .wp-element-caption { font: 400 var(--tb-fs-s)/1.35 var(--tb-font-text); color: #6B6B6B; text-align: center; }
 .editor-styles-wrapper img { max-width: 100%; height: auto; }
 .editor-styles-wrapper blockquote { border-left: 3px solid rgba(58, 58, 58, .3); font-style: italic; padding-left: 1em; }
 .editor-styles-wrapper p { margin-bottom: .6em; } /* bottom only: the block gap (margin above) and per-block margins keep working */
 .editor-styles-wrapper h2, .editor-styles-wrapper h3, .editor-styles-wrapper h4 { margin: 60px 0 37px; }
-.editor-styles-wrapper .tb-date, .editor-styles-wrapper .is-style-tb-date, .editor-styles-wrapper p.has-xs-font-size { font-family: var(--tb-font-head, Roboto, sans-serif); font-size: var(--tb-fs-xs, 11px) !important; font-weight: 500; line-height: 1.4; letter-spacing: 2px; text-transform: uppercase; text-align: center; color: #6e6e6e; margin: 60px 0 10px; }
+.editor-styles-wrapper .tb-date, .editor-styles-wrapper .is-style-tb-date, .editor-styles-wrapper p.has-xs-font-size { font-family: var(--tb-font-head, Roboto, sans-serif); font-size: var(--tb-fs-xs, 11px) !important; font-weight: 500; line-height: 1.4; letter-spacing: 2px; text-transform: uppercase; text-align: center; color: #6B6B6B; margin: 60px 0 10px; }
 .editor-styles-wrapper .tb-date + :is(h2, h3, h4), .editor-styles-wrapper .is-style-tb-date + :is(h2, h3, h4), .editor-styles-wrapper p.has-xs-font-size + :is(h2, h3, h4) { margin-top: 0; }
 /* Size presets in the editor: fall back to the plain pixel value when the token variable is missing. */
 .editor-styles-wrapper .has-xs-font-size { font-size: var(--tb-fs-xs, 11px) !important; }

@@ -1,4 +1,4 @@
-# Tour Book WordPress plugin (v1.3.79 on `main`; last confirmed live: 1.3.45, installed version unverified)
+# Tour Book WordPress plugin (v1.3.80 in Open PR, 1.3.79 on `main`; last confirmed live: 1.3.45, installed version unverified)
 
 Source: `tourbook-wp/tourbook/`. Requires WordPress 6.2+, PHP 7.4+. Elementor (Pro on the live site) is optional; without it a block layout is used. Install by uploading `tourbook.zip` (see [runbook.md](runbook.md#release-and-install-the-plugin)). Status tags: see [README](README.md#status-legend).
 
@@ -54,6 +54,10 @@ Admin pages (Tour book menu): Start here (`tourbook-start`), Settings (`tourbook
 ## Shared typography (merged, 1.3.56)
 
 `includes/typography.php`, `assets/tourbook-tokens.css` (tokens, bundled fonts, preset and `tb-t-*` classes) and `assets/tourbook-editor.css` (narrative look in the editor). The tokens file is a dependency of the `tourbook` stylesheet and is injected into the tour editor with the editor CSS via `block_editor_settings_all` (tours only), together with the font size presets XS..XXL. Scope: tour pages (`.single-tour`), Tour book widgets and the tour editor; nothing else on the site. Details and values: [design-system.md](design-system.md). Untested in a real block editor and Elementor (**Unverified**), in particular that the presets replace WordPress's default sizes.
+
+## Report patterns (Open PR, 1.3.80)
+
+`includes/clean-page.php` registers the unsynced patterns *Tour Book – Stage / Section / Image / Wide image / Gallery, 2 / 3 columns / Quote or note* (category *Tour Book*, post type tour); `tourbook_stage_markup()` is also the starting content of new tours. Markup in `tourbook_stage_markup()` and `tourbook_element_markup()`; checked by `tests/clean-page-checks.php`. Details and the element audit: [../STYLE_GUIDE.md](../STYLE_GUIDE.md).
 
 ## Clean tour page and stage pattern (merged, 1.3.63)
 

@@ -85,7 +85,7 @@ select.tb-pill { padding-right: 34px; appearance: none; -webkit-appearance: none
 .tb-kicker .tb-tag.tb-summer { box-shadow: inset 4px 0 0 var(--tb-summer), inset 0 0 0 1px var(--tb-line); }
 .tb-when { color: var(--tb-muted); font-weight: 700; }
 .tb-sub { font-size: 1.15em; font-weight: 600; color: var(--tb-muted); margin: 0 0 18px; }
-.tb-report .wp-block-gallery, .tb-report figure.wp-block-image { margin-block: 1.5em; }
+.tb-report .wp-block-gallery, .tb-report figure.wp-block-image { margin-block: 1.8em; }
 .tb-map { height: clamp(280px, 55vh, 460px); background: var(--tb-soft); margin: 0 0 12px; z-index: 0; }
 .tb-map .leaflet-control-attribution { font-size: 10px; }
 .tb-profile { margin: 0 0 8px; position: relative; }
@@ -140,10 +140,11 @@ select.tb-pill { padding-right: 34px; appearance: none; -webkit-appearance: none
 .tb-muted { color: var(--tb-muted); font-weight: 400; }
 
 /* Tour post layout (block template) */
-.tb-report .tb-intro { font-size: clamp(1.15em, 3.6vw, 1.45em); font-weight: 700; line-height: 1.45; text-align: center; color: var(--tb-muted); max-width: 34em; margin: 0 auto 1.4em; }
+.tb-report .tb-intro { font-size: 20px; font-weight: 700; line-height: 1.45; text-align: center; max-width: 34em; margin: 0 auto 1.4em; } /* 1.3.80: 20 px, 16 px on phones, colour inherited: as in the report widget and the editor */
+@media (max-width: 767px) { .tb-report .tb-intro { font-size: 16px; } }
 .tb-report p:empty, .tb-report .wp-block-gallery:empty { display: none; }
 .tb-report figure { margin-inline: 0; }
-.tb-report .wp-block-gallery.tb-photos { gap: var(--tb-gap); margin: 1.6em 0; }
+.tb-report .wp-block-gallery.tb-photos { gap: var(--tb-gap); margin: 1.8em 0; }
 .tb-report .wp-block-gallery.tb-photos.columns-1 .wp-block-image { width: 100% !important; }
 .tb-report .wp-block-gallery.tb-photos img { width: 100%; height: auto; }
 @media (max-width: 600px) { .tb-report .wp-block-gallery.tb-photos .wp-block-image { width: 100% !important; } }
@@ -208,7 +209,7 @@ select.tb-pill { padding-right: 34px; appearance: none; -webkit-appearance: none
 	position: static !important; background: none !important; box-shadow: none !important; transform: none !important;
 	margin: 5px 0 0 !important; padding: 0 4px !important; max-height: none !important; overflow: visible !important;
 	font: 400 var(--tb-fs-s)/1.35 var(--tb-font-text) !important; letter-spacing: 0 !important; text-transform: none !important;
-	color: rgba(58, 58, 58, .7) !important; text-align: center !important; text-shadow: none !important;
+	color: #6B6B6B !important; text-align: center !important; text-shadow: none !important;
 }
 .tb-zoom, .tb-mosaic img, .single-tour .elementor-widget-image-gallery img { cursor: zoom-in; }
 .tb-lb-box { position: fixed; inset: 0; z-index: 100000; background: rgba(0,0,0,.92); display: flex; align-items: center; justify-content: center; touch-action: pan-y; }
@@ -553,7 +554,7 @@ body.single-tour { overflow-x: clip; }
 .elementor-widget-tourbook-report .tb-rep h2, .elementor-widget-tourbook-report .tb-rep h3, .elementor-widget-tourbook-report .tb-rep h4 { font-family: var(--tb-font-head); font-weight: 700; line-height: 1.2; text-align: center; text-transform: lowercase; color: inherit; margin: 60px 0 37px; }
 .elementor-widget-tourbook-report .tb-rep h2 { font-size: var(--tb-fs-xl, 24px); }
 /* Day label above a stage heading (the date line of a multi-day report): paragraph with the class tb-date or the XS size preset. */
-.elementor-widget-tourbook-report .tb-rep .tb-date, .elementor-widget-tourbook-report .tb-rep .is-style-tb-date, .elementor-widget-tourbook-report .tb-rep p.has-xs-font-size { font-family: var(--tb-font-head); font-size: var(--tb-fs-xs, 11px); font-weight: 500; line-height: 1.4; letter-spacing: 2px; text-transform: uppercase; text-align: center; color: #6e6e6e; margin: 60px 0 10px; }
+.elementor-widget-tourbook-report .tb-rep .tb-date, .elementor-widget-tourbook-report .tb-rep .is-style-tb-date, .elementor-widget-tourbook-report .tb-rep p.has-xs-font-size { font-family: var(--tb-font-head); font-size: var(--tb-fs-xs, 11px); font-weight: 500; line-height: 1.4; letter-spacing: 2px; text-transform: uppercase; text-align: center; color: #6B6B6B; margin: 60px 0 10px; }
 .elementor-widget-tourbook-report .tb-rep .tb-date + :is(h2, h3, h4), .elementor-widget-tourbook-report .tb-rep .is-style-tb-date + :is(h2, h3, h4), .elementor-widget-tourbook-report .tb-rep p.has-xs-font-size + :is(h2, h3, h4) { margin-top: 0; }
 .elementor-widget-tourbook-report .tb-rep :is(p, h2, h3, h4):empty { display: none; } /* unused placeholders of the stage pattern */
 .elementor-widget-tourbook-report .tb-rep h3 { font-size: var(--tb-fs-xl, 24px); }
@@ -568,14 +569,21 @@ body.single-tour { overflow-x: clip; }
 .elementor-widget-tourbook-report .tb-rep .wp-block-gallery { margin-bottom: 1.8em; }
 :where(.elementor-widget-tourbook-report .tb-rep .wp-block-gallery) { margin-top: 1.8em; }
 .elementor-widget-tourbook-report .tb-rep .wp-block-gallery:empty, .elementor-widget-tourbook-report .tb-rep p:empty { display: none; }
-.elementor-widget-tourbook-report .tb-rep figcaption, .elementor-widget-tourbook-report .tb-rep .wp-element-caption, .elementor-widget-tourbook-report .tb-rep .tb-gal figcaption { font: 400 var(--tb-fs-s)/1.35 var(--tb-font-text) !important; color: rgba(58,58,58,.7); text-align: center; margin: .5em 0 0; }
+.elementor-widget-tourbook-report .tb-rep figcaption, .elementor-widget-tourbook-report .tb-rep .wp-element-caption, .elementor-widget-tourbook-report .tb-rep .tb-gal figcaption { font: 400 var(--tb-fs-s)/1.35 var(--tb-font-text) !important; color: #6B6B6B; text-align: center; margin: .5em 0 0; }
 .elementor-widget-tourbook-report .tb-rep-wide .alignwide { width: min(var(--tb-w-wide), calc(100vw - 24px)); max-width: none; margin-left: 50%; transform: translateX(-50%); }
 @media (max-width: 767px) {
 	.elementor-widget-tourbook-report .tb-rep .tb-intro { font-size: 16px; }
 }
 
 /* Public tour page of the plugin's own template (new tours without Elementor, 1.3.60): same day label as in the report widget. */
-.tb-report .tb-date, .tb-report .is-style-tb-date, .tb-report p.has-xs-font-size { font-family: var(--tb-font-head); font-size: var(--tb-fs-xs, 11px); font-weight: 500; line-height: 1.4; letter-spacing: 2px; text-transform: uppercase; text-align: center; color: #6e6e6e; margin: 60px 0 10px; }
+.tb-report .tb-date, .tb-report .is-style-tb-date, .tb-report p.has-xs-font-size { font-family: var(--tb-font-head); font-size: var(--tb-fs-xs, 11px); font-weight: 500; line-height: 1.4; letter-spacing: 2px; text-transform: uppercase; text-align: center; color: #6B6B6B; margin: 60px 0 10px; }
+/* Wide images, quotes and lists of the plugin's own template (1.3.80): the same rules as in the Tour report widget. */
+.single-tour .tb-report .alignwide { width: min(var(--tb-w-wide, 850px), calc(100vw - 24px)); max-width: none; margin-left: 50%; transform: translateX(-50%); }
+.tb-report blockquote, .tb-report .wp-block-quote { margin: 1.6em 0; padding: 0 0 0 1em; border-left: 3px solid rgba(58,58,58,.3); font-style: italic; }
+.tb-report blockquote p:last-child { margin-bottom: 0; }
+.tb-report ul, .tb-report ol { margin: 0 0 1.1em; padding-left: 1.3em; }
+/* Headings of the plugin's own template (1.3.80): the same look as in the Tour report widget (Roboto 700, 24 px, lowercase, centred). */
+.tb-report :is(h2, h3, h4) { font-family: var(--tb-font-head); font-size: var(--tb-fs-xl, 24px); font-weight: 700; line-height: 1.2; text-align: center; text-transform: lowercase; color: inherit; margin: 60px 0 37px; }
 .tb-report :is(h2, h3, h4):empty { display: none; }
 /* Clean tour page (new tours, body class tb-clean): the page starts with the logo, nothing of the theme above it. */
 body.tb-clean :is(.wp-site-blocks > header, header.wp-block-template-part, .wp-block-post-title, .wp-block-post-date, .wp-block-post-author, .wp-block-post-terms, #masthead, #site-header, header.site-header, header.page-header, .site-header, .elementor-location-header, header[data-elementor-type="header"], .entry-header, .page-header, .post-header, .entry-meta, .posted-on, .byline, .post-meta) { display: none !important; }
