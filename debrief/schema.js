@@ -299,6 +299,7 @@ function parseFit(buf){
   const dsz=dv.getUint32(4,true); if(dsz>n-hs) throw bad();
   const end=hs+dsz;
   const defs=new Array(16).fill(null), pts=[]; let p=hs, lastTs=0, msgs=0;
+  const info={bytes:n,records:0,withPos:0,err:""}; // what the file held, for the message when no track comes out
   const need=(o,k)=>{ if(o<0||o+k>end) throw bad(); };
   const rd=(o,sz,le,base)=>{ need(o,sz); const t=base&0x1f, s=t===1||t===3||t===5;
     if(sz===1) return s?dv.getInt8(o):dv.getUint8(o);
@@ -308,6 +309,7 @@ function parseFit(buf){
   function readMsg(d,o,ts){
     need(o,d.size);
     if(d.g===20){
+      info.records++;
       const v={};
       for(const f of d.f) if(f.num===253||f.num===0||f.num===1||f.num===2||f.num===78) v[f.num]=rd(o+f.off,f.size,d.le,f.base);
       if(v[253]!=null&&v[253]!==0xFFFFFFFF){ts=v[253];lastTs=ts}
@@ -318,7 +320,7 @@ function parseFit(buf){
         if(Math.abs(la)<=90&&Math.abs(lo)<=180&&isFinite(la)&&isFinite(lo)){
           if(alt!=null&&!(alt>=-500&&alt<=9000)) alt=null;                 // a corrupt altitude is dropped, the point stays
           if(pts.length>=FIT_POINTS) throw new Error("FIT file has too many track points");
-          pts.push([la,lo,alt,ts!=null?ts+631065600:null]);
+          pts.push([la,lo,alt,ts!=null?ts+631065600:null]); info.withPos++;
         }
       }
     } else {
@@ -326,6 +328,7 @@ function parseFit(buf){
     }
     return o+d.size;
   }
+  try{
   while(p<end){
     if(++msgs>2000000) throw bad();
     const h=dv.getUint8(p++);
@@ -347,6 +350,11 @@ function parseFit(buf){
       p=readMsg(d,p,null);
     }
   }
+  }catch(e){ // a damaged tail must not cost the whole track: keep the points read so far (at least 2)
+    info.err=String(e&&e.message||e).slice(0,60)+" at byte "+p;
+    if(pts.length<2){ const x=new Error((e&&e.message||"Invalid FIT file")+" at byte "+p+" ("+info.records+" records, "+info.withPos+" with a position)"); throw x; }
+  }
+  pts.info=info;
   return pts;
 }
 
