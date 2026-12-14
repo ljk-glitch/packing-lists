@@ -17,11 +17,9 @@ $all = json_encode( $d );
 preg_match_all( '/"widgetType":"([a-z-]+)"/', $all, $mm ); $w = $mm[1];
 $i = array_search( 'text-editor', $w );
 ok( 'one intro text window sits after the facts strip and before the report', false !== $i && array_search( 'tourbook-stats', $w ) < $i && $i < array_search( 'tourbook-report', $w ), json_encode( $w ) );
-ok( 'intro window like Lucendro: tb-intro class, News Cycle 21 px bold, 16 px mobile, centred', false !== strpos( $all, '"_css_classes":"tb-intro tb-intro-own"' ) && false !== strpos( $all, '"typography_font_family":"News Cycle"' ) && false !== strpos( $all, '"typography_font_size":{"unit":"px","size":21' ) && false !== strpos( $all, '"typography_font_size_mobile":{"unit":"px","size":16' ) && false !== strpos( $all, '"typography_font_weight":"700"' ) && false !== strpos( $all, '"align":"center"' ) );
-ok( 'its placeholder asks to replace the text', false !== strpos( $all, 'replace this text' ) );
 $intro = null; foreach ( json_decode( $all, true ) as $sec ) { foreach ( $sec['elements'] as $col ) { foreach ( $col['elements'] as $wd ) { if ( 'text-editor' === $wd['widgetType'] ) { $intro = $wd['settings']; } } } }
-ok( 'intro widget: font, size, weight, colour, alignment are real widget settings (editable in Elementor)', is_array( $intro ) && 'News Cycle' === $intro['typography_font_family'] && 21 === $intro['typography_font_size']['size'] && 16 === $intro['typography_font_size_mobile']['size'] && '700' === $intro['typography_font_weight'] && '#3a3a3a' === $intro['text_color'] && 'center' === $intro['align'] && 'custom' === $intro['typography_typography'], json_encode( $intro ) );
-ok( 'intro widget carries tb-intro-own (plugin CSS must not override its panel settings)', is_array( $intro ) && false !== strpos( $intro['_css_classes'], 'tb-intro-own' ) );
+ok( 'intro window is a plain widget with the tb-intro class, like Lucendro (no custom typography, no tb-intro-own)', is_array( $intro ) && 'tb-intro' === $intro['_css_classes'] && 'center' === $intro['align'] && ! isset( $intro['typography_typography'] ) && ! isset( $intro['text_color'] ), json_encode( $intro ) );
+ok( 'its placeholder asks to replace the text', false !== strpos( $all, 'replace this text' ) );
 $css = file_get_contents( __DIR__ . '/../tourbook/assets/tourbook.css' );
-ok( 'plugin CSS font rule skips tb-intro-own', false !== strpos( $css, '.elementor-widget.tb-intro:not(.tb-intro-own) .elementor-widget-container' ) && false === strpos( $css, '.elementor-widget.tb-intro .elementor-widget-container' ) );
+ok( 'the tb-intro widget rule gives 1.45 line height, bold, centred, muted grey', (bool) preg_match( '/\.elementor-widget\.tb-intro \.elementor-widget-container \{[^}]*font-weight: 700; line-height: 1\.45; text-align: center; color: var\(--tb-muted\)/', $css ) && false === strpos( $css, 'tb-intro-own' ) );
 exit( $fails ? 1 : 0 );
