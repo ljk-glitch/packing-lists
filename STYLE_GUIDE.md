@@ -136,6 +136,19 @@ Existing Elementor-based reports keep working: the Tour report widget and all `t
 4. Heading margin 60/37 px vs -5 px in the pattern: intentional (pattern only), existing reports keep 60/37 with a 0 px title gap.
 5. The Unresolved items in the tables above.
 
+## Unresolved values (needed from Loris, as of plugin 1.3.79)
+
+No styling decision is taken in this file. Each row needs the number from Elementor (Text Editor widget: Style tab, Typography; Advanced tab for margin and padding; Site Settings → Typography for the kit):
+
+| Value | Currently in CSS | Needed |
+|---|---|---|
+| Narrative line height | 1.75 (measured) | Elementor line-height value |
+| Narrative paragraph spacing | 0.6 em (measured) | Elementor paragraph spacing |
+| Kit letter spacing | inherited, unread | Elementor kit letter spacing |
+| Heading space before / after | 60 / 37 px (measured) | Elementor padding of the heading section |
+| Day label colour | #6e6e6e (screenshot) | exact grey |
+| XS preset missing in the Gutenberg picker | editor fallbacks added in 1.3.60 | screenshot of the picker on 1.3.79, cause unknown |
+
 ## How to settle the Unresolved values
 
 In Elementor, select the original Text Editor widget: Style tab, Typography (line height, letter spacing, paragraph spacing under Advanced / Style), and for the heading sections the Advanced tab margin and padding. Send those numbers; this file and the CSS are then updated.

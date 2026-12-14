@@ -1,18 +1,21 @@
 # Test results
 
-Environment: Linux sandbox, Node 22, Playwright Chromium (desktop and a 390x844 phone viewport), PHP + real WordPress 6.7.12 on MariaDB, ExifTool, phpcs with WordPress-Extra security sniffs. All data synthetic, dummy credentials only. No real credential, live site or real tour record was touched.
-Raw outputs: `artifacts/`. Commands: `tests/README.md`.
+Audited commit: `85f0f1d` (main, debrief-v36, plugin 1.3.79), run 2026-12-14 in a Linux sandbox (Node 22, Playwright Chromium, PHP 8.3.6, ExifTool). All data synthetic. Raw outputs: `artifacts/` in the audit package (`security-audit-package-1.3.79-85f0f1d.zip`). Commands: `tests/README.md`.
 
 | Suite | Command | Result | Label |
 |---|---|---|---|
-| Schema, merge, FIT | `node tests/schema.test.js` | 64 PASS, 0 FAIL | EXEC |
-| Browser (debrief, sync, photos, offline, XSS from every entry, other apps smoke) | `node tests/browser.test.js` | 80 PASS | EXEC for the browser; GitHub is the in-memory `FakeGitHub` = MOCK |
-| Browser extra (phone UI create/edit/delete/export/import/offline-persistence, sync 401/403/429/500 + recovery, quota full, hostile Nolio, 31 MB FIT, PNG/JPEG/corrupt photo + ExifTool) | `node tests/browser-extra.test.js` | 39 PASS | EXEC; Nolio and GitHub MOCK |
-| WordPress handoff (draft import from mocked GitHub, no duplicates, drafts stay drafts, capabilities admin vs subscriber, escaping on 17 surfaces, private GPS absent from REST/sitemap/GPX of drafts, concurrent import lock, GitHub outage) | `php tourbook-wp/tests/wp-handoff-checks.php` | 33 PASS | EXEC on real WP; GitHub MOCK |
-| Photo ack endpoint | `tourbook-wp/tests/photo-ack-checks.php` | all passed | EXEC |
-| Existing plugin: security (49), privacy, webp | `security-checks.php`, `privacy-checks.php`, `webp-checks.php` | security 51 PASS, privacy 27 PASS, webp 15 PASS, 0 FAIL | EXEC |
-| Static | PHP lint, `node --check`, phpcs | lint clean; 3 phpcs hits explained in SECURITY-AUDIT.md #23-24 | EXEC |
-| Secret scan (tree + 83 commits) | grep patterns | only dummy strings | EXEC |
+| Schema, merge, FIT | `node tests/schema.test.js` | 102 PASS, 0 FAIL | EXEC |
+| Browser (XSS, CSP, credentials, sync, photos, offline, image metadata) | `node tests/browser.test.js` | 80 PASS, 0 FAIL | EXEC; GitHub and Nolio are fakes (MOCK) |
+| Browser extra (phone UI, sync errors, quota, hostile Nolio, big FIT, photos) | `node tests/browser-extra.test.js` | 56 PASS, 0 FAIL | EXEC; MOCK sources |
+| Plugin clean page | `php tourbook-wp/tests/clean-page-checks.php` | 21 PASS | plain php, stubs |
+| Plugin cycling, passes, includes loaded, versions agree | `php tourbook-wp/tests/cycling-checks.php` | 40 PASS | plain php, stubs |
+| Plugin multi-day | `php tourbook-wp/tests/multiday-checks.php` | 20 PASS | plain php, stubs |
+| Photo acknowledgement | `php tourbook-wp/tests/photo-ack-checks.php` | 4 PASS | plain php |
+| PHP lint | `php -l` on all 23 plugin PHP files; `node --check` on `debrief/*.js`, `sync.js` | clean | EXEC |
+| **NOT RUN**: `security-checks.php`, `privacy-checks.php`, `webp-checks.php`, `wp-handoff-checks.php`, `seo-fixtures.php` | need WordPress at `/tmp/wp` with a database | not run | no WordPress in the sandbox; last result on 1.3.45: security 51, privacy 27, webp 15, handoff 33 PASS |
+| **NOT RUN**: `seo-checks.py` | needs fixture HTML from `seo-fixtures.php` | 4 FAIL because the fixtures were missing; not a product result | |
+
+The earlier results (first audit, commit `ecf9db1`, plugin 1.3.44, WordPress 6.7.12) are kept in the package under `artifacts-first-audit/`; they are history, not evidence for 1.3.79.
 
 ## Earlier failing checks (fixed)
 Five plugin checks used to fail for fixture reasons. They were fixed in the tests, not by loosening the product:

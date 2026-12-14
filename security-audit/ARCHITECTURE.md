@@ -2,7 +2,7 @@
 
 ```
 Phone browser (one web origin, GitHub Pages, static files)
- ├─ /debrief/  Tour Debrief (app.js, schema.js, photos.js, own service worker debrief-v19)
+ ├─ /debrief/  Tour Debrief (app.js, schema.js, photos.js, own service worker, currently debrief-v36)
  ├─ /gels/ /voice-notes/ /  /apps/  /sync/   other apps, same origin, shared localStorage
  └─ /sync.js   shared sync; hooks per app (validate, merge, secrets)
       │ HTTPS, fine-grained token from the user
@@ -11,11 +11,11 @@ Private GitHub data repository  (debrief.json, packing.json, gel-lab.json, race-
       branch photo-inbox: inbox/<debriefId>/<sort>-<id>.webp|jpg
       │ read-only token, WP-cron hourly + after import
       ▼
-WordPress (the tour book website), plugin Tour Book 1.3.44
+WordPress (the tour book website), plugin Tour Book 1.3.79 (installed live version unverified)
       import → tours as DRAFT → photos added to draft → human publishes
       public: tour pages, GPX (published only), GET /photo-ack?ids=… (fingerprints for asked ids)
 Nolio API (www.nolio.io/api/v2) ← browser, PAT of the user; FIT file host (unknown, https)
-swisstopo (api3.geo.admin.ch), Overpass mirrors ← track bbox
+swisstopo (api3.geo.admin.ch), Overpass mirrors (overpass-api.de, maps.mail.ru) ← browser, track windows around high points (summit and pass look-up); no key
 ```
 
 ## Trust boundaries
@@ -23,6 +23,11 @@ swisstopo (api3.geo.admin.ch), Overpass mirrors ← track bbox
 2. Each is reduced to a whitelist (`schema.js`) before it reaches the app, or set aside as text.
 3. The GitHub repo is private by assumption and is re-checked every 10 minutes and before sensitive writes.
 4. WordPress never trusts the repo contents: it re-validates, trims, strips location data and keeps new tours as drafts.
+
+## Added since the first audit (up to debrief-v36 / plugin 1.3.79)
+- Debrief: multi-day `stages[]`, ride type, pass look-up (swisstopo + OpenStreetMap, `passesNote` is debrief-only), `regions[]`, Nolio competitions, app version line (`APP_VER` = cache name), merge tie-break (equal `updated`: the copy with more data wins).
+- Plugin: stage and ride import, passes for every activity, Tour report widget (renders post content with `do_blocks`, shortcodes and image tags filtered), clean tour page (`includes/clean-page.php`, `templates/tour-clean.php`, admin-post toggle with capability and nonce checks), editor script `assets/tourbook-blocks.js`, shared typography tokens, Elementor layout edits by the plugin on explicit admin action (`elementor.php`, `clean-page.php`; original saved and restorable).
+- No new public endpoint: the only REST route is still the photo acknowledgement (`photo-inbox.php`). New admin-post actions: `tourbook_clean_toggle`, `tourbook_el_apply`, `tourbook_el_export` (each capability and nonce checked in code; not dynamically tested, see SECURITY-LIMITATIONS).
 
 ## Credentials
 | Credential | Where | Why | Scope |
