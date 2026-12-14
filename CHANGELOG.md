@@ -2,9 +2,9 @@
 
 Newest first. Update in the same PR as every change (project rule). Plugin history before 2026-12-09 is in `tourbook-wp/README.md`.
 
-## 2026-12-14 · Plugin 1.3.91: intro widget uses the plugin's tb-intro class exactly like Lucendro (Open PR 68; colour question open)
+## 2026-12-14 · Plugin 1.3.91: intro widget uses the plugin's tb-intro class exactly like Lucendro (Open PR 68)
 
-- Loris: line height was not the same as Lucendro's, which uses the `tb-intro` class; "use tb-intro non editable is fine". The built-in design's intro widget is now a plain Text Editor widget with class `tb-intro` and centred alignment; no custom Typography, no text colour, no `tb-intro-own` (1.3.89/1.3.90 editable-typography idea dropped). Look comes from the class: size 1.15–1.45 em (scales), bold, line height 1.45, centred, the plugin's muted grey. **Open question for Loris:** he earlier asked for `#3A3A3A`; the class gives the muted grey, so the two conflict and need his choice (a change to the class would also change Lucendro). Test: `tests/design-checks.php`. Rollback `tourbook-1.3.90.zip`.
+- Loris: line height was not the same as Lucendro's, which uses the `tb-intro` class; "use tb-intro non editable is fine". The built-in design's intro widget is now a plain Text Editor widget with class `tb-intro` and centred alignment; no custom Typography, no text colour, no `tb-intro-own` (1.3.89/1.3.90 editable-typography idea dropped). Look comes from the class: size 1.15–1.45 em (scales), bold, line height 1.45, centred, the plugin's muted grey. Colour decided by Loris 2026-12-14: the plugin's muted grey, not `#3A3A3A`. Test: `tests/design-checks.php`. Rollback `tourbook-1.3.90.zip`.
 
 ## 2026-12-14 · Plugin 1.3.90: intro widget Text Color is #3A3A3A (Open PR 68)
 
