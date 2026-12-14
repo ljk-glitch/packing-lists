@@ -152,4 +152,13 @@ ok("ids that are prototype keys are rejected (__proto__, constructor, prototype)
 
 
 ok("passesNote kept short, one line",(()=>{const t=(S.cleanTour(T({kind:"ride",passesNote:"line1\nline2 "+"x".repeat(300)}))||{}).tour;return !!t&&!!t.passesNote&&t.passesNote.length<=400&&!/\n/.test(t.passesNote)})());
+
+/* pass windows (debrief-v30): synthetic profile, two passes and a flat part */
+{ const pts=[]; const prof=[[0,500],[10,1500],[11,1498],[12,1500],[22,600],[40,620],[50,1700],[60,700]];
+  let k=0; for(let km=0;km<=60;km+=0.2){ while(k<prof.length-2&&km>prof[k+1][0]) k++; const [a,ea]=prof[k],[b,eb]=prof[k+1]; const e=ea+(eb-ea)*Math.min(1,Math.max(0,(km-a)/(b-a))); pts.push([46.5,8+km/77,Math.round(e),0]); }
+  const tops=S.passTops(pts,100); ok("two tops found",tops.length===2&&Math.abs(pts[tops[0]][2]-1500)<=2&&Math.abs(pts[tops[1]][2]-1700)<=2);
+  const w=S.passWindows(pts,100,3000); ok("two windows, flat middle left out",w.length===2&&w[0].length<pts.length/2&&w[1].length<pts.length/3);
+  ok("flat ride: no windows",S.passWindows(pts.map((p,i)=>[p[0],p[1],600+(i%3)*10,0]),100,3000).length===0);
+  ok("no elevation: null (caller falls back)",S.passWindows(pts.map(p=>[p[0],p[1],0,0]),100,3000)===null&&S.passWindows(pts.map(p=>[p[0],p[1],NaN,0]),100,3000)===null);
+  ok("tiny track: no windows",S.passWindows([[46,8,100,0],[46,8.001,200,0]],100,3000).length===0); }
 console.log(fails?"\n"+fails+" FAILED":"\nall passed"); process.exit(fails?1:0);
