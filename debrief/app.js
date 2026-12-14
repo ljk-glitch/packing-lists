@@ -1035,7 +1035,7 @@ async function peaksNear(P){
   if(inCH(bboxOf(P))){ try{ch=await swissPeaks(P); if(ch.length) return ch}catch(e){} }
   try{return await osmPeaks(P)}catch(e){ if(ch) return ch; throw e } // swisstopo answered "no peaks" and OSM is down: trust swisstopo
 }
-/* Passes (rides): swisstopo's "Pass" names for Swiss tracks, OpenStreetMap mountain_pass nodes elsewhere or if swisstopo fails.
+/* Passes (rides): only the places where a pass can be are looked up: windows of 3 km around every high point of the track (see S.passTops). swisstopo's "Pass" names for Swiss tracks, OpenStreetMap mountain_pass nodes elsewhere or if swisstopo fails.
    A long ride is looked up in pieces of about 20 km, because swisstopo answers at most 2000 names per question. Limits: only named
    passes are found, and a pass is "crossed" when the track comes within PASS_M of the mapped point. */
 const PASS_RE=/^pass$/i;
@@ -1045,25 +1045,30 @@ let LOOK={};
    where swisstopo gave nothing or failed. One failing piece does not stop the others; the look-up only fails when nothing at all
    could be asked. LOOK counts what happened so the note shows it, also after a failure. */
 const retry=async f=>{ try{ return await f() }catch(e){ await new Promise(r=>setTimeout(r,1200)); return await f() } }; // one automatic second try: the first call often fails on a slow phone connection
+const PASS_RISE=100, PASS_WIN_M=3000; // a top = climbed and dropped at least 100 m; look-up window = 3 km each way
 async function passesNear(P){
-  LOOK={parts:0,sOk:0,sFail:0,sNames:0,oOk:0,oFail:0,oNodes:0,err:"",cap:0,noOffset:0};
-  const all=new Map(), add=(arr_,pre)=>arr_.forEach(p=>{const k=p.id||(pre+p.lat+","+p.lon); if(!all.has(k)) all.set(k,p)});
-  const cs=trackChunks(P,20); LOOK.parts=cs.length; const need=[];
-  for(const c of cs){
+  LOOK={parts:0,tops:0,sOk:0,sFail:0,sNames:0,oOk:0,oFail:0,oNodes:0,err:"",cap:0,noOffset:0};
+  const all=new Map(), add=(arr_,pre)=>arr_.forEach(p=>{const k=pre+(p.id!=null?p.id:p.lat+","+p.lon); if(!all.has(k)) all.set(k,p)});
+  let ws=S.passWindows(P,PASS_RISE,PASS_WIN_M);
+  if(ws===null){ ws=trackChunks(P,20); LOOK.err="no elevation, whole track checked"; } // no usable elevation: the old way, in ~20 km parts
+  LOOK.parts=ws.length; LOOK.tops=ws===null?0:ws.length; const need=[];
+  for(const c of ws){
     if(!inCH(bboxOf(c))){ need.push(c); continue; }
-    try{ const r=await retry(()=>swissPeaks(c,PASS_RE,PASS_M)); LOOK.sOk++; LOOK.sNames+=r.length; add(r,"s"); if(!r.length) need.push(c); }
-    catch(e){ LOOK.sFail++; LOOK.err=String(e&&e.message||e).slice(0,30); need.push(c); }
-  }
-  if(need.length){
-    for(const c of need){ // pieces that swisstopo did not answer for, or outside Switzerland
-      try{ const o=await retry(()=>osmPeaks(c,true)); LOOK.oOk++; LOOK.oNodes+=o.length; add(o,"o"); }
-      catch(e){ LOOK.oFail++; LOOK.err=String(e&&e.message||e).slice(0,30); }
+    let names=0, failed=0; // asked in pieces of at most ~6 km, so one answer stays far below swisstopo's 200-name page
+    for(const sub of trackChunks(c,6)){
+      try{ const r=await retry(()=>swissPeaks(sub,PASS_RE,PASS_M)); LOOK.sOk++; names+=r.length; LOOK.sNames+=r.length; add(r,"s"); }
+      catch(e){ failed++; LOOK.sFail++; LOOK.err=String(e&&e.message||e).slice(0,30); }
     }
+    if(!names) need.push(c); // swisstopo named nothing (or failed) for this window: ask OpenStreetMap
   }
-  if(!LOOK.sOk&&!LOOK.oOk) throw new Error("No pass source answered");
+  for(const c of need){ // windows that swisstopo did not answer for, or outside Switzerland
+    try{ const o=await retry(()=>osmPeaks(c,true)); LOOK.oOk++; LOOK.oNodes+=o.length; add(o,"o"); }
+    catch(e){ LOOK.oFail++; LOOK.err=String(e&&e.message||e).slice(0,30); }
+  }
+  if(ws.length&&!LOOK.sOk&&!LOOK.oOk) throw new Error("No pass source answered");
   return [...all.values()];
 }
-const passNote=(res,n)=>S.oneLine(`Looked up ${new Date().toISOString().slice(0,16).replace("T"," ")}: ${LOOK.parts} part(s); swisstopo ${LOOK.sOk} ok/${LOOK.sFail} failed (${LOOK.sNames} names); OSM ${LOOK.oOk} ok/${LOOK.oFail} failed (${LOOK.oNodes} nodes)${LOOK.err?"; last error "+LOOK.err:""}${LOOK.cap?"; "+LOOK.cap+" part(s) hit the 200-name page cap":""}${LOOK.noOffset?"; paging ignored in "+LOOK.noOffset:""}; ${res.length} candidate(s), nearest ${res.length?Math.round(Math.min(...res.map(p=>p.d)))+" m ("+res.reduce((a,b)=>b.d<a.d?b:a).n+")":"-"}; limit ${PASS_M} m; ${n} crossed`,400);
+const passNote=(res,n)=>S.oneLine(`Looked up ${new Date().toISOString().slice(0,16).replace("T"," ")}: ${LOOK.parts} high-point window(s); swisstopo ${LOOK.sOk} ok/${LOOK.sFail} failed (${LOOK.sNames} names); OSM ${LOOK.oOk} ok/${LOOK.oFail} failed (${LOOK.oNodes} nodes)${LOOK.err?"; last error "+LOOK.err:""}${LOOK.cap?"; "+LOOK.cap+" part(s) hit the 200-name page cap":""}${LOOK.noOffset?"; paging ignored in "+LOOK.noOffset:""}; ${res.length} candidate(s), nearest ${res.length?Math.round(Math.min(...res.map(p=>p.d)))+" m ("+res.reduce((a,b)=>b.d<a.d?b:a).n+")":"-"}; limit ${PASS_M} m; ${n} crossed`,400);
 async function findSummits(trk,pass){
   const P=decTrack(trk); if(P.length<2) return {peaks:[],near:null};
   const els=await (pass?passesNear(P):peaksNear(P)), k=111320;
@@ -1101,7 +1106,7 @@ async function detectSummits(target){ // target: "form" (working copy) or a save
   toast(r.peaks.length?`${r.peaks.length} summit${r.peaks.length>1?"s":""} found`:"No summit on this track");
 }
 const rideStageIdx=T=>arr(T.stages).map((s,i)=>s.trk&&kindOf(s.sport)==="ride"?i:-1).filter(i=>i>=0);
-const failNote=e=>S.oneLine(`Pass look-up failed: ${String(e&&e.message||e).slice(0,40)}; ${LOOK.parts||0} part(s); swisstopo ${LOOK.sOk||0} ok/${LOOK.sFail||0} failed; OSM ${LOOK.oOk||0} ok/${LOOK.oFail||0} failed${LOOK.err?"; last error "+LOOK.err:""}`,400);
+const failNote=e=>S.oneLine(`Pass look-up failed: ${String(e&&e.message||e).slice(0,40)}; ${LOOK.parts||0} window(s); swisstopo ${LOOK.sOk||0} ok/${LOOK.sFail||0} failed; OSM ${LOOK.oOk||0} ok/${LOOK.oFail||0} failed${LOOK.err?"; last error "+LOOK.err:""}`,400);
 async function detectStagePasses(T,target){ // multi-day: every ride stage with a track is looked up on its own
   const idx=rideStageIdx(T); if(!idx.length){toast("No ride stage with a GPS track");return}
   const st=arr(T.stages).map(x=>Object.assign({},x)), counts=[]; let first="", lastFail="";
