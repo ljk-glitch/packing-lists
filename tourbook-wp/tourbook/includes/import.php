@@ -154,9 +154,9 @@ function tourbook_debrief_public( $d ) {
 			}
 		}
 	}
-	// Passes a ride crosses (debrief app: swisstopo / OpenStreetMap), as "Name (2,164 m)" separated by commas.
+	// Passes crossed (debrief app: swisstopo / OpenStreetMap; rides always, other activities when looked up), as "Name (2,164 m)" separated by commas.
 	$pass_list = array();
-	if ( $ride && isset( $d['passes'] ) && is_array( $d['passes'] ) ) {
+	if ( isset( $d['passes'] ) && is_array( $d['passes'] ) ) {
 		foreach ( array_slice( $d['passes'], 0, 40 ) as $pk ) {
 			if ( is_array( $pk ) && isset( $pk['n'] ) && is_scalar( $pk['n'] ) ) {
 				$pn = trim( preg_replace( '/\s+/', ' ', str_replace( ',', ' ', sanitize_text_field( substr( (string) $pk['n'], 0, 80 ) ) ) ) );

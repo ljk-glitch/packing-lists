@@ -14,7 +14,7 @@ Stored in `localStorage["avy.tours.v1"]` as an array. Defaults come from `blank(
 | `region` | Regions joined with ", " (SLF warning region, or a European country); derived from `regions[]` when that exists | **Yes** (text, as is) |
 | `regions[]` | Open PR (`debrief-v26`): up to 8 regions of one tour (SLF regions auto-detected for Swiss tracks, countries picked by hand); each counts once in the region statistics of the app | No (only the joined `region` string goes public) |
 | `kind` | `""` (ski tour), `"run"` or `"ride"` (Open PR, `debrief-v26`) | **Yes** (→ activity `ski` / `run` / `ride`; rides carry no avalanche fields) |
-| `passes[]`, `passesChecked` | Rides only (Open PR): passes the track crosses `{n,e,lat,lon}`, found in the browser (swisstopo `Pass` names for Swiss tracks, OpenStreetMap `mountain_pass` elsewhere, track within 120 m) | **Yes**, names and heights only, as the text `_tb_passes` ("Name (2164 m), …") |
+| `passes[]`, `passesChecked` | Passes the track crosses `{n,e,lat,lon}`: rides always, runs/hikes/ski tours only after *Find passes (saddles)* (`debrief-v34`). Found in the browser (swisstopo `Strassenpass`/`Pass` names for rides, `Pass` only for other activities, OpenStreetMap `mountain_pass` elsewhere, track within 120 m) | **Yes**, names and heights only, as the text `_tb_passes` ("Name (2164 m), …") |
 | `el`, `mv` | Open PR: elapsed time (first to last timestamp of the FIT track) and the imported moving time, kept so the time can be switched back; `dur` is always the time in use | No (only `dur`) |
 | `danger`, `dangerSub` | SLF level 1-5, `-`/`=`/`+` | **Yes** (not for runs) |
 | `problems[]` | `newsnow`, `wind`, `pwl`, `wet`, `glide` | **Yes**, as text in "Conditions" (not for runs) |
@@ -93,7 +93,7 @@ Source of truth: `tourbook_debrief_public()` in `tourbook-wp/tourbook/includes/i
 | `dur` | `_tb_time` | must match `H:MM` / `HHH:MM` |
 | `startCity` | `_tb_start` | text |
 | `plan` | `_tb_turned` | set only if value is `turned` |
-| `passes` | `_tb_passes` (text) | ride only; ≤ 40 passes, name ≤ 80 chars with commas and tags removed, height 1-8999 |
+| `passes` | `_tb_passes` (text) | every activity (1.3.79, Open PR; before: rides only); ≤ 40 passes, name ≤ 80 chars with commas and tags removed, height 1-8999 |
 | `stages[]` | `_tb_stages` (public numbers: date, sport id, km, gain, time, high, and for supplementary stages the public `label`, ≤ 30 chars; the stage `name` is still never imported) and the stage tracks as separate segments of `_tb_raw` (private, boundaries in `_tb_segs`) | ≤ 30 stages; per stage the same `trk` rules as below; stage distance ≤ 1000 km; tour distance ≤ 5000 km when stages exist |
 | `dateEnd` | `_tb_date_end` | valid date after `date`, only with stages |
 | `trk` | `_tb_raw` (private) | `p` must match `^[\x3f-\x7e]+$`; decoded; < 2 points → ignored; ≤ 20 000 points kept |
