@@ -2,7 +2,11 @@
 
 Newest first. Update in the same PR as every change (project rule). Plugin history before 2026-12-09 is in `tourbook-wp/README.md`.
 
-## 2026-12-14 · Plugin 1.3.87: the Subtitle is the intro (Open PR 68)
+## 2026-12-14 · Plugin 1.3.88: intro is a saved text widget again; Subtitle stays small (Open PR 68)
+
+- Loris tested 1.3.87 live: the Subtitle did not look like the intro. He decided: the intro is a pre-loaded Text Editor widget in the built-in design (News Cycle 21 px bold, 16 px phones, centred, class `tb-intro`, placeholder to overwrite), and the Subtitle field stays the small subtitle. 1.3.88 = 1.3.86 (widget + strip lines in topo colour); the 1.3.87 Subtitle restyle is removed. Why the 1.3.87 CSS did not show live: **Unverified**; the screenshot shows grey News Cycle but small, and the CSS rules test fine in a clean page, so a cached stylesheet or a competing Elementor/theme rule is likely; not diagnosed. Rollback `tourbook-1.3.86.zip`.
+
+## 2026-12-14 · Plugin 1.3.87: the Subtitle is the intro (Open PR 68, superseded by 1.3.88, not used)
 
 - Loris: intro and subtitle are one element. The Subtitle field (Tour details) is now the single source: the title header prints it in the intro style (News Cycle 21 px bold, 16 px on phones, centred, grey as Pizzo Lucendro's intro). The separate intro text window that 1.3.85 added to the built-in design is removed again. Existing tours with a subtitle get the new look; Pizzo Lucendro keeps its own intro widget, so its Subtitle field must stay empty (else the text shows twice). Tests: `tests/title.test.js`, `tests/design-checks.php`. **Unverified** on the live site. Rollback `tourbook-1.3.86.zip`.
 
@@ -10,7 +14,7 @@ Newest first. Update in the same PR as every change (project rule). Plugin histo
 
 - Loris: the lines around Type / Date / Plan should have the topo line colour (his test ride showed grey topo lines but orange strip lines). The strip of a tour now carries `tb-act-<activity>` and the Tour pages topo colour setting sets its line colour too (default ski blue, rides battleship grey, rest red; follows his overrides). The strip's small labels use the same variable, so they follow as well. Other strips (race, season totals) and cards are unchanged. Test: `tests/clean-title-checks.php`. **Unverified** on the live site. Rollback `tourbook-1.3.85.zip`.
 
-## 2026-12-14 · Plugin 1.3.85: pre-loaded intro text window in the built-in design (Open PR, superseded by 1.3.87: window removed again)
+## 2026-12-14 · Plugin 1.3.85: pre-loaded intro text window in the built-in design (Open PR 68, restored in 1.3.88)
 
 - Loris's request (replaces the Subtitle restyle of PR 67/1.3.84, which is not wanted any more): a Text Editor widget in its own section below the facts strip, set up like the intro of Pizzo Lucendro (his screenshot of the widget): News Cycle 21 px bold, 16 px on phones, centred, class `tb-intro` (grey from the plugin CSS), placeholder text to overwrite. The Lucendro values are used as seen in the screenshot (21 px, matches STYLE_GUIDE intro text row); line height was empty there. Existing tours and the saved template file are unchanged (new tours only). Test: `tests/design-checks.php`. **Unverified** on the live site. Rollback `tourbook-1.3.83.zip`.
 
