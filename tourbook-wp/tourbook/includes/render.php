@@ -364,6 +364,10 @@ function tourbook_strip( $t ) {
 	} elseif ( ! empty( $t['goal'] ) && ! empty( $t['turned'] ) ) {
 		$cells[] = array( __( 'goal', 'tourbook' ), esc_html( $t['goal'] ) );
 	}
+	if ( 'ride' !== $t['activity'] && tourbook_passes_list( $t ) ) {
+		// Other activities: passes as a plain list under the summits (same line style as the summit list).
+		$more .= '<p class="tb-strip-more">' . esc_html( __( 'passes', 'tourbook' ) . ': ' . implode( ' · ', tourbook_passes_list( $t ) ) ) . '</p>';
+	}
 	if ( ! empty( $t['grade'] ) ) {
 		$cells[] = array( __( 'grade', 'tourbook' ), esc_html( $t['grade'] ) );
 	}
