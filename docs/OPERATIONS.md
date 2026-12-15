@@ -4,7 +4,7 @@ Short front page. Step-by-step procedures are in [runbook.md](runbook.md); do no
 
 ## Local setup
 - Apps: static files, no build. Serve the repo root with any static server (`python3 -m http.server`) and open `/debrief/`, `/apps/` etc. Needs HTTPS or localhost for service workers.
-- Plugin: PHP 8.x. `tourbook-wp/tourbook/` is the plugin folder. Several PHP tests need a **disposable** WordPress at `/tmp/wp` (they delete posts, files, options); never point them at a real site. Setup and replay: [security-audit/1.3.81/EVIDENCE-README.md](../security-audit/1.3.81/EVIDENCE-README.md).
+- Plugin: PHP 8.x. `tourbook-wp/tourbook/` is the plugin folder. Several PHP tests need a **disposable** WordPress at `/tmp/wp` (they delete posts, files, options); never point them at a real site. Setup and replay: security-audit/1.3.81/EVIDENCE-README.md (private, see [security-audit/README.md](../security-audit/README.md)).
 
 ## Tests
 Commands: [AGENTS.md](../AGENTS.md#test-commands-repository-root). Run on 2026-12-14 at `33db4fb` in a Linux sandbox (Node 22, PHP 8.3):

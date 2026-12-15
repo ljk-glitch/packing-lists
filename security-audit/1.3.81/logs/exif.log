@@ -1,9 +1,0 @@
-gps.jpg 960x640 ['GPS:GPSLatitudeRef', 'GPS:GPSLatitude', 'GPS:GPSLongitudeRef', 'GPS:GPSLongitude', 'Composite:GPSLatitude', 'Composite:GPSLongitude', 'Composite:GPSPosition', 'IFD0:Make', 'IFD0:Model', 'IFD0:DateTimeOriginal']
-tour-aaaaaaaaaaaa-2-3.webp 960x640 []
-tour-aaaaaaaaaaaa-2-3-300x200.webp 300x200 []
-tour-aaaaaaaaaaaa-2-3-150x150.webp 150x150 []
-tour-aaaaaaaaaaaa-2-3-768x512.webp 768x512 []
-tour-bbbbbbbbbbbb-4.webp 640x960 []
-tour-bbbbbbbbbbbb-4-200x300.webp 200x300 []
-tour-bbbbbbbbbbbb-4-150x150.webp 150x150 []
-PASS verified file digests and metadata in attachment files and derivatives
