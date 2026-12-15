@@ -19,8 +19,7 @@ Snapshot **2026-12-15** (after `main` `a0d8187`, PR 70). Single place for "what 
 |---|---|---|---|
 | Debrief app, Packing Lists, Gel Lab, Race Notes, `/apps/`, `/sync/` | yes | GitHub Pages from `main` (Unverified from here) | `schema`, `stabilization`, `browser*` tests (see [OPERATIONS](OPERATIONS.md#tests)) |
 | Plugin import from `app-data` (allowlist, drafts only), photo inbox, GPX/topo, clean page, patterns, intro widget, SEO | yes | live 1.3.92, owner-reported | plain-PHP and Node suites pass locally; WordPress-dependent suites last run in the Codex audit, not re-run for 1.3.82-1.3.92 |
-| Owner acceptance checks R01-R05 | n/a | n/a | passed, owner-reported 14 Dec 2026 (R02: no public copy) |
-| R06, A14 | A14 fix merged as `debrief-v38` (PR 70); owner acceptance not confirmed | n/a | open ([HANDOFF](HANDOFF.md)) |
+| Owner acceptance checks R01-R06, A14 | A14 needed a fix: races failed in the Nolio browser (competitions have no `start_city`), fixed as `debrief-v38` (PR 70) | n/a | all passed, owner-reported 14-15 Dec 2026 (R02: no public copy; A14: fewer than 100 competitions, totals match, races shown after the fix) |
 | Automated backups with restore tests, tour export independent of WordPress | **Planned** ([roadmap](roadmap.md)) | | |
 | CI | none. Tests run by hand | | |
 | Hosting, DNS, PHP handler, cron, backups on the server | **Unverified** ([hosting.md](hosting.md)) | | |
