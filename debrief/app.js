@@ -6,7 +6,7 @@ const SLF_REGIONS=[["Waadtland & Freiburg", ["Préalpes vaudoises", "Pays-d'Enha
 const REGION_RENAMED={"Vaud Prealps": "Préalpes vaudoises", "Pays d'Enhaut": "Pays-d'Enhaut", "Western Bernese Prealps": "Westliche Berner Voralpen", "Eastern Bernese Prealps": "Östliche Berner Voralpen", "Grimsel Pass": "Grimselpass", "Northern Urseren": "Nördliches Urseren", "Southern Urseren": "Südliches Urseren", "Northern Glarus": "Glarus Nord", "Southern Glarus-Grosstal": "Glarus Süd-Grosstal", "Southern Glarus-Sernftal": "Glarus Süd-Sernftal", "Central Glarus": "Glarus Mitte", "Appenzell Alps": "Appenzeller Alpen", "Konkordia region": "Konkordiagebiet", "Lower Visp valleys": "Untere Vispertäler", "Northern Simplon region": "Nördliches Simplongebiet", "Southern Simplon region": "Südliches Simplongebiet", "Northern Obergoms": "Nördliches Obergoms", "Southern Obergoms": "Südliches Obergoms", "Northern Prättigau": "Nördliches Prättigau", "Southern Prättigau": "Südliches Prättigau", "Western Silvretta": "Westliche Silvretta", "Eastern Silvretta": "Östliche Silvretta", "Northern Tujetsch": "Nördliches Tujetsch", "Southern Tujetsch": "Südliches Tujetsch", "Obersaxen - Safien Valley": "Obersaxen - Safiental", "Upper Valle Leventina": "Alta Leventina", "Lower Valle Leventina": "Bassa Leventina", "Upper Valle Maggia": "Alta Valle Maggia", "Lower Valle Maggia": "Bassa Valle Maggia", "Lugano area": "Luganese", "Upper Val Poschiavo": "Alta Valposchiavo", "Lower Val Poschiavo": "Bassa Valposchiavo"};
 
 /* ---------- storage ---------- */
-const APP_VER="debrief-v37"; // keep equal to the cache name in sw.js (tests/schema.test.js checks it); shown in the Data tab
+const APP_VER="debrief-v38"; // keep equal to the cache name in sw.js (tests/schema.test.js checks it); shown in the Data tab
 const KEY=S.KEYS.tours, TOMBS=S.KEYS.tombs, DRAFT="avy.draft.v1", META=S.KEYS.meta, HIST="debrief.hist.v1", REJECT="debrief.rejected.v1";
 /* Where a failure is shown: a toast, and a bar at the top of the Tours tab that stays until dismissed. */
 const notes={};
@@ -852,6 +852,7 @@ function nbRanges(){
   for(let i=0;i<24;i++){ const d=new Date(y,new Date().getMonth()-i,1); o.push([d.toLocaleDateString(undefined,{month:"long",year:"numeric"}),isoDay(d),isoDay(new Date(d.getFullYear(),d.getMonth()+1,0))]); }
   return o.filter(r=>r[1]<=now);
 }
+const CMP_FIELDS="id,name,sport,date_start,hour_start,duration,distance,elevation_gain"; // competitions have no start_city: Nolio answers 400 for it and the whole race list failed (debrief-v38)
 async function nbLoad(reset){
   if(!NB||(!reset&&NB.busy)) return;
   if(reset) NB=Object.assign({},NB,{list:[],races:[],after:"",more:false,busy:false}); // a new object drops any answer still on its way
@@ -867,7 +868,7 @@ async function nbLoad(reset){
     if(j?.has_more&&!N.more) N.err="Training results are incomplete. The page did not advance.";
     N.after=N.more?last:"";
     if(!q.starting_after){ // Competition pagination is unconfirmed. Flag incomplete coverage.
-      try{ const c=await nolioGet("real/competitions/",{limit:100,date_from:N.from,fields:q.fields}); if(N!==NB) return;
+      try{ const c=await nolioGet("real/competitions/",{limit:100,date_from:N.from,fields:CMP_FIELDS}); if(N!==NB) return;
         N.raceWarning=(!Array.isArray(c?.data)||c.has_more||c.data.length>=100)?"Competition results may be incomplete. Only the first page was checked.":"";
         N.races=arr(c&&c.data).slice(0,100).map(cleanW).filter(Boolean).map(w=>Object.assign(w,{race:true}));
         if(N.to) N.races=N.races.filter(w=>w.date_start&&w.date_start<=N.to); }catch(e){ if(N===NB){N.races=[];N.raceWarning="Competitions could not be retrieved. Results are incomplete."} }

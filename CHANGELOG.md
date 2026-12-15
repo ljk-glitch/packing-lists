@@ -2,15 +2,17 @@
 
 Newest first. Update in the same PR as every change (project rule). Plugin history before 2026-12-09 is in `tourbook-wp/README.md`.
 
-
-
 ## 2026-12-15 · Docs: audit material and detail moved out of the public repo
 
 - `security-audit/1.3.81/`, `HANDOVER.md`, `CODEX-BRIEF.md`, `SECURITY-AUDIT.md`, `COMMIT.txt`, `SECURITY-LIMITATIONS.md` and `docs/release-1.3.81-owner-checklist.md` moved to a private location (they remain in Git history; no history rewrite). `security-audit/README.md` is a pointer with the release checksums; `TEST-RESULTS.md` and `ARCHITECTURE.md` stay. `docs/security.md` is now a short public summary. Rotation dates removed from public docs ("every six months" stays). Links fixed. Docs only.
 
 ## 2026-12-14 · Docs: provider-neutral entry point and current-state files
 
-- `AGENTS.md` is now the single entry point with all project rules; `CLAUDE.md` only points to it. New `docs/CURRENT_STATE.md`, `docs/OPERATIONS.md`, `docs/HANDOFF.md`; orientation section 0 in `docs/architecture.md`; decisions 20-23. Plugin 1.3.92 and `debrief-v37` recorded as owner-reported live (14 Dec 2026). Stale "1.3.81 candidate / not installed / Open PR" statements corrected or marked historical. Docs only, no code change.
+- `AGENTS.md` is now the single entry point with all project rules; `CLAUDE.md` only points to it. New `docs/CURRENT_STATE.md`, `docs/OPERATIONS.md`, `docs/HANDOFF.md`; orientation section 0 in `docs/architecture.md`; decisions 20-23. Plugin 1.3.92 recorded as owner-reported live (14 Dec 2026); `debrief-v38` is on `main` and was seen live on Pages (15 Dec 2026). Stale "1.3.81 candidate / not installed / Open PR" statements corrected or marked historical. Docs only, no code change.
+
+## 2026-12-14 · Debrief debrief-v38: races show up in the historical Nolio browser again (Open PR)
+
+- Found during owner check A14 (Loris: races did not show up in the browser). Reproduced with real Nolio data: the browser asked the competitions endpoint for the field `start_city`, which competitions do not have; Nolio answers 400, the race request failed and the list silently showed no races. Fix: competitions are requested with their own field list (no `start_city`). The earlier test passed because the mocked Nolio accepted any field; the mock now rejects `start_city` for competitions like the real API (tests/browser-extra.test.js, section H: fails before, passes after). Cache name `debrief-v38`. Merge publishes the app; the app updates after a reload (Cmd+Option+R on the Mac; never clear Safari website data).
 
 ## 2026-12-14 · Plugin 1.3.92: intro widget = Lucendro's setup (Open PR 68)
 
