@@ -1,6 +1,6 @@
 # Documentation index: loriskaufmann.ch ecosystem
 
-**1.3.81 candidate** · [Changes, data contracts and recovery](stabilization.md). Historical handover material, planned work and observations do not establish the deployed version or source commit.
+**Current state:** [CURRENT_STATE.md](CURRENT_STATE.md) (plugin 1.3.92, `debrief-v38`; plugin live status owner-reported 14 Dec 2026). [Changes, data contracts and recovery](stabilization.md) (1.3.81 notes). Historical handover material, planned work and observations do not establish the deployed version or source commit.
 
 Audience: the owner (Loris), future AI coding agents, and a human developer who has to maintain or migrate the system.
 Historical overview written 2026-12-09 from the author's account of `main` of `ljk-glitch/packing-lists`: security hardening (PR 32, merge `3d05387`) and safety disclaimer (PR 33, merge `f5aa20d`), plugin **1.3.45**, debrief service worker `debrief-v21`. The tour import and the photo import to WordPress were confirmed working end to end by the owner on 2026-12-09.
@@ -10,7 +10,7 @@ Historical overview written 2026-12-09 from the author's account of `main` of `l
 | Tag | Meaning |
 |---|---|
 | **Implemented** | Found in the code on `main` and read during this documentation pass. |
-| **Open PR** | Exists in an unmerged pull request. Not live. (Open as of 2026-12-14: the Codex 1.3.81 integration PR, code and docs.) |
+| **Open PR** | Exists in an unmerged pull request. Not live. (None known for code as of 2026-12-14; older changelog entries keep the tag they had when written.) |
 | **merged** | In `main`. For the apps that means published (GitHub Pages); for the plugin it means built into the zip, whether Loris installed it on the live site is **Unverified** unless stated. |
 | **Planned** | Wished for (roadmap, memory notes) but not found in code. |
 | **Unverified** | Cannot be inspected from the repositories (hosting, DNS, live settings). Needs a manual check. See [hosting.md](hosting.md#manual-verification-checklist). |
@@ -36,7 +36,8 @@ Nothing was run against the live site or server. All live-site statements come f
 | [invariants.md](invariants.md) | The 25 rules every change must preserve, with where each is enforced. |
 | [runbook.md](runbook.md) | Step-by-step operations: deploy, release the plugin, rotate tokens, restore, migrate. |
 | [../CHANGELOG.md](../CHANGELOG.md) | Changes by date. Update it in the same PR as any change. |
-| [../CLAUDE.md](../CLAUDE.md) | Short rules for AI agents, links here. |
+| [../AGENTS.md](../AGENTS.md) | Provider-neutral rules and entry point for agents and developers (`CLAUDE.md` only points to it). |
+| [CURRENT_STATE.md](CURRENT_STATE.md), [OPERATIONS.md](OPERATIONS.md), [HANDOFF.md](HANDOFF.md) | What is true now with evidence, how to test/release/roll back, open items. |
 | `../DATA-TRANSFERS.md` | Every external data transfer of the apps. |
 | `../security-audit/` | Hardening audit handoff: architecture, findings, **limitations**, **test results**. Authoritative for what was tested. |
 | `../tests/README.md` | How to run the app tests. |

@@ -1,6 +1,6 @@
-# Tour Book WordPress plugin 1.3.81 candidate
+# Tour Book WordPress plugin (1.3.92 on `main`)
 
-[Current contract](stabilization.md) for the isolated 1.3.81 candidate. The live site runs 1.3.80 (owner-confirmed 2026-12-14); 1.3.81 is merged but not installed. Import creates drafts. Media can be reachable immediately. Manual review is required for older partial tracks, mixed activities and any individual repair of copied content.
+[Current contract](stabilization.md) for 1.3.81 (merged). Current version, live status (1.3.92, owner-reported live 14 Dec 2026) and evidence: [CURRENT_STATE.md](CURRENT_STATE.md). Import creates drafts. Media can be reachable immediately. Manual review is required for older partial tracks, mixed activities and any individual repair of copied content.
 
 Source: `tourbook-wp/tourbook/`. Requires WordPress 6.2+, PHP 7.4+. Elementor (Pro on the live site) is optional; without it a block layout is used. Install by uploading `tourbook.zip` (see [runbook.md](runbook.md#release-and-install-the-plugin)). Status tags: see [README](README.md#status-legend).
 

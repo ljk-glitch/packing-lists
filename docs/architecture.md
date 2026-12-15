@@ -2,7 +2,29 @@
 
 See [1.3.81 data flow changes](stabilization.md). Media URLs can work on drafts. Photo cleanup does not imply erasure from history or caches.
 
-Status tags: see [README](README.md#status-legend).
+Status tags: see [README](README.md#status-legend). Current versions and deployment: [CURRENT_STATE.md](CURRENT_STATE.md).
+
+## 0. Map and contracts
+
+Short orientation; sections 1-7 below hold the detail. **Implemented** unless tagged.
+
+```
+phone apps (static, GitHub Pages, localStorage/IndexedDB)
+   │  sync.js: one JSON file per app, write token, device-only credentials
+   ▼
+ljk-glitch/app-data  (private, DATA ONLY, branch main)      branch photo-inbox (photos)
+   │  read-only token, pulled by WP-cron (no inbound endpoint)
+   ▼
+WordPress plugin tourbook: importer allowlist → draft tours → owner reviews/publishes → Elementor / block editor pages
+```
+
+| Contract | Where | Detail |
+|---|---|---|
+| `app-data` files on `main` | `debrief.json`, `packing.json`, `gel-lab.json`, `race-notes.json` (names fixed in `sync.js` `APPS`) | [data-formats.md](data-formats.md). The repo holds no code or documentation of its content other than a short README/AGENTS pointer here |
+| Plugin reads | `debrief.json` on `main` (`includes/auto.php`) and the `photo-inbox` branch (`includes/photo-inbox.php`), read-only token | writes nothing to GitHub; photos acknowledged through a public list of opaque ids ([section 7](#7-photo-processing-and-synchronisation)) |
+| What may become public | `tourbook_debrief_public()` allowlist in `includes/import.php` | [data-formats.md](data-formats.md), [invariants.md](invariants.md) |
+| Tracks | from Nolio only | private full track in the database; public GPX derived with privacy cuts |
+| Credentials | sync token (phone, write), plugin token (server, read-only), Nolio PAT `real:read` | [security.md](security.md); never in this repo |
 
 ## 1. Components
 
