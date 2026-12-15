@@ -168,7 +168,8 @@ const tour=o=>Object.assign({id:"t1",name:"Synthetic tour",date:"2026-01-10",cre
     const d=await device(null,{cfg:false,seed:{"nolio.key":DUMMY_NOLIO},nolio:async ctx=>{
       await ctx.route("https://www.nolio.io/**",r=>{const u=new URL(r.request().url()); const h={"access-control-allow-origin":"*","access-control-allow-headers":"*","content-type":"application/json"};
         if(r.request().method()==="OPTIONS") return r.fulfill({status:204,headers:h});
-        reqs.push(u.pathname); const one=u.pathname.match(/real\/(competitions|trainings)\/([\w-]+)\/$/);
+        reqs.push(u.pathname); if(/real\/competitions\/$/.test(u.pathname)&&/start_city/.test(u.searchParams.get("fields")||"")) return r.fulfill({status:400,headers:h,body:JSON.stringify({error:{code:"validation_error",fields:{fields:["unknown fields: start_city"]}}})}); // like the real Nolio API (checked 2026-12-14): competitions have no start_city const one=u.pathname.match(/real\/(competitions|trainings)\/([\w-]+)\/$/);
+        const one=u.pathname.match(/real\/(competitions|trainings)\/([\w-]+)\/$/);
         if(one) return r.fulfill({status:200,headers:h,body:JSON.stringify(one[2]===race.id?race:trn)});
         r.fulfill({status:200,headers:h,body:JSON.stringify({data:/competitions/.test(u.pathname)?[race]:[trn],has_more:false})}); }); }});
     await sleep(800); await d.page.click('[data-tab=new]'); await d.page.click('[data-act=pickNolio]'); await sleep(500);
