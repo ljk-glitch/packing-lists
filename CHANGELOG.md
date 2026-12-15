@@ -6,6 +6,10 @@ Newest first. Update in the same PR as every change (project rule). Plugin histo
 
 - `security-audit/1.3.81/`, `HANDOVER.md`, `CODEX-BRIEF.md`, `SECURITY-AUDIT.md`, `COMMIT.txt`, `SECURITY-LIMITATIONS.md` and `docs/release-1.3.81-owner-checklist.md` moved to a private location (they remain in Git history; no history rewrite). `security-audit/README.md` is a pointer with the release checksums; `TEST-RESULTS.md` and `ARCHITECTURE.md` stay. `docs/security.md` is now a short public summary. Rotation dates removed from public docs ("every six months" stays). Links fixed. Docs only.
 
+## 2026-12-15 · Docs: owner acceptance checks recorded
+
+- Loris reported R01-R06 and A14 passed (owner-reported, 14-15 Dec 2026); A14 needed the `debrief-v38` fix (see below). [CURRENT_STATE](docs/CURRENT_STATE.md) and [HANDOFF](docs/HANDOFF.md) updated. Not independently verified here.
+
 ## 2026-12-14 · Docs: provider-neutral entry point and current-state files
 
 - `AGENTS.md` is now the single entry point with all project rules; `CLAUDE.md` only points to it. New `docs/CURRENT_STATE.md`, `docs/OPERATIONS.md`, `docs/HANDOFF.md`; orientation section 0 in `docs/architecture.md`; decisions 20-23. Plugin 1.3.92 recorded as owner-reported live (14 Dec 2026); `debrief-v38` is on `main` and was seen live on Pages (15 Dec 2026). Stale "1.3.81 candidate / not installed / Open PR" statements corrected or marked historical. Docs only, no code change.
