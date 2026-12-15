@@ -32,14 +32,14 @@ Nothing was run against the live site or server. All live-site statements come f
 | [seo.md](seo.md) | Search Console, sitemap, structured-data validation, Lighthouse (optional, not measured). |
 | [roadmap.md](roadmap.md) | Planned ideas, separated from implemented features. |
 | [decisions.md](decisions.md) | Architectural decisions, rationale, trade-offs. |
-| [security.md](security.md) | Threat model, public vs private data, credentials, tokens, rotation, shared hosting, incident response. |
+| [security.md](security.md) | Public summary: public vs private data, credential storage, permissions, rotation. Full version private. |
 | [invariants.md](invariants.md) | The 25 rules every change must preserve, with where each is enforced. |
 | [runbook.md](runbook.md) | Step-by-step operations: deploy, release the plugin, rotate tokens, restore, migrate. |
 | [../CHANGELOG.md](../CHANGELOG.md) | Changes by date. Update it in the same PR as any change. |
 | [../AGENTS.md](../AGENTS.md) | Provider-neutral rules and entry point for agents and developers (`CLAUDE.md` only points to it). |
 | [CURRENT_STATE.md](CURRENT_STATE.md), [OPERATIONS.md](OPERATIONS.md), [HANDOFF.md](HANDOFF.md) | What is true now with evidence, how to test/release/roll back, open items. |
 | `../DATA-TRANSFERS.md` | Every external data transfer of the apps. |
-| `../security-audit/` | Hardening audit handoff: architecture, findings, **limitations**, **test results**. Authoritative for what was tested. |
+| [../security-audit/](../security-audit/README.md) | **Test results** and architecture note (public). Audit record, handover and accepted-risk list moved to a private location. |
 | `../tests/README.md` | How to run the app tests. |
 
 ## Released changes since the first version of these docs
@@ -51,6 +51,6 @@ Nothing was run against the live site or server. All live-site statements come f
 ## Known gaps in this documentation
 
 - Hosting facts are Unverified (the server is operated by a third party; the owner has no repository access to it).
-- Test coverage limits (WebKit/iOS, Imagick, HEIC, real GitHub/Nolio, Elementor, live site) are in [../security-audit/SECURITY-LIMITATIONS.md](../security-audit/SECURITY-LIMITATIONS.md).
+- Test coverage limits (WebKit/iOS, Imagick, HEIC, real GitHub/Nolio, Elementor, live site) are in ../security-audit/SECURITY-LIMITATIONS.md (private, see [security-audit/README.md](../security-audit/README.md)).
 - Visitor analytics: Independent Analytics (WordPress plugin, twelve-month retention) per the owner; not in the repositories, so its settings are Unverified. The earlier Plausible/Umami idea is superseded.
-- The original brief ended mid-sentence in the security section ("Shared…"). Shared hosting risks are covered in [security.md](security.md#shared-hosting-risks); if other items were intended, add them there.
+- The original brief ended mid-sentence in the security section ("Shared…"). Shared hosting risks are covered in the private full security notes; if other items were intended, add them there.

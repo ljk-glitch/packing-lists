@@ -1,9 +1,0 @@
-front 0
-gallery 0
-gutenberg 0
-builder 0
-old 0
-elnew 0
-elold 0
-edit 0
-contrast 0

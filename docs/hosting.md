@@ -119,7 +119,7 @@ Fill in and date each item, then update this file. "Why" says what breaks if it 
 - [ ] Backups: schedule, retention, offsite copy, last restore test date.
 - [ ] WordPress and plugin versions, auto-updates policy, security plugin settings, admin accounts, 2FA enabled for every admin.
 - [ ] `wp-config.php`: are `TOURBOOK_GITHUB_TOKEN` / `TOURBOOK_NOLIO_TOKEN` set (preferred) or are tokens stored in the database options; file permissions; `DISALLOW_FILE_EDIT`.
-- [ ] Other sites on the same account (see [shared hosting risks](security.md#shared-hosting-risks)).
+- [ ] Other sites on the same account (shared hosting risks: private security notes).
 - [ ] Who else has Plesk/SFTP/database access.
 - [ ] `pics.loriskaufmann.ch`: same server? same WordPress? separate backup?
 - [ ] Canonical tag present in tour page source; `wp-sitemap.xml` reachable and listed in Search Console.

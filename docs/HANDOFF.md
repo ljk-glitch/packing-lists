@@ -6,7 +6,7 @@ For the next agent or developer. Read [AGENTS.md](../AGENTS.md), then [CURRENT_S
 The project is in a stable operational baseline heading into maintenance. Prefer reliability and simplicity; make the smallest change; no new features unless they solve a real problem. Merge and deploy only with Loris's explicit go-ahead.
 
 ## Open items
-1. Owner acceptance checks **R06** and **A14** ([owner checklist](release-1.3.81-owner-checklist.md)): pending.
+1. Owner acceptance checks **R06** and **A14** (owner checklist (private, see [security-audit/README.md](../security-audit/README.md))): pending.
 2. Private-content cleanup of this public repo (move audit evidence and personal notes out; trim `security.md`): proposed in a separate follow-up, **not done**; needs Loris's approval.
 3. Historical changelog entries tagged "Open PR" that were merged long ago: left as history; [CURRENT_STATE](CURRENT_STATE.md) is authoritative.
 4. A private repo for release zips and evidence archives: planned later.

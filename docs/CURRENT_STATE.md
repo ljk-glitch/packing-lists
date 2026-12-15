@@ -10,7 +10,7 @@ Snapshot **2026-12-15** (after `main` `a0d8187`, PR 70). Single place for "what 
 | Plugin on the live site | **1.3.92, owner-reported live, 14 Dec 2026** (Unverified from Git) | Loris installed `tourbook-1.3.92.zip` (file in the project files, git-ignored) |
 | Debrief app | `debrief-v38` (PR 70, races in the Nolio browser; Implemented, merged) | `debrief/sw.js` `CACHE`; the live Pages site served `debrief-v38` and plugin 1.3.92 files when checked 2026-12-15 (Verified) |
 | Previous plugin versions kept for rollback | 1.3.91 and earlier zips, notably `tourbook-1.3.82.zip`, `-1.3.81.zip`, `-1.3.80.zip` | project files (git-ignored); 1.3.80 is safe to go back to because option `tourbook_copied_pages_fixed_2` is present (owner-reported). Do not downgrade past 1.3.80 |
-| 1.3.81 release | Codex-audited candidate (652 assertions, PR 63), merged; installed live then smoke-tested by Loris 14 Dec 2026 (owner-reported) | [security-audit/1.3.81/README.md](../security-audit/1.3.81/README.md), [owner checklist](release-1.3.81-owner-checklist.md) |
+| 1.3.81 release | Codex-audited candidate (652 assertions, PR 63), merged; installed live then smoke-tested by Loris 14 Dec 2026 (owner-reported) | security-audit/1.3.81/README.md (private, see [security-audit/README.md](../security-audit/README.md)), owner checklist (private, see [security-audit/README.md](../security-audit/README.md)) |
 | Open pull requests | none known for code (check GitHub; this file may lag) | |
 
 ## Planned / implemented / deployed / verified

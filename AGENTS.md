@@ -13,7 +13,7 @@ Instructions for any AI agent or developer (provider-neutral). Owner: Loris. Per
 | Invariants (rules every change must keep) | [docs/invariants.md](docs/invariants.md) |
 | Plugin / debrief app / other apps | [docs/tourbook-plugin.md](docs/tourbook-plugin.md), [docs/debrief-app.md](docs/debrief-app.md), [docs/other-apps.md](docs/other-apps.md) |
 | Security, privacy, hosting (mostly unverified), SEO, design | [docs/security.md](docs/security.md), [docs/privacy.md](docs/privacy.md), [docs/hosting.md](docs/hosting.md), [docs/seo.md](docs/seo.md), [docs/design-system.md](docs/design-system.md), [STYLE_GUIDE.md](STYLE_GUIDE.md) |
-| Tests and limitations | [tests/README.md](tests/README.md), [security-audit/TEST-RESULTS.md](security-audit/TEST-RESULTS.md), [security-audit/SECURITY-LIMITATIONS.md](security-audit/SECURITY-LIMITATIONS.md) |
+| Tests and limitations | [tests/README.md](tests/README.md), [security-audit/TEST-RESULTS.md](security-audit/TEST-RESULTS.md), security-audit/SECURITY-LIMITATIONS.md (private, see [security-audit/README.md](security-audit/README.md)) |
 | Plans, history | [docs/roadmap.md](docs/roadmap.md), [CHANGELOG.md](CHANGELOG.md) |
 
 Names are case-sensitive in Git but macOS treats `Architecture.md` and `architecture.md` as the same file: never add a file whose name differs only by case.
@@ -48,4 +48,4 @@ Suites that need a disposable WordPress (`security-checks`, `privacy-checks`, `w
 Branch from `main`, change the smallest thing, run the relevant tests, update docs and changelog, open a PR, wait for approval. Do not refactor unrelated code or add features that do not solve a real problem. Keep progress reports short.
 
 ## Review agents (Codex-style audits)
-Read-only: do not merge, push, open or comment on pull requests. Report ranked findings, each marked Verified or Inferred ([security-audit/HANDOVER.md](security-audit/HANDOVER.md), `security-audit/CODEX-BRIEF.md`).
+Read-only: do not merge, push, open or comment on pull requests. Report ranked findings, each marked Verified or Inferred (audit material is private, see [security-audit/README.md](security-audit/README.md)); ask Loris for it.

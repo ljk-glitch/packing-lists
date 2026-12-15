@@ -51,7 +51,7 @@ Nolio:
 1. Create a new PAT with `real:read` only. Replace it in the debrief app (Data → Nolio) and in `wp-config.php` (`TOURBOOK_NOLIO_TOKEN`) or Settings.
 2. Verify read access in each affected client and then revoke the previous PAT.
 
-The handover reports rotation of Nolio and sync credentials on 9 December 2026. Confirm current settings and actual expiry with the owner. No dates in this document prove that the next change happened.
+Confirm current settings and actual expiry with the owner; rotation dates are tracked privately, and nothing in this document proves a rotation happened.
 
 For routine rotation, verify the hardened client first. Replace and test before retiring a working credential. Schedule each change before the actual expiry or the six-month review, whichever comes first. For suspected exposure, revoke promptly, isolate affected clients, review access and copies, and replace only on verified builds.
 
