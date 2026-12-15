@@ -31,6 +31,7 @@ Names are case-sensitive in Git but macOS treats `Architecture.md` and `architec
 10. **Data before fixes on the live site.** For a live bug first make it observable (version line, editor badge, Elementor layout overview, console output, error log, screenshots), ask Loris for that data, then fix. A shipped guess is marked **Unverified**. See [runbook](docs/runbook.md#debugging-the-live-site).
 11. **Reproduce before dismissing.** Never dismiss a user-reported bug because the code looks correct or tests pass. If it cannot be reproduced here (no WordPress, no device), say so and ask for observable data; do not conclude "works as designed".
 12. Repo is public (GitHub Pages serves the root): no private infrastructure details, credentials or personal data. Never enter a new credential into an old app version.
+13. **Releases.** Every plugin zip handed over is load-tested (installed in a disposable WordPress, not only `php -l`): a lost `require` line once broke 1.3.64 to 1.3.73. Released zips and audit evidence are archived as GitHub Release assets with SHA256 sums in a private release repo (see [OPERATIONS.md](docs/OPERATIONS.md)), never in this repo.
 
 ## Test commands (repository root)
 ```sh
