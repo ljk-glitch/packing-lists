@@ -2,6 +2,10 @@
 
 Newest first. Update in the same PR as every change (project rule). Plugin history before 2026-12-09 is in `tourbook-wp/README.md`.
 
+## 2026-12-15 · Docs: private release repo (rule 13, decision 24)
+
+Release zips and audit evidence are archived outside this repo in a private release repo. No code change.
+
 ## 2026-12-15 · Docs: audit material and detail moved out of the public repo
 
 - `security-audit/1.3.81/`, `HANDOVER.md`, `CODEX-BRIEF.md`, `SECURITY-AUDIT.md`, `COMMIT.txt`, `SECURITY-LIMITATIONS.md` and `docs/release-1.3.81-owner-checklist.md` moved to a private location (they remain in Git history; no history rewrite). `security-audit/README.md` is a pointer with the release checksums; `TEST-RESULTS.md` and `ARCHITECTURE.md` stay. `docs/security.md` is now a short public summary. Rotation dates removed from public docs ("every six months" stays). Links fixed. Docs only.

@@ -33,7 +33,7 @@ There is no CI. Run the relevant suites before proposing a merge.
 ## Backups
 - Debrief: JSON export from the app (Data tab); the private `app-data` repo keeps a Git history of each sync file.
 - WordPress: full backup = database + uploads + plugin + `wp-config.php` ([runbook](runbook.md#back-up-and-restore)). Backup schedule and restore tests on the host: **Unverified**.
-- Release zips and evidence archives are **not in Git** (git-ignored); they live in the project files. A private release repo is a planned later step.
+- Release zips and evidence archives are **not in Git** (git-ignored); they live in the project files. They are archived in the private release repo `ljk-glitch/tour-book-releases` (Release assets plus SHA256 sums, README lists versions and evidence). **Implemented:** repo with README (v1.3.79, v1.3.80, v1.3.81, v1.3.92 listed); **Unverified:** the release assets are uploaded by the owner with a prepared script, because agent sessions cannot create releases. Debrief exports are never archived there (personal data).
 
 ## Credentials
 Rotation procedure: [runbook](runbook.md#rotate-tokens). Rotation dates are tracked privately, not in this repo.
