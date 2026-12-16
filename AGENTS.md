@@ -50,3 +50,7 @@ Branch from `main`, change the smallest thing, run the relevant tests, update do
 
 ## Review agents (Codex-style audits)
 Read-only: do not merge, push, open or comment on pull requests. Report ranked findings, each marked Verified or Inferred (audit material is private, see [security-audit/README.md](security-audit/README.md)); ask Loris for it.
+
+## Follow-up reminders (Todoist)
+
+If you have the Todoist connector, set follow-up reminders yourself whenever a conversation involves a later check-in (for example a follow-up 7 days after a mail). Search first to avoid duplicates, link back to the PR, doc or thread, never put secrets or mail contents in a task, never complete or delete tasks, and tell Loris in one line what you set. The full rule is [`AGENTS.md` section 9 in personal-systems-docs](https://github.com/ljk-glitch/personal-systems-docs/blob/main/AGENTS.md#9-follow-up-reminders-todoist) (PR 29 until merged).
