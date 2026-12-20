@@ -298,7 +298,7 @@ const DEFAULT_RECIPES = [
   Object.assign({}, DEFAULT_RECIPE, {id:"drink500", name:"Drink mix 500 ml", volume:500, carbs:90, carbMode:"parts", p1:8, p2:1, extras:[{ing:"salt", g:0}], notes:"8 parts sugar : 1 part malto. Set your salt amount."})
 ];
 const DEFAULT_RACES = [{
-  id:"puglia", name:"Puglia", track:null, stations:[
+  id:"race1", name:"Example race", track:null, stations:[
     {id:"s0", name:"Start", km:0, crewed:false, hours:0, notes:"", lines:[{t:"rec", rec:"drink500", qty:1, carbs:60},{t:"rec", rec:"gel150", qty:1, carbs:null}]},
     {id:"s1", name:"A1", km:10, crewed:false, hours:0, notes:"", lines:[{t:"rec", rec:"drink500", qty:1, carbs:60},{t:"prod", name:"Maurten Gel 100 CAF 100", carbs:25, caf:100, na:0, qty:1},{t:"rec", rec:"gel150", qty:1, carbs:null}]},
     {id:"s2", name:"A2", km:20, crewed:false, hours:0, notes:"Refill water", lines:[{t:"water", ml:500}]},
@@ -324,7 +324,7 @@ const S = {
   recipes: store.get("recipes", clone(DEFAULT_RECIPES)),
   cur: store.get("cur", clone(DEFAULT_RECIPE)),
   races: store.get("races", clone(DEFAULT_RACES)),
-  race: store.get("race", "puglia")
+  race: store.get("race", "race1")
 };
 // User copies can retain a factory ID. Only add absent defaults, and commit the marker last.
 let unsaved=false;
