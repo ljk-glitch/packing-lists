@@ -14,6 +14,7 @@ Instructions for any AI agent or developer (provider-neutral). Owner: Loris. Per
 | Plugin / debrief app / other apps | [docs/tourbook-plugin.md](docs/tourbook-plugin.md), [docs/debrief-app.md](docs/debrief-app.md), [docs/other-apps.md](docs/other-apps.md) |
 | Security, privacy, hosting (mostly unverified), SEO, design | [docs/security.md](docs/security.md), [docs/privacy.md](docs/privacy.md), [docs/hosting.md](docs/hosting.md), [docs/seo.md](docs/seo.md), [docs/design-system.md](docs/design-system.md), [STYLE_GUIDE.md](STYLE_GUIDE.md) |
 | Tests and limitations | [tests/README.md](tests/README.md), [security-audit/TEST-RESULTS.md](security-audit/TEST-RESULTS.md), security-audit/SECURITY-LIMITATIONS.md (private, see [security-audit/README.md](security-audit/README.md)) |
+| Public tools (separate-origin copy of Packing Lists and Gel Lab) | [docs/public-tools.md](docs/public-tools.md) |
 | Plans, history | [docs/roadmap.md](docs/roadmap.md), [CHANGELOG.md](CHANGELOG.md) |
 
 Names are case-sensitive in Git but macOS treats `Architecture.md` and `architecture.md` as the same file: never add a file whose name differs only by case.
@@ -24,7 +25,7 @@ Names are case-sensitive in Git but macOS treats `Architecture.md` and `architec
 3. Privacy: debrief private fields (partners, group, decisions, reasons, story, lessons) never become public. The importer allowlist is `tourbook_debrief_public()` ([data-formats.md](docs/data-formats.md)). Ski tours are shown untrimmed by Loris's choice; summer tracks are trimmed.
 4. Secrets: no tokens, keys, WordPress credentials, private configuration or real debrief data in code, tests, docs, PRs or chat. Plugin tokens live in `wp-config.php` (`TOURBOOK_GITHUB_TOKEN`, `TOURBOOK_NOLIO_TOKEN`), read-only. See [docs/security.md](docs/security.md).
 5. Never use Strava data. Tracks come from Nolio.
-6. Apps are static, no build. Debrief uses separate modules; the personal apps share `sync.js`. Bump the app's `sw.js` cache name; each app deletes only its own cache prefix. New app: [docs/other-apps.md](docs/other-apps.md).
+6. Apps are static, no build (the only script is `scripts/build-public.js`, which derives the public copy of Packing Lists and Gel Lab; never fork their code, see [docs/public-tools.md](docs/public-tools.md)). Debrief uses separate modules; the personal apps share `sync.js`. Bump the app's `sw.js` cache name; each app deletes only its own cache prefix. New app: [docs/other-apps.md](docs/other-apps.md).
 7. Plugin: bump the version in `tourbook.php` and `readme.txt`, rebuild CSS and zip ([docs/runbook.md](docs/runbook.md)). Design: content 640 px, wide 850 px, lowercase headings, no nav bar, no Instagram feed, make things editable in widgets.
 8. **Merging to `main` publishes the apps: never merge without Loris's explicit go-ahead.** Agents have no access to WordPress, Plesk or DNS and must not deploy or change the live site, hosting or DNS.
 9. **Always name versions.** Every file or zip handed over carries its version in the name (`tourbook-1.3.92.zip`, never `tourbook.zip`); every hand-off message states the version. Lint every PHP file of the final zip. Keep [STYLE_GUIDE.md](STYLE_GUIDE.md) in step with the CSS; no new styling decisions without Loris's approval. Unknown values (colour, size, spacing): ask or read from his data, never guess.

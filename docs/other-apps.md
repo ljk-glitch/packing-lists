@@ -27,6 +27,8 @@ Single-file calculator for DIY gels/drinks (ingredients, recipes, carb/sodium ta
 
 Records audio (`MediaRecorder`), live transcript via `webkitSpeechRecognition` (Siri & Dictation, usually needs network), lesson extraction by offline keyword rules. Optional **Dropbox backup** of audio: OAuth PKCE to `www.dropbox.com/oauth2/authorize` and `api.dropboxapi.com`; the Dropbox app key is pasted in the app (`rn.dbxKey`, synced), tokens live only in `localStorage["dbx.auth"]`; files go to the app folder as `<Race> <date>/<YYYY-MM-DD HHmm> <Pre-race|Post-race|Training|Tour> - <first words>.m4a`. Redirect URI `https://ljk-glitch.github.io/packing-lists/voice-notes/` must be registered in the Dropbox app. **Unverified**: the Dropbox app configuration itself.
 
+A sync-free, separate-origin public copy of Packing Lists and Gel Lab is generated from these same files: [public-tools.md](public-tools.md) (Open PR).
+
 ## Shared cloud sync (`sync.js`)
 
 Loaded in `<head>` of each app with `data-app`. Stores one JSON file per app in a private GitHub repo using the GitHub contents API (`GET/PUT /repos/<repo>/contents/<file>`, `Authorization: Bearer`).

@@ -25,6 +25,10 @@ How personal data is handled. Technical controls are in [security.md](security.m
 
 The apps' own list of transfers is [../DATA-TRANSFERS.md](../DATA-TRANSFERS.md).
 
+## Public tools (Open PR, not deployed)
+
+The planned public copy of Packing Lists and Gel Lab stores data only in each visitor's browser, has no sync, account, analytics or external requests, and ships neutral default content. See [public-tools.md](public-tools.md).
+
 ## Visitor analytics (Reported by owner)
 
 **Independent Analytics** (WordPress plugin, installed by the owner). **Retention: twelve months**, older data deleted. Settings (IP handling, cookies, excluded roles, dashboard access) are not in the repositories: **Unverified**; confirm them with the checklist in [hosting.md](hosting.md#manual-verification-checklist). The Tour Book plugin adds no tracking. Plausible/Umami, once on the roadmap, are superseded by this choice.

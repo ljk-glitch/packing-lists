@@ -1,0 +1,26 @@
+# Template. Copy to .github/workflows/deploy.yml in the PUBLIC repo (ljk-tools/ljk-tools.github.io). Not used in this repo.
+# Pull model: the public repo builds from the public source repo. No secret, token or deploy key is involved.
+name: Deploy public tools
+on:
+  workflow_dispatch:
+  schedule: [{cron: "17 5 * * 1"}]
+permissions: {}
+concurrency: {group: pages, cancel-in-progress: false}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions: {contents: read}
+    steps:
+      - uses: actions/checkout@v4
+        with: {repository: ljk-glitch/packing-lists, ref: main, persist-credentials: false}
+      - run: node scripts/build-public.js _site
+      - uses: actions/upload-pages-artifact@v3
+        with: {path: _site}
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions: {pages: write, id-token: write}
+    environment: {name: github-pages, url: "${{ steps.d.outputs.page_url }}"}
+    steps:
+      - id: d
+        uses: actions/deploy-pages@v4
