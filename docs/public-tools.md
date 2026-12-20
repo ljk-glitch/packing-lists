@@ -3,7 +3,7 @@
 Status: **Open PR, not deployed.** Build script and tests are implemented here and verified locally (see tests). The public org, repo and Pages site do not exist yet (Unverified until Loris creates them).
 
 ## What it is
-A second, public copy of Packing Lists and Gel Lab on a different origin (planned `https://ljk-tools.github.io/`, name subject to availability). It is generated from this repo; there is no second codebase. Personal apps and URLs (`ljk-glitch.github.io/packing-lists/`) are unchanged.
+A second, public copy of Packing Lists and Gel Lab on a different origin (planned `https://ljk-app.github.io/`). It is generated from this repo; there is no second codebase. Personal apps and URLs (`ljk-glitch.github.io/packing-lists/`) are unchanged.
 
 Public layout: `/` landing, `/packing/`, `/gels/`. Each app has its own service-worker scope and cache prefix. Data stays in the visitor's browser; manual export/import works as in the personal apps.
 
@@ -29,8 +29,8 @@ The script fails if the output contains any non-allowlisted file or forbidden st
 - Only generated output may be pushed to the public repo, never this repo's docs, audit package or releases.
 
 ## Manual steps (Loris)
-1. Create a GitHub organisation (check `ljk-tools` is free).
-2. Create a public repo `ljk-tools.github.io` in it; copy `public-site/deploy-pages.yml` to `.github/workflows/deploy.yml`.
+1. Create a GitHub organisation (Loris chose `ljk-app`; check it is free).
+2. Create a public repo `ljk-app.github.io` in it; copy `public-site/deploy-pages.yml` to `.github/workflows/deploy.yml`.
 3. Repo Settings > Pages > Source: GitHub Actions. Actions allowed; no secrets.
 4. Add the new repo to the Claude project (optional, for later maintenance).
 5. Run the workflow, then redo owner checks R01 (shared origin), R02 (no private copies), R05 (no keys or sync) on the public site.

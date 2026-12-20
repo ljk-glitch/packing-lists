@@ -1,4 +1,4 @@
-# Template. Copy to .github/workflows/deploy.yml in the PUBLIC repo (ljk-tools/ljk-tools.github.io). Not used in this repo.
+# Template. Copy to .github/workflows/deploy.yml in the PUBLIC repo (ljk-app/ljk-app.github.io). Not used in this repo.
 # Pull model: the public repo builds from the public source repo. No secret, token or deploy key is involved.
 name: Deploy public tools
 on:
