@@ -2,9 +2,9 @@
 
 Newest first. Update in the same PR as every change (project rule). Plugin history before 2026-12-09 is in `tourbook-wp/README.md`.
 
-## 2026-12-20 · Public tools build for Packing Lists and Gel Lab (Open PR, not deployed)
+## 2026-12-20 · Public tools build for Packing Lists and Gel Lab (PR 75, live at ljk-app.github.io, owner checks passed)
 
-- New `scripts/build-public.js` (allowlist, transforms, leak guard), `public-site/` (landing page, `sync-local.js`, workflow template), `tests/public-build.test.js`, [docs/public-tools.md](docs/public-tools.md). No public org, repo or site exists yet.
+- New `scripts/build-public.js` (allowlist, transforms, leak guard), `public-site/` (landing page, `sync-local.js`, workflow template), `tests/public-build.test.js`, [docs/public-tools.md](docs/public-tools.md). Public site deployed by Loris the same day; owner-reported checks R01, R02, R05 and offline passed.
 - Personal default content neutralised (owner decision): Packing Lists "Safety pins" note no longer says Puglia; Gel Lab default race is "Example race" (id `race1`). Saved data on existing devices is untouched. Cache names bumped: `packing-v12`, `gel-lab-v9`.
 
 ## 2026-12-15 · Docs: private release repo (rule 13, decision 24)
