@@ -1,9 +1,9 @@
 # Public tools (Packing Lists and Gel Lab for friends)
 
-Status: **Open PR, not deployed.** Build script and tests are implemented here and verified locally (see tests). The public org, repo and Pages site do not exist yet (Unverified until Loris creates them).
+Status: **Implemented and deployed** (PR 75 merged 2026-12-20; live at https://ljk-app.github.io/). Build script and tests verified locally. Owner-reported 2026-12-20: R01 (shared origin), R02 (public copies), R05 (keys/no sync) and an offline/export-import check passed on the live site. Organisation `ljk-app`, repo `ljk-app.github.io` (Unverified from Git: created by Loris, not visible from this repo).
 
 ## What it is
-A second, public copy of Packing Lists and Gel Lab on a different origin (planned `https://ljk-app.github.io/`). It is generated from this repo; there is no second codebase. Personal apps and URLs (`ljk-glitch.github.io/packing-lists/`) are unchanged.
+A second, public copy of Packing Lists and Gel Lab on a different origin (`https://ljk-app.github.io/`). It is generated from this repo; there is no second codebase. Personal apps and URLs (`ljk-glitch.github.io/packing-lists/`) are unchanged.
 
 Public layout: `/` landing, `/packing/`, `/gels/`. Each app has its own service-worker scope and cache prefix. Data stays in the visitor's browser; manual export/import works as in the personal apps.
 

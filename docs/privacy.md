@@ -25,9 +25,9 @@ How personal data is handled. Technical controls are in [security.md](security.m
 
 The apps' own list of transfers is [../DATA-TRANSFERS.md](../DATA-TRANSFERS.md).
 
-## Public tools (Open PR, not deployed)
+## Public tools (live)
 
-The planned public copy of Packing Lists and Gel Lab stores data only in each visitor's browser, has no sync, account, analytics or external requests, and ships neutral default content. See [public-tools.md](public-tools.md).
+The public copy of Packing Lists and Gel Lab stores data only in each visitor's browser, has no sync, account, analytics or external requests, and ships neutral default content. See [public-tools.md](public-tools.md).
 
 ## Visitor analytics (Reported by owner)
 
